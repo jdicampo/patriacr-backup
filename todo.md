@@ -152,4 +152,3 @@
 - [x] Verificado con playwright: 0 pares `a a` y 0 errores de consola en portada,
       seccion, archivo, contacto y nota individual
 - [x] Tipos limpios y 29 pruebas vitest pasando
-- [ ] Corregir el error de React "<a> cannot contain a nested <a>" en la portada
