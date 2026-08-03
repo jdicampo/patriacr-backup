@@ -164,6 +164,8 @@
 
 - [x] Dejar un unico script de AdSense: se elimina la inyeccion dinamica del
       loader en AdSlot.tsx y queda solo la etiqueta de client/index.html
+- [x] Publicar /ads.txt con la linea autorizada de Google AdSense
+      (google.com, pub-3027867043533831, DIRECT, f08c47fec0942fa0)
 
 Para que se muestren anuncios reales hay que crear los bloques de anuncio en la
 cuenta de Google AdSense y pegar el ID de cada bloque en Admin > Ajustes
