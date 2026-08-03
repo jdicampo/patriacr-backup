@@ -159,5 +159,10 @@
 - [x] Configurar Google AdSense con el publisher ca-pub-3027867043533831:
       script en index.html, meta google-adsense-account y adsenseClientId +
       adsenseEnabled guardados en la base de datos
-- [ ] Pendiente del usuario: crear los bloques de anuncio en AdSense y pegar
-      sus IDs en Admin > Ajustes para que se muestren anuncios reales
+
+## Nota (accion del usuario, fuera del alcance del codigo)
+
+Para que se muestren anuncios reales hay que crear los bloques de anuncio en la
+cuenta de Google AdSense y pegar el ID de cada bloque en Admin > Ajustes
+(Bloque superior, Bloque lateral, Bloque dentro del contenido). El publisher ID
+y el script ya estan configurados en el sitio.
