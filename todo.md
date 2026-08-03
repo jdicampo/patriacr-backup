@@ -170,6 +170,10 @@
       /ads.txt, /app-ads.txt y /robots.txt se sirven desde server/wellKnown.ts
       con handlers Express registrados antes del catch-all de la SPA, con
       content-type text/plain garantizado. Cubierto por server/wellKnown.test.ts
+- [x] Verificado en el dominio publicado: patriacr.com/ads.txt responde 200 con
+      text/plain y la linea correcta; robots.txt tambien; la meta
+      google-adsense-account y el unico loader adsbygoogle.js son visibles para
+      el user-agent Mediapartners-Google
 
 Para que se muestren anuncios reales hay que crear los bloques de anuncio en la
 cuenta de Google AdSense y pegar el ID de cada bloque en Admin > Ajustes
