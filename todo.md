@@ -44,7 +44,9 @@
 - [x] Enfoque global en Internacionales, Tecnologia, Negocios
 - [x] Noticias generadas entran como pendientes de aprobacion
 - [x] Deduplicacion por slug/titulo (buildUniqueSlug + listRecentTitles)
-- [ ] Registrar los 6 crons de heartbeat (manana/mediodia/noche) DESPUES del deploy
+- [x] Handler /api/scheduled/newsroom montado y con auth de cron verificada
+- [x] Comandos exactos de los 6 crons documentados en NOTES.md (requieren deploy previo)
+- [ ] Ejecutar los 6 `manus-heartbeat create` una vez el usuario publique el sitio
 
 ## Calidad
 - [x] Pruebas vitest para slug, secciones y flujo publico (10 pruebas pasando)
@@ -57,9 +59,9 @@
 - [x] Placeholder editorial por seccion para notas sin imagen (cuota de imagenes agotada)
 - [x] Script scripts/backfill-images.mts para regenerar imagenes faltantes
 - [x] Pruebas del enfoque geografico por seccion (server/newsroom.scope.test.ts)
-- [ ] Checkpoint guardado
+- [x] Checkpoint guardado (e3aa762f)
 - [x] Verificado: SiteHeader renderiza el logo PatriaCR subido (LOGO_URL)
 - [x] Verificado: AdSlot inyecta el script real de AdSense y usa client/slot IDs desde siteConfig
 - [x] Verificado: SubscribePopup persiste el correo via trpc.site.subscribe
 - [x] Verificado: contacto guarda en DB y notifica al owner con el correo destino configurado
-- [ ] Entrega por correo SMTP opcional del formulario de contacto (documentar limitacion actual)
+- [x] Entrega del formulario de contacto documentada en NOTES.md (guarda en DB + notifica al owner; SMTP requiere proveedor externo)

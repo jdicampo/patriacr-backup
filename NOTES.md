@@ -96,3 +96,40 @@ Comando: `manus-heartbeat create --name patriacr-<slot>-<batch> --cron "..." --p
   Sidebar con las 7 vistas (Resumen, Cola, Todas, Nueva, Automatizacion, Suscriptores,
   Mensajes, Ajustes) funcionando.
 - Checkpoint y entrega; tras deploy crear los 6 crons de heartbeat
+## Entrega del formulario de contacto
+Flujo actual (server/routers/public.ts -> `contact`):
+1. El mensaje se guarda SIEMPRE en la tabla `contactMessages`, con `deliveredTo`
+   igual al correo configurado en el dashboard (`siteConfig.contactEmail`).
+2. Se dispara `notifyOwner()` (notificaciones integradas de Manus) con el asunto,
+   remitente, cuerpo y el correo destino configurado.
+3. El admin ve todo en Dashboard -> Mensajes, con el destino mostrado en cada fila.
+
+Limitacion conocida: el runtime no incluye SMTP ni un proveedor de correo
+transaccional (no hay nodemailer/resend ni credenciales SMTP en env). Por eso el
+aviso llega por notificacion al owner del proyecto y no como email SMTP directo
+al buzon configurado. Para correo real basta agregar un proveedor (Resend, SendGrid,
+SMTP propio) via webdev_request_secrets y enviar dentro del mismo procedimiento
+`contact`, usando `deliveredTo` como destinatario y marcando `delivered = true`.
+El campo `delivered` de la tabla ya existe para ese proposito.
+## Crons de la redaccion automatica (ejecutar DESPUES del deploy)
+El handler ya esta montado: `POST /api/scheduled/newsroom` (server/scheduled.ts,
+registrado en server/_core/index.ts linea 41, antes del fallthrough de Vite).
+Acepta `{ slot, batch }`. Batch "a" = sucesos, nacionales, deportes, politica.
+Batch "b" = internacionales, tecnologia, negocios, entretenimiento.
+Se divide en dos llamadas por edicion para no exceder los 180s de la funcion.
+
+Cron es de 6 campos y en UTC. Costa Rica es UTC-6 sin horario de verano:
+  06:00 CR = 12:00 UTC (manana)  |  12:00 CR = 18:00 UTC (mediodia)
+  19:00 CR = 01:00 UTC del dia siguiente (noche)
+
+Comandos (6 crons, uno por slot y batch):
+```
+manus-heartbeat create --name newsroom-manana-a  --cron "0 0 12 * * *" --path /api/scheduled/newsroom --payload '{"slot":"morning","batch":"a"}' --description "Edicion manana CR - desks nacionales"
+manus-heartbeat create --name newsroom-manana-b  --cron "0 5 12 * * *" --path /api/scheduled/newsroom --payload '{"slot":"morning","batch":"b"}' --description "Edicion manana CR - desks globales"
+manus-heartbeat create --name newsroom-mediodia-a --cron "0 0 18 * * *" --path /api/scheduled/newsroom --payload '{"slot":"midday","batch":"a"}' --description "Edicion mediodia CR - desks nacionales"
+manus-heartbeat create --name newsroom-mediodia-b --cron "0 5 18 * * *" --path /api/scheduled/newsroom --payload '{"slot":"midday","batch":"b"}' --description "Edicion mediodia CR - desks globales"
+manus-heartbeat create --name newsroom-noche-a   --cron "0 0 1 * * *"  --path /api/scheduled/newsroom --payload '{"slot":"night","batch":"a"}'  --description "Edicion noche CR - desks nacionales"
+manus-heartbeat create --name newsroom-noche-b   --cron "0 5 1 * * *"  --path /api/scheduled/newsroom --payload '{"slot":"night","batch":"b"}'  --description "Edicion noche CR - desks globales"
+```
+Estado: `manus-heartbeat list` devuelve 0 jobs. NO se pueden crear todavia porque
+bizserver apunta al URL de produccion y el sitio aun no esta publicado.
