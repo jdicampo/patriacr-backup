@@ -108,3 +108,21 @@
 - [x] Rellenar el hueco lateral con "Tambien hoy" (resto de destacadas)
 - [x] Verificar el nuevo orden en escritorio y movil
 - [x] Tipos y 29 pruebas vitest pasando
+
+## Ronda 6: buscador funcional
+- [x] Helper de consulta en newsroomDb: buscar por titular, descripcion y cuerpo
+- [x] Filtro por seccion y paginacion en el procedimiento publico
+- [x] Procedimiento site.search en el router publico (solo notas publicadas)
+- [x] Pagina /buscar con campo de texto, chips de seccion y resultados
+- [x] Conectar la lupa del encabezado (escritorio y movil) al buscador
+- [x] Estados de carga, vacio y sin resultados
+- [x] Pruebas vitest de la logica de busqueda (9 pruebas, 38 en total)
+- [x] Verificacion visual en escritorio y movil
+- [x] Ranking: coincidencia en titular > entradilla > cuerpo
+- [x] Contadores por seccion en los chips de filtro
+- [x] Resaltado de las coincidencias en los resultados
+- [x] Enlace "Buscar noticias" en el footer
+- [x] El archivo historico tambien se incluye en la busqueda
+- [x] Verificado: searchPublishedArticles filtra eq(status,'published') en resultados y contadores
+- [x] Pruebas explicitas de que pending/rejected nunca aparecen en la busqueda (11 pruebas, 40 en total)
+- [x] Verificado: estado de carga con spinner en /buscar y aviso "Buscando..." en la barra de resultados

@@ -73,6 +73,13 @@ export function SiteFooter() {
                     Noticias Pasadas
                   </Link>
                 </li>
+                <li>
+                  <Link
+                    href="/buscar"
+                    className="font-semibold text-foreground transition-colors hover:text-primary">
+                    Buscar noticias
+                  </Link>
+                </li>
               </ul>
             </div>
             <div>

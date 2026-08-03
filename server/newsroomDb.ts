@@ -305,6 +305,89 @@ export async function countArchivedArticles(
 }
 
 /** Admin listing with status/section filters and págination. */
+/**
+ * Public full-text-ish search over published stories. Matching happens on the
+ * headline first (that is what readers type), then on the standfirst and body
+ * so a query like "puertos" still finds a story whose title says "logística".
+ * Results are ranked by where the match landed: title hits come first.
+ */
+export async function searchPublishedArticles(options: {
+  query: string;
+  section?: SectionKey;
+  limit?: number;
+  offset?: number;
+}) {
+  const db = await getDb();
+  if (!db) return { items: [], total: 0 };
+
+  const term = options.query.trim();
+  if (!term) return { items: [], total: 0 };
+
+  const { section, limit = 20, offset = 0 } = options;
+  const pattern = `%${term}%`;
+
+  const filters = [
+    eq(articles.status, "published"),
+    or(
+      like(articles.title, pattern),
+      like(articles.description, pattern),
+      like(articles.body, pattern)
+    )!,
+  ];
+  if (section) filters.push(eq(articles.section, section));
+  const where = and(...filters);
+
+  // Title matches outrank standfirst matches, which outrank body-only matches.
+  const relevance = sql<number>`(
+    case when ${articles.title} like ${pattern} then 3
+         when ${articles.description} like ${pattern} then 2
+         else 1 end
+  )`;
+
+  const items = await db
+    .select()
+    .from(articles)
+    .where(where)
+    .orderBy(desc(relevance), desc(articles.publishedAt), desc(articles.id))
+    .limit(limit)
+    .offset(offset);
+
+  const totalRows = await db
+    .select({ total: sql<number>`count(*)` })
+    .from(articles)
+    .where(where);
+
+  return { items, total: Number(totalRows[0]?.total ?? 0) };
+}
+
+/** Counts published stories per section for a given search term. */
+export async function countSearchMatchesBySection(query: string) {
+  const db = await getDb();
+  if (!db) return {} as Record<string, number>;
+  const term = query.trim();
+  if (!term) return {} as Record<string, number>;
+  const pattern = `%${term}%`;
+
+  const rows = await db
+    .select({ section: articles.section, total: sql<number>`count(*)` })
+    .from(articles)
+    .where(
+      and(
+        eq(articles.status, "published"),
+        or(
+          like(articles.title, pattern),
+          like(articles.description, pattern),
+          like(articles.body, pattern)
+        )!
+      )
+    )
+    .groupBy(articles.section);
+
+  const counts: Record<string, number> = {};
+  for (const row of rows) counts[row.section] = Number(row.total);
+  return counts;
+}
+
 export async function listArticlesForAdmin(options: {
   status?: "pending" | "published" | "rejected";
   section?: SectionKey;

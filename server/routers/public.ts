@@ -15,6 +15,7 @@ import {
   addSubscriber,
   countArchivedArticles,
   countPublishedArticles,
+  countSearchMatchesBySection,
   getArticleBySlug,
   getConfigMap,
   incrementArticleViews,
@@ -22,6 +23,7 @@ import {
   listPublishedArticles,
   listRelatedArticles,
   listTrendingArticles,
+  searchPublishedArticles,
 } from "../newsroomDb";
 
 const sectionSchema = z.enum(SECTION_KEYS);
@@ -203,6 +205,54 @@ export const publicRouter = router({
     }),
 
   /** Single article by slug, plus related stories. */
+  /**
+   * Reader-facing search. Looks across headline, standfirst and body of every
+   * published story (the archive included, so old coverage stays findable) and
+   * can be narrowed to a single section.
+   */
+  search: publicProcedure
+    .input(
+      z.object({
+        query: z.string().max(160).default(""),
+        section: sectionSchema.optional(),
+        page: z.number().int().min(1).max(200).default(1),
+        pageSize: z.number().int().min(6).max(40).default(12),
+      })
+    )
+    .query(async ({ input }) => {
+      const term = input.query.trim();
+      if (term.length < 2) {
+        return {
+          items: [],
+          total: 0,
+          page: 1,
+          pageSize: input.pageSize,
+          countsBySection: {} as Record<string, number>,
+          query: term,
+          why: "too-short" as const,
+        };
+      }
+
+      const offset = (input.page - 1) * input.pageSize;
+      const { items, total } = await searchPublishedArticles({
+        query: term,
+        section: input.section,
+        limit: input.pageSize,
+        offset,
+      });
+      const countsBySection = await countSearchMatchesBySection(term);
+
+      return {
+        items: items.map(toPublicArticle),
+        total,
+        page: input.page,
+        pageSize: input.pageSize,
+        countsBySection,
+        query: term,
+        why: "ok" as const,
+      };
+    }),
+
   article: publicProcedure
     .input(z.object({ slug: z.string().min(1).max(220) }))
     .query(async ({ input }) => {
