@@ -1,0 +1,257 @@
+import { useState } from "react";
+import { Link } from "wouter";
+import { ExternalLink, Loader2, Pencil, PenSquare, Search } from "lucide-react";
+import {
+  SECTIONS,
+  SECTION_LIST,
+  type ArticleStatus,
+  type SectionKey,
+} from "@shared/sections";
+import { AdminShell } from "@/components/admin/AdminShell";
+import { RatingPicker } from "@/components/admin/RatingPicker";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { trpc } from "@/lib/trpc";
+import { toast } from "sonner";
+
+const STATUS_LABEL: Record<ArticleStatus, string> = {
+  pending: "Pendiente",
+  published: "Publicada",
+  rejected: "Descartada",
+};
+
+export default function ArticleList() {
+  const [status, setStatus] = useState<"all" | ArticleStatus>("all");
+  const [section, setSection] = useState<"all" | SectionKey>("all");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const pageSize = 25;
+  const utils = trpc.useUtils();
+
+  const { data, isLoading } = trpc.admin.articles.useQuery({
+    status: status === "all" ? undefined : status,
+    section: section === "all" ? undefined : section,
+    search: search.trim() || undefined,
+    page,
+    pageSize,
+  });
+
+  const setRating = trpc.admin.setRating.useMutation({
+    onSuccess: () => utils.admin.articles.invalidate(),
+    onError: () => toast.error("No se pudo guardar la calificación"),
+  });
+
+  const setArticleStatus = trpc.admin.setStatus.useMutation({
+    onSuccess: () => {
+      utils.admin.articles.invalidate();
+      utils.admin.stats.invalidate();
+      toast.success("Estado actualizado");
+    },
+  });
+
+  const items = data?.items ?? [];
+  const total = data?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+
+  return (
+    <AdminShell
+      title="Todas las notas"
+      description="Busque, filtre, recalifique y publique cualquier nota del archivo."
+      actions={
+        <Button asChild size="sm">
+          <Link href="/dashboard/nueva">
+            <PenSquare />
+            Nueva nota
+          </Link>
+        </Button>
+      }>
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative min-w-[220px] flex-1">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={search}
+              placeholder="Buscar por título o descripción"
+              className="pl-8"
+              onChange={event => {
+                setSearch(event.target.value);
+                setPage(1);
+              }} />
+          </div>
+          <Select
+            value={status}
+            onValueChange={value => {
+              setStatus(value as "all" | ArticleStatus);
+              setPage(1);
+            }}>
+            <SelectTrigger className="w-[180px]">
+              <SelectValue placeholder="Estado" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos los estados</SelectItem>
+              <SelectItem value="pending">Pendientes</SelectItem>
+              <SelectItem value="published">Publicadas</SelectItem>
+              <SelectItem value="rejected">Descartadas</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select
+            value={section}
+            onValueChange={value => {
+              setSection(value as "all" | SectionKey);
+              setPage(1);
+            }}>
+            <SelectTrigger className="w-[190px]">
+              <SelectValue placeholder="Sección" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todas las secciones</SelectItem>
+              {SECTION_LIST.map(item => (
+                <SelectItem key={item.slug} value={item.slug}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {isLoading ? (
+          <div className="flex min-h-[30vh] items-center justify-center">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          </div>
+        ) : items.length === 0 ? (
+          <p className="border border-dashed border-border bg-background px-6 py-14 text-center text-sm text-muted-foreground">
+            No hay notas que coincidan con el filtro.
+          </p>
+        ) : (
+          <div className="border border-border bg-background">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="min-w-[280px]">Nota</TableHead>
+                  <TableHead>Sección</TableHead>
+                  <TableHead>Estado</TableHead>
+                  <TableHead>Calificación</TableHead>
+                  <TableHead className="text-right">Acciones</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {items.map(item => (
+                  <TableRow key={item.id}>
+                    <TableCell>
+                      <p className="font-serif text-sm font-semibold leading-snug">
+                        {item.title}
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {new Date(item.createdAt).toLocaleDateString("es-CR")} ·{" "}
+                        {item.origin === "auto" ? "IA" : "Manual"}
+                      </p>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="text-[0.65rem]">
+                        {SECTIONS[item.section as SectionKey]?.label ??
+                          item.section}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Select
+                        value={item.status}
+                        onValueChange={value =>
+                          setArticleStatus.mutate({
+                            id: item.id,
+                            status: value as ArticleStatus,
+                          })
+                        }>
+                        <SelectTrigger className="h-8 w-[140px] text-xs">
+                          <SelectValue>
+                            {STATUS_LABEL[item.status as ArticleStatus]}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="pending">Pendiente</SelectItem>
+                          <SelectItem value="published">Publicada</SelectItem>
+                          <SelectItem value="rejected">Descartada</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </TableCell>
+                    <TableCell>
+                      <RatingPicker
+                        size="sm"
+                        value={item.rating}
+                        disabled={setRating.isPending}
+                        onChange={rating =>
+                          setRating.mutate({ id: item.id, rating })
+                        } />
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-1">
+                        <Button asChild variant="ghost" size="icon">
+                          <Link
+                            href={`/dashboard/editar/${item.id}`}
+                            aria-label="Editar">
+                            <Pencil />
+                          </Link>
+                        </Button>
+                        {item.status === "published" && (
+                          <Button asChild variant="ghost" size="icon">
+                            <a
+                              href={`/noticia/${item.slug}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              aria-label="Ver públicada">
+                              <ExternalLink />
+                            </a>
+                          </Button>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-muted-foreground">
+              Página {page} de {totalPages} · {total} notas
+            </p>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page <= 1}
+                onClick={() => setPage(current => current - 1)}>
+                Anterior
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page >= totalPages}
+                onClick={() => setPage(current => current + 1)}>
+                Siguiente
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    </AdminShell>
+  );
+}
+

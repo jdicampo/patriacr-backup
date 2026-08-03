@@ -1,0 +1,481 @@
+import { and, desc, eq, gt, inArray, like, ne, or, sql } from "drizzle-orm";
+import {
+  articles,
+  automationRuns,
+  contactMessages,
+  siteConfig,
+  subscribers,
+  type InsertArticle,
+  type InsertContactMessage,
+  type InsertSubscriber,
+} from "../drizzle/schema";
+import {
+  CONFIG_DEFAULTS,
+  SECTION_KEYS,
+  slugify,
+  type ConfigKey,
+  type SectionKey,
+} from "../shared/sections";
+import { getDb } from "./db";
+
+/** Thrown when a query runs without a configured database. */
+const requireDb = async () => {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db;
+};
+
+/* -------------------------------------------------------------------------- */
+/*                                   Config                                   */
+/* -------------------------------------------------------------------------- */
+
+export type ConfigMap = Record<string, string>;
+
+/** Reads every stored setting merged over the defaults. */
+export async function getConfigMap(): Promise<ConfigMap> {
+  const merged: ConfigMap = { ...CONFIG_DEFAULTS };
+  const db = await getDb();
+  if (!db) return merged;
+  const rows = await db.select().from(siteConfig);
+  for (const row of rows) {
+    if (row.configValue !== null && row.configValue !== undefined) {
+      merged[row.configKey] = row.configValue;
+    }
+  }
+  return merged;
+}
+
+export async function getConfigValue(key: ConfigKey): Promise<string> {
+  const map = await getConfigMap();
+  return map[key] ?? "";
+}
+
+/** Upserts a batch of settings in a single pass. */
+export async function setConfigValues(values: ConfigMap): Promise<void> {
+  const db = await requireDb();
+  const entries = Object.entries(values);
+  if (entries.length === 0) return;
+  for (const [configKey, configValue] of entries) {
+    await db
+      .insert(siteConfig)
+      .values({ configKey, configValue })
+      .onDuplicateKeyUpdate({ set: { configValue } });
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/*                                  Articles                                  */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Produces a slug that is unique across the articles table by appending an
+ * incrementing suffix when the base slug is already taken.
+ */
+export async function buildUniqueSlug(
+  title: string,
+  ignoreId?: number
+): Promise<string> {
+  const base = slugify(title) || `nota-${Date.now()}`;
+  const db = await getDb();
+  if (!db) return base;
+
+  const rows = await db
+    .select({ slug: articles.slug, id: articles.id })
+    .from(articles)
+    .where(like(articles.slug, `${base}%`));
+
+  const taken = new Set(
+    rows.filter(row => row.id !== ignoreId).map(row => row.slug)
+  );
+  if (!taken.has(base)) return base;
+
+  for (let i = 2; i < 200; i++) {
+    const candidate = `${base}-${i}`;
+    if (!taken.has(candidate)) return candidate;
+  }
+  return `${base}-${Date.now()}`;
+}
+
+export async function insertArticle(values: InsertArticle) {
+  const db = await requireDb();
+  const result = await db.insert(articles).values(values).$returningId();
+  return result[0]?.id;
+}
+
+export async function updateArticle(
+  id: number,
+  values: Partial<InsertArticle>
+) {
+  const db = await requireDb();
+  await db.update(articles).set(values).where(eq(articles.id, id));
+}
+
+export async function deleteArticle(id: number) {
+  const db = await requireDb();
+  await db.delete(articles).where(eq(articles.id, id));
+}
+
+export async function getArticleById(id: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const rows = await db
+    .select()
+    .from(articles)
+    .where(eq(articles.id, id))
+    .limit(1);
+  return rows[0];
+}
+
+export async function getArticleBySlug(slug: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const rows = await db
+    .select()
+    .from(articles)
+    .where(eq(articles.slug, slug))
+    .limit(1);
+  return rows[0];
+}
+
+export async function incrementArticleViews(id: number) {
+  const db = await getDb();
+  if (!db) return;
+  await db
+    .update(articles)
+    .set({ views: sql`${articles.views} + 1` })
+    .where(eq(articles.id, id));
+}
+
+/** Public listing: only published stories, newest and best-rated first. */
+export async function listPublishedArticles(options: {
+  section?: SectionKey;
+  limit?: number;
+  offset?: number;
+  orderBy?: "rating" | "date";
+}) {
+  const db = await getDb();
+  if (!db) return [];
+  const { section, limit = 20, offset = 0, orderBy = "date" } = options;
+
+  const where = section
+    ? and(eq(articles.status, "published"), eq(articles.section, section))
+    : eq(articles.status, "published");
+
+  const order =
+    orderBy === "rating"
+      ? [desc(articles.rating), desc(articles.publishedAt), desc(articles.id)]
+      : [desc(articles.publishedAt), desc(articles.id)];
+
+  return db
+    .select()
+    .from(articles)
+    .where(where)
+    .orderBy(...order)
+    .limit(limit)
+    .offset(offset);
+}
+
+export async function countPublishedArticles(section?: SectionKey) {
+  const db = await getDb();
+  if (!db) return 0;
+  const where = section
+    ? and(eq(articles.status, "published"), eq(articles.section, section))
+    : eq(articles.status, "published");
+  const rows = await db
+    .select({ total: sql<number>`count(*)` })
+    .from(articles)
+    .where(where);
+  return Number(rows[0]?.total ?? 0);
+}
+
+/** Related stories from the same section, excluding the current article. */
+export async function listRelatedArticles(
+  section: SectionKey,
+  excludeId: number,
+  limit = 4
+) {
+  const db = await getDb();
+  if (!db) return [];
+  return db
+    .select()
+    .from(articles)
+    .where(
+      and(
+        eq(articles.status, "published"),
+        eq(articles.section, section),
+        ne(articles.id, excludeId)
+      )
+    )
+    .orderBy(desc(articles.rating), desc(articles.publishedAt))
+    .limit(limit);
+}
+
+/** Most viewed published stories of the recent period. */
+export async function listTrendingArticles(limit = 6) {
+  const db = await getDb();
+  if (!db) return [];
+  return db
+    .select()
+    .from(articles)
+    .where(eq(articles.status, "published"))
+    .orderBy(desc(articles.views), desc(articles.rating))
+    .limit(limit);
+}
+
+/** Admin listing with status/section filters and págination. */
+export async function listArticlesForAdmin(options: {
+  status?: "pending" | "published" | "rejected";
+  section?: SectionKey;
+  origin?: "auto" | "manual";
+  search?: string;
+  limit?: number;
+  offset?: number;
+}) {
+  const db = await getDb();
+  if (!db) return { items: [], total: 0 };
+  const { status, section, origin, search, limit = 25, offset = 0 } = options;
+
+  const filters = [];
+  if (status) filters.push(eq(articles.status, status));
+  if (section) filters.push(eq(articles.section, section));
+  if (origin) filters.push(eq(articles.origin, origin));
+  if (search && search.trim()) {
+    filters.push(
+      or(
+        like(articles.title, `%${search.trim()}%`),
+        like(articles.description, `%${search.trim()}%`)
+      )
+    );
+  }
+  const where = filters.length > 0 ? and(...filters) : undefined;
+
+  const items = await db
+    .select()
+    .from(articles)
+    .where(where)
+    .orderBy(desc(articles.createdAt), desc(articles.id))
+    .limit(limit)
+    .offset(offset);
+
+  const totalRows = await db
+    .select({ total: sql<number>`count(*)` })
+    .from(articles)
+    .where(where);
+
+  return { items, total: Number(totalRows[0]?.total ?? 0) };
+}
+
+/** Aggregated counters for the dashboard overview. */
+export async function getAdminStats() {
+  const db = await getDb();
+  if (!db) {
+    return {
+      pending: 0,
+      published: 0,
+      rejected: 0,
+      subscribers: 0,
+      unreadMessages: 0,
+      publishedToday: 0,
+    };
+  }
+
+  const statusRows = await db
+    .select({ status: articles.status, total: sql<number>`count(*)` })
+    .from(articles)
+    .groupBy(articles.status);
+
+  const byStatus = new Map(
+    statusRows.map(row => [row.status, Number(row.total)])
+  );
+
+  const subsRows = await db
+    .select({ total: sql<number>`count(*)` })
+    .from(subscribers)
+    .where(eq(subscribers.status, "active"));
+
+  const msgRows = await db
+    .select({ total: sql<number>`count(*)` })
+    .from(contactMessages)
+    .where(sql`${contactMessages.readAt} is null`);
+
+  const startOfDay = new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+  const todayRows = await db
+    .select({ total: sql<number>`count(*)` })
+    .from(articles)
+    .where(
+      and(
+        eq(articles.status, "published"),
+        gt(articles.publishedAt, startOfDay)
+      )
+    );
+
+  return {
+    pending: byStatus.get("pending") ?? 0,
+    published: byStatus.get("published") ?? 0,
+    rejected: byStatus.get("rejected") ?? 0,
+    subscribers: Number(subsRows[0]?.total ?? 0),
+    unreadMessages: Number(msgRows[0]?.total ?? 0),
+    publishedToday: Number(todayRows[0]?.total ?? 0),
+  };
+}
+
+/**
+ * Titles published recently per section — fed to the LLM so it does not
+ * regenerate stories that are already on the site.
+ */
+export async function listRecentTitles(limitPerSection = 12) {
+  const db = await getDb();
+  if (!db) return {} as Record<SectionKey, string[]>;
+
+  const rows = await db
+    .select({
+      section: articles.section,
+      title: articles.title,
+      createdAt: articles.createdAt,
+    })
+    .from(articles)
+    .where(inArray(articles.section, [...SECTION_KEYS]))
+    .orderBy(desc(articles.createdAt))
+    .limit(limitPerSection * SECTION_KEYS.length);
+
+  const grouped = {} as Record<SectionKey, string[]>;
+  for (const key of SECTION_KEYS) grouped[key] = [];
+  for (const row of rows) {
+    const bucket = grouped[row.section as SectionKey];
+    if (bucket && bucket.length < limitPerSection) bucket.push(row.title);
+  }
+  return grouped;
+}
+
+/* -------------------------------------------------------------------------- */
+/*                                Subscribers                                 */
+/* -------------------------------------------------------------------------- */
+
+export async function addSubscriber(values: InsertSubscriber) {
+  const db = await requireDb();
+  await db
+    .insert(subscribers)
+    .values(values)
+    .onDuplicateKeyUpdate({
+      set: { status: "active", source: values.source ?? "popup" },
+    });
+}
+
+export async function listSubscribers(limit = 200, offset = 0) {
+  const db = await getDb();
+  if (!db) return { items: [], total: 0 };
+  const items = await db
+    .select()
+    .from(subscribers)
+    .orderBy(desc(subscribers.createdAt))
+    .limit(limit)
+    .offset(offset);
+  const totalRows = await db
+    .select({ total: sql<number>`count(*)` })
+    .from(subscribers);
+  return { items, total: Number(totalRows[0]?.total ?? 0) };
+}
+
+export async function removeSubscriber(id: number) {
+  const db = await requireDb();
+  await db.delete(subscribers).where(eq(subscribers.id, id));
+}
+
+/* -------------------------------------------------------------------------- */
+/*                              Contact messages                              */
+/* -------------------------------------------------------------------------- */
+
+export async function addContactMessage(values: InsertContactMessage) {
+  const db = await requireDb();
+  const result = await db
+    .insert(contactMessages)
+    .values(values)
+    .$returningId();
+  return result[0]?.id;
+}
+
+export async function listContactMessages(limit = 100, offset = 0) {
+  const db = await getDb();
+  if (!db) return { items: [], total: 0 };
+  const items = await db
+    .select()
+    .from(contactMessages)
+    .orderBy(desc(contactMessages.createdAt))
+    .limit(limit)
+    .offset(offset);
+  const totalRows = await db
+    .select({ total: sql<number>`count(*)` })
+    .from(contactMessages);
+  return { items, total: Number(totalRows[0]?.total ?? 0) };
+}
+
+export async function markContactMessageRead(id: number) {
+  const db = await requireDb();
+  await db
+    .update(contactMessages)
+    .set({ readAt: new Date() })
+    .where(eq(contactMessages.id, id));
+}
+
+export async function deleteContactMessage(id: number) {
+  const db = await requireDb();
+  await db.delete(contactMessages).where(eq(contactMessages.id, id));
+}
+
+/* -------------------------------------------------------------------------- */
+/*                              Automation runs                               */
+/* -------------------------------------------------------------------------- */
+
+export async function startAutomationRun(slot: string, cronTaskUid?: string) {
+  const db = await requireDb();
+  const result = await db
+    .insert(automationRuns)
+    .values({ slot, status: "running", scheduleCronTaskUid: cronTaskUid })
+    .$returningId();
+  return result[0]?.id;
+}
+
+export async function finishAutomationRun(
+  id: number,
+  values: {
+    status: "success" | "partial" | "failed";
+    articlesCreated: number;
+    sectionsProcessed: number;
+    detail?: string;
+  }
+) {
+  const db = await requireDb();
+  await db
+    .update(automationRuns)
+    .set({ ...values, finishedAt: new Date() })
+    .where(eq(automationRuns.id, id));
+}
+
+export async function listAutomationRuns(limit = 20) {
+  const db = await getDb();
+  if (!db) return [];
+  return db
+    .select()
+    .from(automationRuns)
+    .orderBy(desc(automationRuns.startedAt))
+    .limit(limit);
+}
+
+/** True when a run for the same slot already happened within the window. */
+export async function hasRecentRun(slot: string, withinMs: number) {
+  const db = await getDb();
+  if (!db) return false;
+  const threshold = new Date(Date.now() - withinMs);
+  const rows = await db
+    .select({ id: automationRuns.id })
+    .from(automationRuns)
+    .where(
+      and(
+        eq(automationRuns.slot, slot),
+        gt(automationRuns.startedAt, threshold)
+      )
+    )
+    .limit(1);
+  return rows.length > 0;
+}

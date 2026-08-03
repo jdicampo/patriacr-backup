@@ -1,0 +1,363 @@
+import { useEffect, useState } from "react";
+import { useLocation, useParams } from "wouter";
+import {
+  ArrowLeft,
+  ImagePlus,
+  Loader2,
+  Save,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
+import { toast } from "sonner";
+import {
+  SECTIONS,
+  SECTION_LIST,
+  type ArticleStatus,
+  type SectionKey,
+} from "@shared/sections";
+import { AdminShell } from "@/components/admin/AdminShell";
+import { RatingPicker } from "@/components/admin/RatingPicker";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { trpc } from "@/lib/trpc";
+import { slugify } from "@shared/sections";
+
+type FormState = {
+  title: string;
+  description: string;
+  body: string;
+  section: SectionKey;
+  rating: number;
+  status: ArticleStatus;
+  imageUrl: string;
+  author: string;
+  tags: string;
+};
+
+const EMPTY: FormState = {
+  title: "",
+  description: "",
+  body: "",
+  section: "nacionales",
+  rating: 3,
+  status: "published",
+  imageUrl: "",
+  author: "Redacción PatriaCR",
+  tags: "",
+};
+
+export default function ArticleEditor() {
+  const params = useParams<{ id?: string }>();
+  const id = params?.id;
+  const articleId = id ? Number(id) : undefined;
+  const isEdit = Boolean(articleId && Number.isFinite(articleId));
+  const [, navigate] = useLocation();
+  const utils = trpc.useUtils();
+  const [form, setForm] = useState<FormState>(EMPTY);
+  const [loadedId, setLoadedId] = useState<number | null>(null);
+
+  const existing = trpc.admin.article.useQuery(
+    { id: articleId as number },
+    { enabled: isEdit }
+  );
+
+  useEffect(() => {
+    const row = existing.data;
+    if (!row || loadedId === row.id) return;
+    setForm({
+      title: row.title,
+      description: row.description,
+      body: row.body,
+      section: row.section as SectionKey,
+      rating: row.rating,
+      status: row.status as ArticleStatus,
+      imageUrl: row.imageUrl ?? "",
+      author: row.author ?? "Redacción PatriaCR",
+      tags: row.tags ?? "",
+    });
+    setLoadedId(row.id);
+  }, [existing.data, loadedId]);
+
+  const update = (patch: Partial<FormState>) =>
+    setForm(prev => ({ ...prev, ...patch }));
+
+  const invalidate = () => {
+    utils.admin.articles.invalidate();
+    utils.admin.stats.invalidate();
+    if (isEdit) utils.admin.article.invalidate({ id: articleId as number });
+  };
+
+  const createArticle = trpc.admin.createArticle.useMutation({
+    onSuccess: () => {
+      toast.success("Nota creada");
+      invalidate();
+      navigate("/dashboard/noticias");
+    },
+    onError: error => toast.error(error.message || "No se pudo crear la nota"),
+  });
+
+  const updateArticle = trpc.admin.updateArticle.useMutation({
+    onSuccess: () => {
+      toast.success("Cambios guardados");
+      invalidate();
+    },
+    onError: error => toast.error(error.message || "No se pudo guardar"),
+  });
+
+  const removeArticle = trpc.admin.deleteArticle.useMutation({
+    onSuccess: () => {
+      toast.success("Nota eliminada");
+      invalidate();
+      navigate("/dashboard/noticias");
+    },
+  });
+
+  const generateImage = trpc.admin.generateArticleImage.useMutation({
+    onSuccess: result => {
+      update({ imageUrl: result.url });
+      toast.success("Imagen generada");
+    },
+    onError: () => toast.error("No se pudo generar la imagen"),
+  });
+
+  const saving = createArticle.isPending || updateArticle.isPending;
+
+  const handleSubmit = () => {
+    if (form.title.trim().length < 6) {
+      toast.error("El título debe tener al menos 6 caracteres");
+      return;
+    }
+    if (form.description.trim().length < 10) {
+      toast.error("La descripción debe tener al menos 10 caracteres");
+      return;
+    }
+    if (form.body.trim().length < 40) {
+      toast.error("El cuerpo debe tener al menos 40 caracteres");
+      return;
+    }
+    const payload = {
+      title: form.title.trim(),
+      description: form.description.trim(),
+      body: form.body.trim(),
+      section: form.section,
+      rating: form.rating,
+      status: form.status,
+      imageUrl: form.imageUrl.trim(),
+      author: form.author.trim() || "Redacción PatriaCR",
+      tags: form.tags.trim(),
+    };
+    if (isEdit) {
+      updateArticle.mutate({ id: articleId as number, ...payload });
+    } else {
+      createArticle.mutate(payload);
+    }
+  };
+
+  const previewSlug = slugify(form.title) || "título-de-la-nota";
+
+  return (
+    <AdminShell
+      title={isEdit ? "Editar nota" : "Nueva nota"}
+      description={
+        isEdit
+          ? "Ajuste el contenido, la imagen, la sección y la calificación interna."
+          : "Redacte una nota manualmente. El enlace se genera automáticamente desde el título."
+      }
+      actions={
+        <>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => navigate("/dashboard/noticias")}>
+            <ArrowLeft />
+            Volver
+          </Button>
+          {isEdit && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={removeArticle.isPending}
+              onClick={() => removeArticle.mutate({ id: articleId as number })}>
+              <Trash2 />
+              Eliminar
+            </Button>
+          )}
+          <Button size="sm" disabled={saving} onClick={handleSubmit}>
+            {saving ? <Loader2 className="animate-spin" /> : <Save />}
+            Guardar
+          </Button>
+        </>
+      }>
+      {isEdit && existing.isLoading ? (
+        <div className="flex min-h-[40vh] items-center justify-center">
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </div>
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+          <div className="space-y-5 border border-border bg-background p-5">
+            <div className="space-y-1.5">
+              <Label htmlFor="title">Título</Label>
+              <Input
+                id="title"
+                value={form.title}
+                placeholder="Título de la nota"
+                onChange={event => update({ title: event.target.value })} />
+              <p className="text-xs text-muted-foreground">
+                Enlace público: /noticia/{previewSlug}
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="description">Descripción / entradilla</Label>
+              <Textarea
+                id="description"
+                rows={3}
+                value={form.description}
+                placeholder="Resumen breve que aparece en la portada y en los listados"
+                onChange={event => update({ description: event.target.value })} />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="body">Cuerpo de la nota</Label>
+              <Textarea
+                id="body"
+                rows={16}
+                value={form.body}
+                placeholder="Escriba el cuerpo completo. Separe los parrafos con una linea en blanco."
+                onChange={event => update({ body: event.target.value })} />
+            </div>
+          </div>
+
+          <div className="space-y-5">
+            <section className="space-y-4 border border-border bg-background p-5">
+              <div className="space-y-1.5">
+                <Label>Sección</Label>
+                <Select
+                  value={form.section}
+                  onValueChange={value =>
+                    update({ section: value as SectionKey })
+                  }>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SECTION_LIST.map(item => (
+                      <SelectItem key={item.slug} value={item.slug}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  {SECTIONS[form.section]?.scope === "costa-rica"
+                    ? "Enfoque Costa Rica"
+                    : "Enfoque internacional"}
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label>Estado</Label>
+                <Select
+                  value={form.status}
+                  onValueChange={value =>
+                    update({ status: value as ArticleStatus })
+                  }>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="pending">Pendiente de aprobar</SelectItem>
+                    <SelectItem value="published">Publicada</SelectItem>
+                    <SelectItem value="rejected">Descartada</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label>Calificación interna</Label>
+                <RatingPicker
+                  value={form.rating}
+                  onChange={rating => update({ rating })} />
+                <p className="text-xs text-muted-foreground">
+                  Solo visible aquí. Define la jerarquia en la portada: 5 va al
+                  espacio principal.
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="author">Autor</Label>
+                <Input
+                  id="author"
+                  value={form.author}
+                  onChange={event => update({ author: event.target.value })} />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="tags">Etiquetas (separadas por coma)</Label>
+                <Input
+                  id="tags"
+                  value={form.tags}
+                  placeholder="asamblea, presupuesto"
+                  onChange={event => update({ tags: event.target.value })} />
+              </div>
+            </section>
+
+            <section className="space-y-3 border border-border bg-background p-5">
+              <Label htmlFor="imageUrl">Imagen destacada</Label>
+              <div className="aspect-[16/10] w-full overflow-hidden bg-muted">
+                {form.imageUrl ? (
+                  <img
+                    src={form.imageUrl}
+                    alt="Vista previa"
+                    className="h-full w-full object-cover" />
+                ) : (
+                  <div className="flex h-full flex-col items-center justify-center gap-1 text-xs text-muted-foreground">
+                    <ImagePlus className="h-5 w-5" />
+                    Sin imagen
+                  </div>
+                )}
+              </div>
+              <Input
+                id="imageUrl"
+                value={form.imageUrl}
+                placeholder="https://..."
+                onChange={event => update({ imageUrl: event.target.value })} />
+              <Button
+                variant="outline"
+                className="w-full"
+                disabled={
+                  generateImage.isPending || form.title.trim().length < 10
+                }
+                onClick={() =>
+                  generateImage.mutate({
+                    prompt: `${form.title.trim()}. ${form.description.trim()}`,
+                    articleId: isEdit ? (articleId as number) : undefined,
+                  })
+                }>
+                {generateImage.isPending ? (
+                  <Loader2 className="animate-spin" />
+                ) : (
+                  <Sparkles />
+                )}
+                Generar imagen con IA
+              </Button>
+              <p className="text-xs text-muted-foreground">
+                Requiere un título de al menos 10 caracteres. Puede pegar
+                cualquier URL de imagen.
+              </p>
+            </section>
+          </div>
+        </div>
+      )}
+    </AdminShell>
+  );
+}

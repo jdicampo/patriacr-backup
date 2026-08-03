@@ -1,0 +1,244 @@
+import { useState } from "react";
+import { Bot, Loader2, Play, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
+import { SECTION_LIST, type SectionKey } from "@shared/sections";
+import { AdminShell } from "@/components/admin/AdminShell";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { trpc } from "@/lib/trpc";
+
+const SLOT_SCHEDULE = [
+  { label: "Mañana", time: "06:10 y 06:25 (hora CR)" },
+  { label: "Mediodia", time: "12:10 y 12:25 (hora CR)" },
+  { label: "Noche", time: "19:10 y 19:25 (hora CR)" },
+];
+
+export default function Automation() {
+  const utils = trpc.useUtils();
+  const [selected, setSelected] = useState<SectionKey[]>(["nacionales"]);
+  const [perSection, setPerSection] = useState("3");
+  const [withImages, setWithImages] = useState(true);
+
+  const { data: config } = trpc.admin.config.useQuery();
+  const { data: runs, isLoading } = trpc.admin.automationRuns.useQuery();
+
+  const updateConfig = trpc.admin.updateConfig.useMutation({
+    onSuccess: () => {
+      utils.admin.config.invalidate();
+      toast.success("Preferencia guardada");
+    },
+  });
+
+  const runAutomation = trpc.admin.runAutomation.useMutation({
+    onSuccess: result => {
+      toast.success(
+        `${result.created} notas generadas y enviadas a la cola de revisión`
+      );
+      utils.admin.automationRuns.invalidate();
+      utils.admin.articles.invalidate();
+      utils.admin.stats.invalidate();
+    },
+    onError: error =>
+      toast.error(error.message || "La automatización no pudo completarse"),
+  });
+
+  const automationEnabled = config?.automationEnabled !== "false";
+
+  const toggleSection = (slug: SectionKey) =>
+    setSelected(current =>
+      current.includes(slug)
+        ? current.filter(item => item !== slug)
+        : [...current, slug]
+    );
+
+  return (
+    <AdminShell
+      title="Automatización editorial"
+      description="El sistema investiga y redacta 3 notas por sección tres veces al día con gpt-5-mini. Todo entra como pendiente de aprobación."
+      actions={
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => utils.admin.automationRuns.invalidate()}>
+          <RefreshCw />
+          Actualizar
+        </Button>
+      }>
+      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+        <div className="space-y-6">
+          <section className="border border-border bg-background p-5">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="font-serif text-lg font-bold">
+                  Ejecución programada
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Cuando esta activa, la redacción automática corre en los tres
+                  turnos del día sin intervención.
+                </p>
+              </div>
+              <Switch
+                checked={automationEnabled}
+                onCheckedChange={checked =>
+                  updateConfig.mutate({
+                    automationEnabled: checked ? "true" : "false",
+                  })
+                } />
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              {SLOT_SCHEDULE.map(slot => (
+                <div key={slot.label} className="border border-border p-3">
+                  <p className="kicker text-muted-foreground">{slot.label}</p>
+                  <p className="mt-1 text-sm font-medium">{slot.time}</p>
+                </div>
+              ))}
+            </div>
+            <p className="mt-3 text-xs text-muted-foreground">
+              Cada turno se divide en dos tandas de 4 secciones para respetar el
+              límite de tiempo del servidor.
+            </p>
+          </section>
+
+          <section className="border border-border bg-background">
+            <header className="border-b border-border px-5 py-3">
+              <h2 className="font-serif text-lg font-bold">
+                Historial de corridas
+              </h2>
+            </header>
+            {isLoading ? (
+              <div className="flex min-h-[20vh] items-center justify-center">
+                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+              </div>
+            ) : (runs ?? []).length === 0 ? (
+              <p className="px-5 py-10 text-center text-sm text-muted-foreground">
+                Aún no hay corridas registradas.
+              </p>
+            ) : (
+              <div className="divide-y divide-border">
+                {(runs ?? []).map(run => (
+                  <div key={run.id} className="px-5 py-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-semibold capitalize">
+                          {run.slot}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(run.startedAt).toLocaleString("es-CR")}
+                          {run.finishedAt
+                            ? ` · finalizó ${new Date(
+                                run.finishedAt
+                              ).toLocaleTimeString("es-CR")}`
+                            : " · en curso"}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className="text-xs text-muted-foreground">
+                          {run.sectionsProcessed} secciones ·{" "}
+                          {run.articlesCreated} notas
+                        </span>
+                        <Badge
+                          variant={
+                            run.status === "success"
+                              ? "default"
+                              : run.status === "failed"
+                                ? "destructive"
+                                : "secondary"
+                          }
+                          className="text-[0.65rem]">
+                          {run.status}
+                        </Badge>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+
+        <section className="space-y-4 self-start border border-border bg-background p-5">
+          <div className="flex items-center gap-2">
+            <Bot className="h-4 w-4 text-primary" />
+            <h2 className="font-serif text-lg font-bold">Ejecución manual</h2>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Genere notas ahora mismo para las secciones que elija. Recomendado:
+            hasta 3 secciones por corrida.
+          </p>
+
+          <div className="space-y-2">
+            <Label>Secciones</Label>
+            <div className="space-y-1.5">
+              {SECTION_LIST.map(section => (
+                <label
+                  key={section.slug}
+                  className="flex cursor-pointer items-center gap-2.5 text-sm">
+                  <Checkbox
+                    checked={selected.includes(section.slug)}
+                    onCheckedChange={() => toggleSection(section.slug)} />
+                  {section.label}
+                  <span className="text-xs text-muted-foreground">
+                    {section.scope === "costa-rica" ? "CR" : "Global"}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label>Notas por sección</Label>
+            <Select value={perSection} onValueChange={setPerSection}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="1">1 nota</SelectItem>
+                <SelectItem value="2">2 notas</SelectItem>
+                <SelectItem value="3">3 notas</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <label className="flex items-center justify-between text-sm">
+            Generar imágenes con IA
+            <Switch checked={withImages} onCheckedChange={setWithImages} />
+          </label>
+
+          <Button
+            className="w-full"
+            disabled={runAutomation.isPending || selected.length === 0}
+            onClick={() =>
+              runAutomation.mutate({
+                sections: selected,
+                perSection: Number(perSection),
+                withImages,
+              })
+            }>
+            {runAutomation.isPending ? (
+              <Loader2 className="animate-spin" />
+            ) : (
+              <Play />
+            )}
+            Generar ahora
+          </Button>
+          {runAutomation.isPending && (
+            <p className="text-xs text-muted-foreground">
+              Puede tardar un par de minutos si se generan imágenes. No cierre
+              esta pestaña.
+            </p>
+          )}
+        </section>
+      </div>
+    </AdminShell>
+  );
+}

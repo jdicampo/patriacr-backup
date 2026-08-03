@@ -4,35 +4,51 @@ import NotFound from "@/pages/NotFound";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
+import { SiteConfigProvider } from "./contexts/SiteConfigContext";
 import Home from "./pages/Home";
+import Section from "./pages/Section";
+import Article from "./pages/Article";
+import Contact from "./pages/Contact";
+import Overview from "./pages/admin/Overview";
+import ReviewQueue from "./pages/admin/ReviewQueue";
+import ArticleList from "./pages/admin/ArticleList";
+import ArticleEditor from "./pages/admin/ArticleEditor";
+import Automation from "./pages/admin/Automation";
+import Subscribers from "./pages/admin/Subscribers";
+import Messages from "./pages/admin/Messages";
+import Settings from "./pages/admin/Settings";
 
 function Router() {
-  // make sure to consider if you need authentication for certain routes
   return (
     <Switch>
-      <Route path={"/"} component={Home} />
-      <Route path={"/404"} component={NotFound} />
-      {/* Final fallback route */}
+      <Route path="/" component={Home} />
+      <Route path="/seccion/:slug" component={Section} />
+      <Route path="/noticia/:slug" component={Article} />
+      <Route path="/contacto" component={Contact} />
+      <Route path="/dashboard" component={Overview} />
+      <Route path="/dashboard/revision" component={ReviewQueue} />
+      <Route path="/dashboard/noticias" component={ArticleList} />
+      <Route path="/dashboard/noticias/nueva" component={ArticleEditor} />
+      <Route path="/dashboard/noticias/:id" component={ArticleEditor} />
+      <Route path="/dashboard/automatizacion" component={Automation} />
+      <Route path="/dashboard/suscriptores" component={Subscribers} />
+      <Route path="/dashboard/mensajes" component={Messages} />
+      <Route path="/dashboard/configuracion" component={Settings} />
+      <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>
   );
 }
 
-// NOTE: About Theme
-// - First choose a default theme according to your design style (dark or light bg), than change color palette in index.css
-//   to keep consistent foreground/background color across components
-// - If you want to make theme switchable, pass `switchable` ThemeProvider and use `useTheme` hook
-
 function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider
-        defaultTheme="light"
-        // switchable
-      >
+      <ThemeProvider defaultTheme="light">
         <TooltipProvider>
-          <Toaster />
-          <Router />
+          <SiteConfigProvider>
+            <Toaster />
+            <Router />
+          </SiteConfigProvider>
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>

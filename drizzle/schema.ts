@@ -1,4 +1,13 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
+import {
+  boolean,
+  index,
+  int,
+  mysqlEnum,
+  mysqlTable,
+  text,
+  timestamp,
+  varchar,
+} from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -25,4 +34,126 @@ export const users = mysqlTable("users", {
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
-// TODO: Add your tables here
+/** Editorial sections of the portal. */
+export const SECTION_VALUES = [
+  "sucesos",
+  "nacionales",
+  "deportes",
+  "internacionales",
+  "tecnologia",
+  "politica",
+  "entretenimiento",
+  "negocios",
+] as const;
+
+/**
+ * News articles. `rating` (1-5) is an INTERNAL editorial score used only to
+ * order the homepage; it is never exposed on the public site.
+ */
+export const articles = mysqlTable(
+  "articles",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    /** URL-safe unique identifier derived from the title. */
+    slug: varchar("slug", { length: 220 }).notNull().unique(),
+    title: varchar("title", { length: 300 }).notNull(),
+    /** Short summary / lede shown in listings. */
+    description: text("description").notNull(),
+    /** Full article body in markdown. */
+    body: text("body").notNull(),
+    imageUrl: text("imageUrl"),
+    imagePrompt: text("imagePrompt"),
+    section: mysqlEnum("section", SECTION_VALUES).notNull(),
+    /** Internal editorial score 1-5 driving homepage placement. */
+    rating: int("rating").default(3).notNull(),
+    status: mysqlEnum("status", ["pending", "published", "rejected"])
+      .default("pending")
+      .notNull(),
+    /** "auto" for AI-generated drafts, "manual" for editor-authored ones. */
+    origin: mysqlEnum("origin", ["auto", "manual"]).default("manual").notNull(),
+    author: varchar("author", { length: 120 }).default("Redaccion PatriaCR"),
+    /** Comma separated tags for future filtering. */
+    tags: varchar("tags", { length: 300 }),
+    views: int("views").default(0).notNull(),
+    featured: boolean("featured").default(false).notNull(),
+    publishedAt: timestamp("publishedAt"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  },
+  table => ({
+    sectionStatusIdx: index("articles_section_status_idx").on(
+      table.section,
+      table.status
+    ),
+    statusRatingIdx: index("articles_status_rating_idx").on(
+      table.status,
+      table.rating
+    ),
+  })
+);
+
+export type Article = typeof articles.$inferSelect;
+export type InsertArticle = typeof articles.$inferInsert;
+
+/** Newsletter subscribers captured by the on-load popup. */
+export const subscribers = mysqlTable("subscribers", {
+  id: int("id").autoincrement().primaryKey(),
+  email: varchar("email", { length: 320 }).notNull().unique(),
+  name: varchar("name", { length: 160 }),
+  /** Where the subscription came from, e.g. "popup" or "footer". */
+  source: varchar("source", { length: 60 }).default("popup").notNull(),
+  status: mysqlEnum("status", ["active", "unsubscribed"])
+    .default("active")
+    .notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type Subscriber = typeof subscribers.$inferSelect;
+export type InsertSubscriber = typeof subscribers.$inferInsert;
+
+/** Messages submitted through the public contact form. */
+export const contactMessages = mysqlTable("contactMessages", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 160 }).notNull(),
+  email: varchar("email", { length: 320 }).notNull(),
+  subject: varchar("subject", { length: 240 }).notNull(),
+  message: text("message").notNull(),
+  /** Destination inbox at the time the message was received. */
+  deliveredTo: varchar("deliveredTo", { length: 320 }),
+  delivered: boolean("delivered").default(false).notNull(),
+  readAt: timestamp("readAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type ContactMessage = typeof contactMessages.$inferSelect;
+export type InsertContactMessage = typeof contactMessages.$inferInsert;
+
+/** Simple key/value store for editable site settings. */
+export const siteConfig = mysqlTable("siteConfig", {
+  id: int("id").autoincrement().primaryKey(),
+  configKey: varchar("configKey", { length: 100 }).notNull().unique(),
+  configValue: text("configValue"),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type SiteConfig = typeof siteConfig.$inferSelect;
+export type InsertSiteConfig = typeof siteConfig.$inferInsert;
+
+/** Audit log for the automated newsroom runs. */
+export const automationRuns = mysqlTable("automationRuns", {
+  id: int("id").autoincrement().primaryKey(),
+  /** morning | midday | night | manual */
+  slot: varchar("slot", { length: 30 }).notNull(),
+  status: mysqlEnum("status", ["running", "success", "partial", "failed"])
+    .default("running")
+    .notNull(),
+  articlesCreated: int("articlesCreated").default(0).notNull(),
+  sectionsProcessed: int("sectionsProcessed").default(0).notNull(),
+  detail: text("detail"),
+  scheduleCronTaskUid: varchar("schedule_cron_task_uid", { length: 65 }),
+  startedAt: timestamp("startedAt").defaultNow().notNull(),
+  finishedAt: timestamp("finishedAt"),
+});
+
+export type AutomationRun = typeof automationRuns.$inferSelect;
+export type InsertAutomationRun = typeof automationRuns.$inferInsert;

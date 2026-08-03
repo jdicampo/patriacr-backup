@@ -1,0 +1,112 @@
+import type { Express, Request, Response } from "express";
+import { sdk } from "./_core/sdk";
+import {
+  CONFIG_KEYS,
+  SECTION_KEYS,
+  isSectionKey,
+  type SectionKey,
+} from "../shared/sections";
+import {
+  finishAutomationRun,
+  getConfigMap,
+  startAutomationRun,
+} from "./newsroomDb";
+import { runNewsroom, type NewsroomSlot } from "./newsroom";
+
+/**
+ * Each daily edition is split into two callbacks so a single invocation stays
+ * well inside the 180s serverless request budget. Batch A covers the
+ * Costa Rica desks, batch B the international/business/tech desks.
+ */
+export const SECTION_BATCHES: Record<"a" | "b", SectionKey[]> = {
+  a: ["sucesos", "nacionales", "deportes", "politica"],
+  b: ["internacionales", "tecnologia", "negocios", "entretenimiento"],
+};
+
+const isSlot = (value: unknown): value is NewsroomSlot =>
+  value === "morning" || value === "midday" || value === "night";
+
+const resolveSections = (raw: unknown): SectionKey[] => {
+  if (raw === "a" || raw === "b") return SECTION_BATCHES[raw];
+  if (Array.isArray(raw)) {
+    const picked = raw.filter(
+      (item): item is SectionKey =>
+        typeof item === "string" && isSectionKey(item)
+    );
+    if (picked.length > 0) return picked;
+  }
+  return [...SECTION_KEYS];
+};
+
+/**
+ * Heartbeat callback. Generates the drafts for one slot/batch and records the
+ * outcome in `automation_runs` so the dashboard can show the history.
+ */
+export async function handleScheduledNewsroom(req: Request, res: Response) {
+  try {
+    const caller = await sdk.authenticateRequest(req);
+    if (!caller.isCron && caller.role !== "admin") {
+      res.status(403).json({ error: "cron-or-admin-only" });
+      return;
+    }
+  } catch {
+    res.status(403).json({ error: "unauthenticated" });
+    return;
+  }
+
+  const payload = (req.body ?? {}) as Record<string, unknown>;
+  const slot: NewsroomSlot = isSlot(payload.slot) ? payload.slot : "morning";
+  const sections = resolveSections(payload.batch ?? payload.sections);
+
+  const config = await getConfigMap();
+  if ((config[CONFIG_KEYS.automationEnabled] ?? "true") !== "true") {
+    res.json({ skipped: true, reason: "automation disabled" });
+    return;
+  }
+
+  const configured = Number(config[CONFIG_KEYS.automationPerSection] ?? 3);
+  const perSection =
+    Number.isFinite(configured) && configured > 0 ? Math.min(configured, 3) : 3;
+
+  const runId = await startAutomationRun(slot);
+  try {
+    const { results, created } = await runNewsroom({
+      slot,
+      sections,
+      perSection,
+      withImages: true,
+    });
+    const failures = results.filter(item => item.error);
+    if (runId) {
+      await finishAutomationRun(runId, {
+        status:
+          failures.length === 0
+            ? "success"
+            : failures.length === results.length
+              ? "failed"
+              : "partial",
+        articlesCreated: created,
+        sectionsProcessed: results.length,
+        detail: JSON.stringify(results),
+      });
+    }
+    res.json({ ok: true, slot, sections, created, results });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (runId) {
+      await finishAutomationRun(runId, {
+        status: "failed",
+        articlesCreated: 0,
+        sectionsProcessed: 0,
+        detail: message,
+      });
+    }
+    console.error("[scheduled] Newsroom run failed:", message);
+    res.status(500).json({ ok: false, error: message });
+  }
+}
+
+/** Mounts the scheduled callbacks. Paths must live under `/api/scheduled/`. */
+export function registerScheduledRoutes(app: Express) {
+  app.post("/api/scheduled/newsroom", handleScheduledNewsroom);
+}

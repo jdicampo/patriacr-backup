@@ -1,0 +1,396 @@
+import { TRPCError } from "@trpc/server";
+import { z } from "zod";
+import {
+  CONFIG_KEYS,
+  RATING_MAX,
+  RATING_MIN,
+  SECTION_KEYS,
+} from "../../shared/sections";
+import { adminProcedure, router } from "../_core/trpc";
+import { generateImage } from "../_core/imageGeneration";
+import {
+  buildUniqueSlug,
+  deleteArticle,
+  deleteContactMessage,
+  finishAutomationRun,
+  getAdminStats,
+  getArticleById,
+  getConfigMap,
+  insertArticle,
+  listArticlesForAdmin,
+  listAutomationRuns,
+  listContactMessages,
+  listSubscribers,
+  markContactMessageRead,
+  removeSubscriber,
+  setConfigValues,
+  startAutomationRun,
+  updateArticle,
+} from "../newsroomDb";
+import { runNewsroom, SLOT_LABELS } from "../newsroom";
+
+const sectionSchema = z.enum(SECTION_KEYS);
+const statusSchema = z.enum(["pending", "published", "rejected"]);
+const ratingSchema = z.number().int().min(RATING_MIN).max(RATING_MAX);
+
+const editableConfigSchema = z.object({
+  contactEmail: z.string().email().max(320).optional(),
+  siteTagline: z.string().max(300).optional(),
+  adsenseClientId: z.string().max(120).optional(),
+  adsenseSlotTop: z.string().max(60).optional(),
+  adsenseSlotSidebar: z.string().max(60).optional(),
+  adsenseSlotInContent: z.string().max(60).optional(),
+  adsenseEnabled: z.enum(["true", "false"]).optional(),
+  whatsappUrl: z.string().max(400).optional(),
+  facebookUrl: z.string().max(400).optional(),
+  instagramUrl: z.string().max(400).optional(),
+  popupEnabled: z.enum(["true", "false"]).optional(),
+  popupTitle: z.string().max(200).optional(),
+  popupSubtitle: z.string().max(400).optional(),
+  promoEnabled: z.enum(["true", "false"]).optional(),
+  promoTitle: z.string().max(160).optional(),
+  promoDescription: z.string().max(600).optional(),
+  promoUrl: z.string().max(400).optional(),
+  promoImageUrl: z.string().max(600).optional(),
+  promoCta: z.string().max(80).optional(),
+  automationEnabled: z.enum(["true", "false"]).optional(),
+  automationPerSection: z.string().max(2).optional(),
+});
+
+export const adminRouter = router({
+  stats: adminProcedure.query(() => getAdminStats()),
+
+  /** Filterable article queue for the review dashboard. */
+  articles: adminProcedure
+    .input(
+      z.object({
+        status: statusSchema.optional(),
+        section: sectionSchema.optional(),
+        origin: z.enum(["auto", "manual"]).optional(),
+        search: z.string().max(200).optional(),
+        page: z.number().int().min(1).max(500).default(1),
+        pageSize: z.number().int().min(5).max(60).default(20),
+      })
+    )
+    .query(async ({ input }) => {
+      const { items, total } = await listArticlesForAdmin({
+        status: input.status,
+        section: input.section,
+        origin: input.origin,
+        search: input.search,
+        limit: input.pageSize,
+        offset: (input.page - 1) * input.pageSize,
+      });
+      return { items, total, page: input.page, pageSize: input.pageSize };
+    }),
+
+  article: adminProcedure
+    .input(z.object({ id: z.number().int().positive() }))
+    .query(async ({ input }) => {
+      const row = await getArticleById(input.id);
+      if (!row) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Nota no encontrada" });
+      }
+      return row;
+    }),
+
+  /** Creates an editor-authored article. */
+  createArticle: adminProcedure
+    .input(
+      z.object({
+        title: z.string().min(6).max(290),
+        description: z.string().min(10).max(800),
+        body: z.string().min(40),
+        section: sectionSchema,
+        rating: ratingSchema.default(3),
+        status: statusSchema.default("published"),
+        imageUrl: z.string().max(1000).optional(),
+        author: z.string().max(120).optional(),
+        tags: z.string().max(290).optional(),
+      })
+    )
+    .mutation(async ({ input }) => {
+      const slug = await buildUniqueSlug(input.title);
+      const id = await insertArticle({
+        slug,
+        title: input.title.trim(),
+        description: input.description.trim(),
+        body: input.body,
+        section: input.section,
+        rating: input.rating,
+        status: input.status,
+        origin: "manual",
+        imageUrl: input.imageUrl?.trim() || null,
+        author: input.author?.trim() || "Redaccion PatriaCR",
+        tags: input.tags?.trim() || null,
+        publishedAt: input.status === "published" ? new Date() : null,
+      });
+      return { id, slug };
+    }),
+
+  /** Updates any editable field; regenerates the slug when the title changes. */
+  updateArticle: adminProcedure
+    .input(
+      z.object({
+        id: z.number().int().positive(),
+        title: z.string().min(6).max(290).optional(),
+        description: z.string().min(10).max(800).optional(),
+        body: z.string().min(40).optional(),
+        section: sectionSchema.optional(),
+        rating: ratingSchema.optional(),
+        status: statusSchema.optional(),
+        imageUrl: z.string().max(1000).optional(),
+        author: z.string().max(120).optional(),
+        tags: z.string().max(290).optional(),
+        featured: z.boolean().optional(),
+        regenerateSlug: z.boolean().default(false),
+      })
+    )
+    .mutation(async ({ input }) => {
+      const existing = await getArticleById(input.id);
+      if (!existing) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Nota no encontrada" });
+      }
+
+      const values: Record<string, unknown> = {};
+      if (input.title !== undefined) values.title = input.title.trim();
+      if (input.description !== undefined)
+        values.description = input.description.trim();
+      if (input.body !== undefined) values.body = input.body;
+      if (input.section !== undefined) values.section = input.section;
+      if (input.rating !== undefined) values.rating = input.rating;
+      if (input.imageUrl !== undefined)
+        values.imageUrl = input.imageUrl.trim() || null;
+      if (input.author !== undefined)
+        values.author = input.author.trim() || "Redaccion PatriaCR";
+      if (input.tags !== undefined) values.tags = input.tags.trim() || null;
+      if (input.featured !== undefined) values.featured = input.featured;
+
+      if (input.status !== undefined) {
+        values.status = input.status;
+        if (input.status === "published" && !existing.publishedAt) {
+          values.publishedAt = new Date();
+        }
+      }
+
+      const titleChanged =
+        input.title !== undefined && input.title.trim() !== existing.title;
+      if (input.regenerateSlug || titleChanged) {
+        values.slug = await buildUniqueSlug(
+          input.title?.trim() ?? existing.title,
+          existing.id
+        );
+      }
+
+      await updateArticle(input.id, values as never);
+      return { success: true, slug: (values.slug as string) ?? existing.slug };
+    }),
+
+  /** Approve / reject shortcut used by the review queue. */
+  setStatus: adminProcedure
+    .input(
+      z.object({
+        id: z.number().int().positive(),
+        status: statusSchema,
+        rating: ratingSchema.optional(),
+      })
+    )
+    .mutation(async ({ input }) => {
+      const existing = await getArticleById(input.id);
+      if (!existing) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Nota no encontrada" });
+      }
+      const values: Record<string, unknown> = { status: input.status };
+      if (input.rating !== undefined) values.rating = input.rating;
+      if (input.status === "published" && !existing.publishedAt) {
+        values.publishedAt = new Date();
+      }
+      await updateArticle(input.id, values as never);
+      return { success: true } as const;
+    }),
+
+  setRating: adminProcedure
+    .input(
+      z.object({ id: z.number().int().positive(), rating: ratingSchema })
+    )
+    .mutation(async ({ input }) => {
+      await updateArticle(input.id, { rating: input.rating });
+      return { success: true } as const;
+    }),
+
+  deleteArticle: adminProcedure
+    .input(z.object({ id: z.number().int().positive() }))
+    .mutation(async ({ input }) => {
+      await deleteArticle(input.id);
+      return { success: true } as const;
+    }),
+
+  /** Generates a cover image on demand for the editor form. */
+  generateArticleImage: adminProcedure
+    .input(
+      z.object({
+        prompt: z.string().min(10).max(1200),
+        articleId: z.number().int().positive().optional(),
+      })
+    )
+    .mutation(async ({ input }) => {
+      const { url } = await generateImage({
+        prompt: `${input.prompt}. Editorial photojournalism style, natural lighting, documentary framing, 16:9 composition. No text, no captions, no watermarks, no logos.`,
+      });
+      if (!url) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "No se pudo generar la imagen",
+        });
+      }
+      if (input.articleId) {
+        await updateArticle(input.articleId, { imageUrl: url });
+      }
+      return { url };
+    }),
+
+  /* ----------------------------- Subscribers ----------------------------- */
+
+  subscribers: adminProcedure
+    .input(
+      z.object({
+        page: z.number().int().min(1).max(500).default(1),
+        pageSize: z.number().int().min(10).max(200).default(50),
+      })
+    )
+    .query(({ input }) =>
+      listSubscribers(input.pageSize, (input.page - 1) * input.pageSize)
+    ),
+
+  deleteSubscriber: adminProcedure
+    .input(z.object({ id: z.number().int().positive() }))
+    .mutation(async ({ input }) => {
+      await removeSubscriber(input.id);
+      return { success: true } as const;
+    }),
+
+  /* --------------------------- Contact messages --------------------------- */
+
+  messages: adminProcedure
+    .input(
+      z.object({
+        page: z.number().int().min(1).max(500).default(1),
+        pageSize: z.number().int().min(10).max(100).default(30),
+      })
+    )
+    .query(({ input }) =>
+      listContactMessages(input.pageSize, (input.page - 1) * input.pageSize)
+    ),
+
+  markMessageRead: adminProcedure
+    .input(z.object({ id: z.number().int().positive() }))
+    .mutation(async ({ input }) => {
+      await markContactMessageRead(input.id);
+      return { success: true } as const;
+    }),
+
+  deleteMessage: adminProcedure
+    .input(z.object({ id: z.number().int().positive() }))
+    .mutation(async ({ input }) => {
+      await deleteContactMessage(input.id);
+      return { success: true } as const;
+    }),
+
+  /* ------------------------------- Settings ------------------------------- */
+
+  config: adminProcedure.query(() => getConfigMap()),
+
+  updateConfig: adminProcedure
+    .input(editableConfigSchema)
+    .mutation(async ({ input }) => {
+      const values: Record<string, string> = {};
+      for (const [key, value] of Object.entries(input)) {
+        if (value !== undefined) values[key] = String(value);
+      }
+      await setConfigValues(values);
+      return { success: true, updated: Object.keys(values) };
+    }),
+
+  /* ------------------------------ Automation ------------------------------ */
+
+  automationRuns: adminProcedure.query(() => listAutomationRuns(20)),
+
+  /**
+   * Manually triggers the newsroom for the selected sections. Kept small by
+   * default so the request finishes inside the serverless timeout.
+   */
+  runAutomation: adminProcedure
+    .input(
+      z.object({
+        sections: z.array(sectionSchema).min(1).max(8),
+        perSection: z.number().int().min(1).max(3).default(3),
+        withImages: z.boolean().default(true),
+      })
+    )
+    .mutation(async ({ input }) => {
+      const runId = await startAutomationRun("manual");
+      try {
+        const { results, created } = await runNewsroom({
+          slot: "manual",
+          sections: input.sections,
+          perSection: input.perSection,
+          withImages: input.withImages,
+        });
+        const failures = results.filter(item => item.error);
+        if (runId) {
+          await finishAutomationRun(runId, {
+            status:
+              failures.length === 0
+                ? "success"
+                : failures.length === results.length
+                  ? "failed"
+                  : "partial",
+            articlesCreated: created,
+            sectionsProcessed: results.length,
+            detail: JSON.stringify(results),
+          });
+        }
+        return { created, results, slot: SLOT_LABELS.manual };
+      } catch (error) {
+        if (runId) {
+          await finishAutomationRun(runId, {
+            status: "failed",
+            articlesCreated: 0,
+            sectionsProcessed: 0,
+            detail: error instanceof Error ? error.message : String(error),
+          });
+        }
+        throw error;
+      }
+    }),
+
+  /** Bulk approve every pending draft with a rating at or above the threshold. */
+  approvePending: adminProcedure
+    .input(z.object({ minRating: ratingSchema.default(3) }))
+    .mutation(async ({ input }) => {
+      const { items } = await listArticlesForAdmin({
+        status: "pending",
+        limit: 60,
+      });
+      let approved = 0;
+      for (const item of items) {
+        if (item.rating >= input.minRating) {
+          await updateArticle(item.id, {
+            status: "published",
+            publishedAt: item.publishedAt ?? new Date(),
+          });
+          approved += 1;
+        }
+      }
+      return { approved };
+    }),
+
+  /** Ensures the promo settings point at the generated CloudLearningCenter art. */
+  seedPromoImage: adminProcedure
+    .input(z.object({ imageUrl: z.string().max(600) }))
+    .mutation(async ({ input }) => {
+      await setConfigValues({ [CONFIG_KEYS.promoImageUrl]: input.imageUrl });
+      return { success: true } as const;
+    }),
+});
+

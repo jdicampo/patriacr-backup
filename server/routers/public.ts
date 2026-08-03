@@ -1,0 +1,221 @@
+import { TRPCError } from "@trpc/server";
+import { z } from "zod";
+import {
+  CONFIG_DEFAULTS,
+  CONFIG_KEYS,
+  SECTION_KEYS,
+  type SectionKey,
+} from "../../shared/sections";
+import { publicProcedure, router } from "../_core/trpc";
+import { notifyOwner } from "../_core/notification";
+import {
+  addContactMessage,
+  addSubscriber,
+  countPublishedArticles,
+  getArticleBySlug,
+  getConfigMap,
+  incrementArticleViews,
+  listPublishedArticles,
+  listRelatedArticles,
+  listTrendingArticles,
+} from "../newsroomDb";
+
+const sectionSchema = z.enum(SECTION_KEYS);
+
+/** Public-facing article shape — the internal rating is deliberately omitted. */
+const toPublicArticle = (row: {
+  id: number;
+  slug: string;
+  title: string;
+  description: string;
+  body: string;
+  imageUrl: string | null;
+  section: string;
+  author: string | null;
+  tags: string | null;
+  views: number;
+  publishedAt: Date | null;
+  createdAt: Date;
+}) => ({
+  id: row.id,
+  slug: row.slug,
+  title: row.title,
+  description: row.description,
+  body: row.body,
+  imageUrl: row.imageUrl,
+  section: row.section as SectionKey,
+  author: row.author,
+  tags: row.tags ? row.tags.split(",").filter(Boolean) : [],
+  views: row.views,
+  publishedAt: row.publishedAt ?? row.createdAt,
+});
+
+/** Only the settings that are safe to expose to anonymous visitors. */
+const PUBLIC_CONFIG_KEYS = [
+  CONFIG_KEYS.siteTagline,
+  CONFIG_KEYS.adsenseClientId,
+  CONFIG_KEYS.adsenseSlotTop,
+  CONFIG_KEYS.adsenseSlotSidebar,
+  CONFIG_KEYS.adsenseSlotInContent,
+  CONFIG_KEYS.adsenseEnabled,
+  CONFIG_KEYS.whatsappUrl,
+  CONFIG_KEYS.facebookUrl,
+  CONFIG_KEYS.instagramUrl,
+  CONFIG_KEYS.popupEnabled,
+  CONFIG_KEYS.popupTitle,
+  CONFIG_KEYS.popupSubtitle,
+  CONFIG_KEYS.promoEnabled,
+  CONFIG_KEYS.promoTitle,
+  CONFIG_KEYS.promoDescription,
+  CONFIG_KEYS.promoUrl,
+  CONFIG_KEYS.promoImageUrl,
+  CONFIG_KEYS.promoCta,
+  CONFIG_KEYS.contactEmail,
+] as const;
+
+export const publicRouter = router({
+  /** Site-wide settings needed to render the shell (ads, social, popup, promo). */
+  config: publicProcedure.query(async () => {
+    const map = await getConfigMap();
+    const exposed: Record<string, string> = {};
+    for (const key of PUBLIC_CONFIG_KEYS) {
+      exposed[key] = map[key] ?? CONFIG_DEFAULTS[key] ?? "";
+    }
+    return exposed;
+  }),
+
+  /** Everything the homepage needs in one round trip. */
+  homepage: publicProcedure.query(async () => {
+    const top = await listPublishedArticles({ limit: 13, orderBy: "rating" });
+    const latest = await listPublishedArticles({ limit: 12, orderBy: "date" });
+    const trending = await listTrendingArticles(6);
+
+    const bySection: Partial<Record<SectionKey, ReturnType<typeof toPublicArticle>[]>> =
+      {};
+    for (const section of SECTION_KEYS) {
+      const rows = await listPublishedArticles({
+        section,
+        limit: 4,
+        orderBy: "rating",
+      });
+      bySection[section] = rows.map(toPublicArticle);
+    }
+
+    return {
+      lead: top[0] ? toPublicArticle(top[0]) : null,
+      secondary: top.slice(1, 5).map(toPublicArticle),
+      spotlight: top.slice(5, 13).map(toPublicArticle),
+      latest: latest.map(toPublicArticle),
+      trending: trending.map(toPublicArticle),
+      bySection,
+    };
+  }),
+
+  /** Paginated listing for a section page. */
+  section: publicProcedure
+    .input(
+      z.object({
+        section: sectionSchema,
+        page: z.number().int().min(1).max(200).default(1),
+        pageSize: z.number().int().min(4).max(40).default(12),
+      })
+    )
+    .query(async ({ input }) => {
+      const offset = (input.page - 1) * input.pageSize;
+      const rows = await listPublishedArticles({
+        section: input.section,
+        limit: input.pageSize,
+        offset,
+        orderBy: "date",
+      });
+      const total = await countPublishedArticles(input.section);
+      return {
+        items: rows.map(toPublicArticle),
+        total,
+        page: input.page,
+        pageSize: input.pageSize,
+      };
+    }),
+
+  /** Single article by slug, plus related stories. */
+  article: publicProcedure
+    .input(z.object({ slug: z.string().min(1).max(220) }))
+    .query(async ({ input }) => {
+      const row = await getArticleBySlug(input.slug);
+      if (!row || row.status !== "published") {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "La nota solicitada no esta disponible.",
+        });
+      }
+      void incrementArticleViews(row.id).catch(() => undefined);
+      const related = await listRelatedArticles(
+        row.section as SectionKey,
+        row.id,
+        4
+      );
+      return {
+        article: toPublicArticle(row),
+        related: related.map(toPublicArticle),
+      };
+    }),
+
+  /** Newsletter signup from the popup or the footer form. */
+  subscribe: publicProcedure
+    .input(
+      z.object({
+        email: z.string().email().max(320),
+        name: z.string().max(160).optional(),
+        source: z.string().max(60).default("popup"),
+      })
+    )
+    .mutation(async ({ input }) => {
+      await addSubscriber({
+        email: input.email.trim().toLowerCase(),
+        name: input.name?.trim() || null,
+        source: input.source,
+        status: "active",
+      });
+      return { success: true } as const;
+    }),
+
+  /** Contact form submission stored in the DB and pushed to the owner inbox. */
+  contact: publicProcedure
+    .input(
+      z.object({
+        name: z.string().min(2).max(160),
+        email: z.string().email().max(320),
+        subject: z.string().min(3).max(240),
+        message: z.string().min(10).max(5000),
+      })
+    )
+    .mutation(async ({ input }) => {
+      const config = await getConfigMap();
+      const destination =
+        config[CONFIG_KEYS.contactEmail] ||
+        CONFIG_DEFAULTS[CONFIG_KEYS.contactEmail];
+
+      await addContactMessage({
+        name: input.name.trim(),
+        email: input.email.trim().toLowerCase(),
+        subject: input.subject.trim(),
+        message: input.message.trim(),
+        deliveredTo: destination,
+        delivered: false,
+      });
+
+      const notified = await notifyOwner({
+        title: `PatriaCR | Nuevo mensaje de contacto: ${input.subject.trim()}`,
+        content: [
+          `Destinatario configurado: ${destination}`,
+          `Nombre: ${input.name.trim()}`,
+          `Correo: ${input.email.trim()}`,
+          `Asunto: ${input.subject.trim()}`,
+          "",
+          input.message.trim(),
+        ].join("\n"),
+      }).catch(() => false);
+
+      return { success: true, notified } as const;
+    }),
+});
