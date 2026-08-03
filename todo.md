@@ -126,3 +126,10 @@
 - [x] Verificado: searchPublishedArticles filtra eq(status,'published') en resultados y contadores
 - [x] Pruebas explicitas de que pending/rejected nunca aparecen en la busqueda (11 pruebas, 40 en total)
 - [x] Verificado: estado de carga con spinner en /buscar y aviso "Buscando..." en la barra de resultados
+
+## Ronda 7 - Reversion del buscador y revision de la nota principal
+
+- [x] Quitar la caja de busqueda del encabezado (escritorio y movil), dejando la lupa decorativa como antes
+- [x] Quitar el enlace Buscar del footer y la ruta /buscar
+- [x] Frontend restaurado byte a byte al checkpoint 27178c3 (diff vacio en client/) y /buscar responde NotFound
+- [ ] Revisar el hueco vacio debajo de la nota principal en la portada
