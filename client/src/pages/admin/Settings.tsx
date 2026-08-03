@@ -19,8 +19,10 @@ const FIELD_GROUPS: {
     key: ConfigKey;
     label: string;
     hint?: string;
-    type?: "text" | "textarea" | "switch";
+    type?: "text" | "textarea" | "switch" | "number";
     placeholder?: string;
+    min?: number;
+    max?: number;
   }[];
 }[] = [
   {
@@ -114,6 +116,31 @@ const FIELD_GROUPS: {
         key: "automationPerSection",
         label: "Notas por sección en cada turno",
         hint: "Recomendado: 3",
+      },
+    ],
+  },
+  {
+    title: "Vigencia de las noticias",
+    description:
+      "Define cuántos días permanece una nota visible. Al vencer el plazo la nota sale de la portada o de su sección, pero nunca se elimina: pasa al archivo público «Noticias Pasadas» del pie de página.",
+    fields: [
+      {
+        key: "homeExpiryDays",
+        label: "Días visible en la portada",
+        hint: "Por defecto 2 días.",
+        type: "number",
+        min: 1,
+        max: 365,
+        placeholder: "2",
+      },
+      {
+        key: "sectionExpiryDays",
+        label: "Días visible en la sección",
+        hint: "Por defecto 7 días. Al vencer, la nota se lista en Noticias Pasadas.",
+        type: "number",
+        min: 1,
+        max: 365,
+        placeholder: "7",
       },
     ],
   },
@@ -224,6 +251,9 @@ export default function Settings() {
                     <Label htmlFor={field.key}>{field.label}</Label>
                     <Input
                       id={field.key}
+                      type={field.type === "number" ? "number" : "text"}
+                      min={field.min}
+                      max={field.max}
                       value={value}
                       placeholder={field.placeholder}
                       onChange={event =>

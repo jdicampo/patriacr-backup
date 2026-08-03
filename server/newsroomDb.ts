@@ -1,4 +1,16 @@
-import { and, desc, eq, gt, inArray, like, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  like,
+  lt,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 import {
   articles,
   automationRuns,
@@ -12,6 +24,7 @@ import {
 import {
   CONFIG_DEFAULTS,
   SECTION_KEYS,
+  expiryCutoff,
   slugify,
   type ConfigKey,
   type SectionKey,
@@ -152,14 +165,28 @@ export async function listPublishedArticles(options: {
   limit?: number;
   offset?: number;
   orderBy?: "rating" | "date";
+  /**
+   * Hides stories older than N days. Nothing is deleted: older coverage stays
+   * reachable through the public archive.
+   */
+  maxAgeDays?: number;
 }) {
   const db = await getDb();
   if (!db) return [];
-  const { section, limit = 20, offset = 0, orderBy = "date" } = options;
+  const {
+    section,
+    limit = 20,
+    offset = 0,
+    orderBy = "date",
+    maxAgeDays,
+  } = options;
 
-  const where = section
-    ? and(eq(articles.status, "published"), eq(articles.section, section))
-    : eq(articles.status, "published");
+  const filters = [eq(articles.status, "published")];
+  if (section) filters.push(eq(articles.section, section));
+  if (maxAgeDays && maxAgeDays > 0) {
+    filters.push(gte(articles.publishedAt, expiryCutoff(maxAgeDays)));
+  }
+  const where = and(...filters);
 
   const order =
     orderBy === "rating"
@@ -175,16 +202,21 @@ export async function listPublishedArticles(options: {
     .offset(offset);
 }
 
-export async function countPublishedArticles(section?: SectionKey) {
+export async function countPublishedArticles(
+  section?: SectionKey,
+  maxAgeDays?: number
+) {
   const db = await getDb();
   if (!db) return 0;
-  const where = section
-    ? and(eq(articles.status, "published"), eq(articles.section, section))
-    : eq(articles.status, "published");
+  const filters = [eq(articles.status, "published")];
+  if (section) filters.push(eq(articles.section, section));
+  if (maxAgeDays && maxAgeDays > 0) {
+    filters.push(gte(articles.publishedAt, expiryCutoff(maxAgeDays)));
+  }
   const rows = await db
     .select({ total: sql<number>`count(*)` })
     .from(articles)
-    .where(where);
+    .where(and(...filters));
   return Number(rows[0]?.total ?? 0);
 }
 
@@ -211,15 +243,65 @@ export async function listRelatedArticles(
 }
 
 /** Most viewed published stories of the recent period. */
-export async function listTrendingArticles(limit = 6) {
+export async function listTrendingArticles(limit = 6, maxAgeDays?: number) {
   const db = await getDb();
   if (!db) return [];
+  const filters = [eq(articles.status, "published")];
+  if (maxAgeDays && maxAgeDays > 0) {
+    filters.push(gte(articles.publishedAt, expiryCutoff(maxAgeDays)));
+  }
   return db
     .select()
     .from(articles)
-    .where(eq(articles.status, "published"))
+    .where(and(...filters))
     .orderBy(desc(articles.views), desc(articles.rating))
     .limit(limit);
+}
+
+/**
+ * Archive listing ("Noticias Pasadas"): published stories that already rolled
+ * off the section listings. Nothing is ever deleted, so this view is the
+ * permanent home of past coverage.
+ */
+export async function listArchivedArticles(options: {
+  olderThanDays: number;
+  section?: SectionKey;
+  limit?: number;
+  offset?: number;
+}) {
+  const db = await getDb();
+  if (!db) return [];
+  const { olderThanDays, section, limit = 40, offset = 0 } = options;
+  const filters = [
+    eq(articles.status, "published"),
+    lt(articles.publishedAt, expiryCutoff(olderThanDays)),
+  ];
+  if (section) filters.push(eq(articles.section, section));
+  return db
+    .select()
+    .from(articles)
+    .where(and(...filters))
+    .orderBy(desc(articles.publishedAt), desc(articles.id))
+    .limit(limit)
+    .offset(offset);
+}
+
+export async function countArchivedArticles(
+  olderThanDays: number,
+  section?: SectionKey
+) {
+  const db = await getDb();
+  if (!db) return 0;
+  const filters = [
+    eq(articles.status, "published"),
+    lt(articles.publishedAt, expiryCutoff(olderThanDays)),
+  ];
+  if (section) filters.push(eq(articles.section, section));
+  const rows = await db
+    .select({ total: sql<number>`count(*)` })
+    .from(articles)
+    .where(and(...filters));
+  return Number(rows[0]?.total ?? 0);
 }
 
 /** Admin listing with status/section filters and págination. */

@@ -142,6 +142,8 @@ export const CONFIG_KEYS = {
   promoCta: "promoCta",
   automationEnabled: "automationEnabled",
   automationPerSection: "automationPerSection",
+  homeExpiryDays: "homeExpiryDays",
+  sectionExpiryDays: "sectionExpiryDays",
 } as const;
 
 export type ConfigKey = (typeof CONFIG_KEYS)[keyof typeof CONFIG_KEYS];
@@ -170,6 +172,89 @@ export const CONFIG_DEFAULTS: Record<ConfigKey, string> = {
   promoCta: "Conocer los cursos",
   automationEnabled: "true",
   automationPerSection: "3",
+  homeExpiryDays: "2",
+  sectionExpiryDays: "7",
+};
+
+/**
+ * Default editorial shelf life. Articles are never deleted: once they fall
+ * outside these windows they stop appearing on the homepage / section pages and
+ * remain reachable through the public archive (`/archivo`).
+ */
+export const EXPIRY_DEFAULTS = {
+  /** Days an article stays on the homepage. */
+  home: 2,
+  /** Days an article stays on its section listing. */
+  section: 7,
+} as const;
+
+/** Allowed range for the editable shelf-life values, in days. */
+export const EXPIRY_MIN_DAYS = 1;
+export const EXPIRY_MAX_DAYS = 365;
+
+/**
+ * Normalises a stored config value into a usable day count, falling back to the
+ * provided default when the value is missing or nonsensical.
+ */
+export const parseExpiryDays = (
+  raw: string | undefined | null,
+  fallback: number
+): number => {
+  if (raw === null || raw === undefined || String(raw).trim() === "") {
+    return fallback;
+  }
+  const parsed = Number(raw);
+  // Anything non-numeric or non-positive means "the editor never set this".
+  if (!Number.isFinite(parsed) || parsed <= 0) return fallback;
+  const rounded = Math.round(parsed);
+  if (rounded < EXPIRY_MIN_DAYS) return EXPIRY_MIN_DAYS;
+  if (rounded > EXPIRY_MAX_DAYS) return EXPIRY_MAX_DAYS;
+  return rounded;
+};
+
+/** Timestamp cutoff for a shelf-life window measured backwards from `now`. */
+export const expiryCutoff = (days: number, now: Date = new Date()): Date =>
+  new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+
+/**
+ * True when an article is still inside the given shelf-life window. Articles
+ * without a usable reference date are treated as expired.
+ */
+export const isWithinExpiry = (
+  reference: Date | string | null | undefined,
+  days: number,
+  now: Date = new Date()
+): boolean => {
+  if (!reference) return false;
+  const stamp = reference instanceof Date ? reference : new Date(reference);
+  if (Number.isNaN(stamp.getTime())) return false;
+  return stamp.getTime() >= expiryCutoff(days, now).getTime();
+};
+
+/**
+ * Normalises a source credit to a bare domain, so `https://www.nacion.com/x`
+ * becomes `nacion.com`. Returns an empty string when nothing usable is left.
+ */
+export const normalizeSourceName = (raw: string | null | undefined): string => {
+  if (!raw) return "";
+  const candidate = raw
+    .trim()
+    // Markdown link such as "[crhoy.com](https://crhoy.com)" -> keep the label.
+    .replace(/^!?\[([^\]]*)\]\([^)]*\)$/, "$1")
+    .replace(/^https?:\/\//i, "")
+    .replace(/^www\./i, "")
+    .replace(/\/.*$/, "")
+    .replace(/[<>()[\]"'`]/g, "")
+    .trim()
+    .toLowerCase()
+    .slice(0, 120);
+
+  // Only accept values that actually look like a domain (labels + TLD).
+  return /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(
+    candidate
+  )
+    ? candidate
+    : "";
 };
 
 /**

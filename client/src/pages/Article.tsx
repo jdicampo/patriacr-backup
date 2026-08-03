@@ -123,6 +123,12 @@ export default function Article() {
               <Streamdown>{article.body}</Streamdown>
             </div>
 
+            {article.sourceName && (
+              <p className="mt-6 text-[0.72rem] leading-relaxed text-muted-foreground/70">
+                Fuente: {article.sourceName}
+              </p>
+            )}
+
             {article.tags.length > 0 && (
               <div className="mt-8 flex flex-wrap items-center gap-2 border-t border-border pt-5">
                 <span className="kicker text-muted-foreground">Temas</span>

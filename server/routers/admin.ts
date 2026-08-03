@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import {
   CONFIG_KEYS,
+  normalizeSourceName,
   RATING_MAX,
   RATING_MIN,
   SECTION_KEYS,
@@ -27,7 +28,7 @@ import {
   startAutomationRun,
   updateArticle,
 } from "../newsroomDb";
-import { runNewsroom, SLOT_LABELS } from "../newsroom";
+import { runNewsroom, sanitizeBody, SLOT_LABELS } from "../newsroom";
 
 const sectionSchema = z.enum(SECTION_KEYS);
 const statusSchema = z.enum(["pending", "published", "rejected"]);
@@ -55,6 +56,8 @@ const editableConfigSchema = z.object({
   promoCta: z.string().max(80).optional(),
   automationEnabled: z.enum(["true", "false"]).optional(),
   automationPerSection: z.string().max(2).optional(),
+  homeExpiryDays: z.string().max(3).optional(),
+  sectionExpiryDays: z.string().max(3).optional(),
 });
 
 export const adminRouter = router({
@@ -107,6 +110,7 @@ export const adminRouter = router({
         imageUrl: z.string().max(1000).optional(),
         author: z.string().max(120).optional(),
         tags: z.string().max(290).optional(),
+        sourceName: z.string().max(160).optional(),
       })
     )
     .mutation(async ({ input }) => {
@@ -114,8 +118,8 @@ export const adminRouter = router({
       const id = await insertArticle({
         slug,
         title: input.title.trim(),
-        description: input.description.trim(),
-        body: input.body,
+        description: sanitizeBody(input.description).slice(0, 800),
+        body: sanitizeBody(input.body),
         section: input.section,
         rating: input.rating,
         status: input.status,
@@ -123,6 +127,7 @@ export const adminRouter = router({
         imageUrl: input.imageUrl?.trim() || null,
         author: input.author?.trim() || "Redaccion PatriaCR",
         tags: input.tags?.trim() || null,
+        sourceName: normalizeSourceName(input.sourceName) || null,
         publishedAt: input.status === "published" ? new Date() : null,
       });
       return { id, slug };
@@ -142,6 +147,7 @@ export const adminRouter = router({
         imageUrl: z.string().max(1000).optional(),
         author: z.string().max(120).optional(),
         tags: z.string().max(290).optional(),
+        sourceName: z.string().max(160).optional(),
         featured: z.boolean().optional(),
         regenerateSlug: z.boolean().default(false),
       })
@@ -155,8 +161,8 @@ export const adminRouter = router({
       const values: Record<string, unknown> = {};
       if (input.title !== undefined) values.title = input.title.trim();
       if (input.description !== undefined)
-        values.description = input.description.trim();
-      if (input.body !== undefined) values.body = input.body;
+        values.description = sanitizeBody(input.description).slice(0, 800);
+      if (input.body !== undefined) values.body = sanitizeBody(input.body);
       if (input.section !== undefined) values.section = input.section;
       if (input.rating !== undefined) values.rating = input.rating;
       if (input.imageUrl !== undefined)
@@ -164,6 +170,8 @@ export const adminRouter = router({
       if (input.author !== undefined)
         values.author = input.author.trim() || "Redaccion PatriaCR";
       if (input.tags !== undefined) values.tags = input.tags.trim() || null;
+      if (input.sourceName !== undefined)
+        values.sourceName = normalizeSourceName(input.sourceName) || null;
       if (input.featured !== undefined) values.featured = input.featured;
 
       if (input.status !== undefined) {
@@ -393,4 +401,3 @@ export const adminRouter = router({
       return { success: true } as const;
     }),
 });
-

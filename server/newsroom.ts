@@ -1,6 +1,7 @@
 import {
   SECTIONS,
   SECTION_KEYS,
+  normalizeSourceName,
   type SectionKey,
 } from "../shared/sections";
 import { generateImage } from "./_core/imageGeneration";
@@ -31,6 +32,8 @@ type DraftPayload = {
   tags: string[];
   imagePrompt: string;
   suggestedRating: number;
+  /** Bare domain of the outlet that reported the underlying facts. */
+  sourceName?: string;
 };
 
 const DRAFT_SCHEMA = {
@@ -55,6 +58,7 @@ const DRAFT_SCHEMA = {
             "tags",
             "imagePrompt",
             "suggestedRating",
+            "sourceName",
           ],
           properties: {
             title: {
@@ -70,7 +74,7 @@ const DRAFT_SCHEMA = {
             body: {
               type: "string",
               description:
-                "Cuerpo de la nota en markdown, 4 a 6 parrafos, con contexto y datos verificables.",
+                "Cuerpo de la nota en markdown, 4 a 6 parrafos, redactado con palabras propias. PROHIBIDO incluir enlaces, URLs, dominios, sintaxis markdown de enlace, o la linea de fuente: la atribucion va aparte en sourceName.",
             },
             tags: {
               type: "array",
@@ -87,6 +91,11 @@ const DRAFT_SCHEMA = {
               type: "integer",
               description:
                 "Relevancia editorial de 1 a 5, donde 5 es apertura de portada.",
+            },
+            sourceName: {
+              type: "string",
+              description:
+                "Solo el dominio simple del medio que reporto los hechos, por ejemplo 'nacion.com' o 'reuters.com'. Sin http, sin www, sin ruta, sin corchetes.",
             },
           },
         },
@@ -110,6 +119,12 @@ const buildSystemPrompt = () =>
   [
     "Eres el editor jefe de PatriaCR, un medio digital costarricense.",
     "Escribes notas periodisticas en español neutro de Costa Rica, con tono sobrio, verificable y sin sensacionalismo.",
+    "REGLA CRITICA DE ORIGINALIDAD: nunca copias ni parafraseas de cerca el texto de otro medio.",
+    "Partes de los hechos conocidos y los reescribes por completo con estructura, orden y vocabulario propios de PatriaCR.",
+    "Cambias el angulo de entrada, reorganizas la informacion y aportas contexto adicional para que la nota sea un texto nuevo.",
+    "REGLA CRITICA DE ENLACES: el cuerpo de la nota NUNCA contiene enlaces, URLs, dominios ni sintaxis markdown de enlace.",
+    "No escribes frases como 'lea la nota original', 'segun investing.com' ni ninguna mencion promocional de otro sitio dentro del cuerpo.",
+    "La atribucion al medio de origen va exclusivamente en el campo sourceName y PatriaCR la muestra como un credito discreto al final.",
     "Nunca inventas declaraciones textuales atribuidas a personas reales ni cifras falsas presentadas como oficiales.",
     "Cuando un dato no esta confirmado lo indicas con formulas como 'según reportes preliminares' o 'de acuerdo con la información disponible'.",
     "No usas emojis, no usas primera persona y no escribes titulares en mayusculas sostenidas.",
@@ -142,6 +157,8 @@ const buildUserPrompt = (
     `Redacta ${count} notas distintas y relevantes para esta franja horaria.`,
     "Cada nota debe ser autonoma, con un angulo propio y sin duplicar el contenido de las otras.",
     "El cuerpo debe incluir contexto, antecedentes y las implicaciones para la audiencia.",
+    "Redacta con voz propia de PatriaCR: no reproduzcas el fraseo de la fuente original, reescribe la informacion desde cero.",
+    "No incluyas ningun enlace ni nombre de dominio dentro del cuerpo ni en la bajada. La atribucion va solo en sourceName.",
     "La calificación sugerida refleja la relevancia editorial: 5 solo para hechos de gran impacto nacional o mundial.",
     avoid,
   ]
@@ -164,6 +181,63 @@ const clampRating = (value: unknown): number => {
   const numeric = Number(value);
   if (!Number.isFinite(numeric)) return 3;
   return Math.min(5, Math.max(1, Math.round(numeric)));
+};
+
+/** Domains that must never be promoted inside the body copy. */
+const LINKY_PATTERNS: RegExp[] = [
+  // Markdown links / images -> keep the label, drop the target.
+  /!?\[([^\]]*)\]\((?:[^)]*)\)/g,
+  // Bare URLs.
+  /\bhttps?:\/\/\S+/gi,
+  /\bwww\.[^\s)]+/gi,
+];
+
+/**
+ * Strips every outbound reference from generated body copy so PatriaCR never
+ * links out to the outlet that reported the facts. Also removes any trailing
+ * "Fuente: ..." line the model may have appended, because the credit is
+ * rendered from the dedicated `sourceName` field instead.
+ */
+export const sanitizeBody = (raw: string): string => {
+  let text = raw ?? "";
+
+  // Markdown links first, preserving the visible label.
+  text = text.replace(LINKY_PATTERNS[0], (_match, label: string) =>
+    typeof label === "string" ? label : ""
+  );
+  text = text.replace(LINKY_PATTERNS[1], "");
+  text = text.replace(LINKY_PATTERNS[2], "");
+
+  // Bare domains such as "investing.com" or "crhoy.com".
+  text = text.replace(
+    /\b[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.(?:com|net|org|cr|lat|io|co|es|info|news)(?:\.[a-z]{2})?\b/gi,
+    ""
+  );
+
+  // Any leftover credit lines the model added on its own.
+  text = text
+    .split("\n")
+    .filter(line => {
+      const bare = line
+        .replace(/[*_>#\s]/g, "")
+        .toLowerCase();
+      if (!bare) return true;
+      return !(
+        bare.startsWith("fuente:") ||
+        bare.startsWith("fuentes:") ||
+        bare.startsWith("leanotaoriginal") ||
+        bare.startsWith("lealanotaoriginal") ||
+        bare.startsWith("coninformacionde:")
+      );
+    })
+    .join("\n");
+
+  return text
+    .replace(/[ \t]+([.,;:])/g, "$1")
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/\(\s*\)/g, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 };
 
 /** Asks gpt-5-mini for `count` drafts for one section. */
@@ -205,9 +279,13 @@ export async function generateDraftsForSection(
   }
 }
 
-/** Builds the editorial illustration for a draft; failures are non-fatal. */
+/**
+ * Builds the editorial illustration for a draft. Retries once with a simpler,
+ * section-level prompt when the first attempt fails, so transient rejections do
+ * not leave the article without artwork.
+ */
 export async function renderCoverImage(
-  draft: DraftPayload,
+  draft: Pick<DraftPayload, "imagePrompt" | "title">,
   section: SectionKey
 ): Promise<string | undefined> {
   const definition = SECTIONS[section];
@@ -216,20 +294,33 @@ export async function renderCoverImage(
       ? "Costa Rican setting with authentic Central American architecture, vegetation and light."
       : "International setting appropriate to the story.";
 
-  const prompt = [
-    draft.imagePrompt,
-    scenery,
-    "Editorial photojournalism style, natural lighting, realistic depth of field, documentary framing, 16:9 composition.",
-    "Absolutely no text, no captions, no watermarks, no logos, no readable signage, no distorted faces.",
-  ].join(" ");
+  const quality =
+    "Editorial photojournalism style, natural lighting, realistic depth of field, documentary framing, 16:9 composition. Absolutely no text, no captions, no watermarks, no logos, no readable signage, no distorted faces.";
 
-  try {
-    const { url } = await generateImage({ prompt });
-    return url;
-  } catch (error) {
-    console.error("[newsroom] Image generation failed:", error);
-    return undefined;
+  const attempts = [
+    [draft.imagePrompt, scenery, quality].filter(Boolean).join(" "),
+    // Fallback: a safe, generic illustration for the section's subject matter.
+    [
+      `A tasteful editorial establishing photograph illustrating a ${definition.label} news story.`,
+      scenery,
+      quality,
+    ].join(" "),
+  ];
+
+  for (let index = 0; index < attempts.length; index += 1) {
+    const prompt = attempts[index];
+    try {
+      const { url } = await generateImage({ prompt });
+      if (url) return url;
+    } catch (error) {
+      console.error(
+        `[newsroom] Image generation attempt ${index + 1} failed:`,
+        error instanceof Error ? error.message : error
+      );
+    }
   }
+
+  return undefined;
 }
 
 export type SectionRunResult = {
@@ -263,6 +354,8 @@ export async function runNewsroomForSection(
     let created = 0;
     for (const draft of drafts.slice(0, perSection)) {
       if (!draft.title?.trim() || !draft.body?.trim()) continue;
+      const body = sanitizeBody(draft.body);
+      if (!body) continue;
       const imageUrl = withImages
         ? await renderCoverImage(draft, section)
         : undefined;
@@ -270,8 +363,8 @@ export async function runNewsroomForSection(
       await insertArticle({
         slug,
         title: draft.title.trim().slice(0, 290),
-        description: draft.description?.trim().slice(0, 800) ?? "",
-        body: draft.body,
+        description: sanitizeBody(draft.description ?? "").slice(0, 800),
+        body,
         imageUrl,
         imagePrompt: draft.imagePrompt,
         section,
@@ -279,6 +372,7 @@ export async function runNewsroomForSection(
         status: "pending",
         origin: "auto",
         author: "Redacción PatriaCR",
+        sourceName: normalizeSourceName(draft.sourceName) || null,
         tags: Array.isArray(draft.tags) ? draft.tags.join(",").slice(0, 290) : null,
       });
       created += 1;

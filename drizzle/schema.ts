@@ -72,6 +72,12 @@ export const articles = mysqlTable(
     /** "auto" for AI-generated drafts, "manual" for editor-authored ones. */
     origin: mysqlEnum("origin", ["auto", "manual"]).default("manual").notNull(),
     author: varchar("author", { length: 120 }).default("Redaccion PatriaCR"),
+    /**
+     * Bare domain of the outlet that reported the underlying facts, e.g.
+     * "nacion.com". Rendered as a discreet "Fuente: <domain>" credit at the
+     * end of the article. Never rendered as a hyperlink.
+     */
+    sourceName: varchar("sourceName", { length: 160 }),
     /** Comma separated tags for future filtering. */
     tags: varchar("tags", { length: 300 }),
     views: int("views").default(0).notNull(),

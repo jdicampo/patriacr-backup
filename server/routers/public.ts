@@ -3,7 +3,9 @@ import { z } from "zod";
 import {
   CONFIG_DEFAULTS,
   CONFIG_KEYS,
+  EXPIRY_DEFAULTS,
   SECTION_KEYS,
+  parseExpiryDays,
   type SectionKey,
 } from "../../shared/sections";
 import { publicProcedure, router } from "../_core/trpc";
@@ -11,16 +13,34 @@ import { notifyOwner } from "../_core/notification";
 import {
   addContactMessage,
   addSubscriber,
+  countArchivedArticles,
   countPublishedArticles,
   getArticleBySlug,
   getConfigMap,
   incrementArticleViews,
+  listArchivedArticles,
   listPublishedArticles,
   listRelatedArticles,
   listTrendingArticles,
 } from "../newsroomDb";
 
 const sectionSchema = z.enum(SECTION_KEYS);
+
+/**
+ * Reads the editable shelf-life windows. Articles older than these windows are
+ * hidden from the homepage / sections but never deleted — they live on in the
+ * public archive.
+ */
+const readExpiryWindows = async () => {
+  const map = await getConfigMap();
+  return {
+    home: parseExpiryDays(map[CONFIG_KEYS.homeExpiryDays], EXPIRY_DEFAULTS.home),
+    section: parseExpiryDays(
+      map[CONFIG_KEYS.sectionExpiryDays],
+      EXPIRY_DEFAULTS.section
+    ),
+  };
+};
 
 /** Public-facing article shape — the internal rating is deliberately omitted. */
 const toPublicArticle = (row: {
@@ -33,6 +53,7 @@ const toPublicArticle = (row: {
   section: string;
   author: string | null;
   tags: string | null;
+  sourceName?: string | null;
   views: number;
   publishedAt: Date | null;
   createdAt: Date;
@@ -46,6 +67,7 @@ const toPublicArticle = (row: {
   section: row.section as SectionKey,
   author: row.author,
   tags: row.tags ? row.tags.split(",").filter(Boolean) : [],
+  sourceName: row.sourceName ?? null,
   views: row.views,
   publishedAt: row.publishedAt ?? row.createdAt,
 });
@@ -86,9 +108,18 @@ export const publicRouter = router({
 
   /** Everything the homepage needs in one round trip. */
   homepage: publicProcedure.query(async () => {
-    const top = await listPublishedArticles({ limit: 13, orderBy: "rating" });
-    const latest = await listPublishedArticles({ limit: 12, orderBy: "date" });
-    const trending = await listTrendingArticles(6);
+    const expiry = await readExpiryWindows();
+    const top = await listPublishedArticles({
+      limit: 13,
+      orderBy: "rating",
+      maxAgeDays: expiry.home,
+    });
+    const latest = await listPublishedArticles({
+      limit: 12,
+      orderBy: "date",
+      maxAgeDays: expiry.home,
+    });
+    const trending = await listTrendingArticles(6, expiry.home);
 
     const bySection: Partial<Record<SectionKey, ReturnType<typeof toPublicArticle>[]>> =
       {};
@@ -97,6 +128,7 @@ export const publicRouter = router({
         section,
         limit: 4,
         orderBy: "rating",
+        maxAgeDays: expiry.home,
       });
       bySection[section] = rows.map(toPublicArticle);
     }
@@ -122,18 +154,51 @@ export const publicRouter = router({
     )
     .query(async ({ input }) => {
       const offset = (input.page - 1) * input.pageSize;
+      const expiry = await readExpiryWindows();
       const rows = await listPublishedArticles({
         section: input.section,
         limit: input.pageSize,
         offset,
         orderBy: "date",
+        maxAgeDays: expiry.section,
       });
-      const total = await countPublishedArticles(input.section);
+      const total = await countPublishedArticles(input.section, expiry.section);
       return {
         items: rows.map(toPublicArticle),
         total,
         page: input.page,
         pageSize: input.pageSize,
+      };
+    }),
+
+  /**
+   * "Noticias Pasadas": permanent archive of stories that already left the
+   * section listings. Ordered newest first so the client can group them by day.
+   */
+  archive: publicProcedure
+    .input(
+      z.object({
+        section: sectionSchema.optional(),
+        page: z.number().int().min(1).max(500).default(1),
+        pageSize: z.number().int().min(6).max(60).default(24),
+      })
+    )
+    .query(async ({ input }) => {
+      const expiry = await readExpiryWindows();
+      const offset = (input.page - 1) * input.pageSize;
+      const rows = await listArchivedArticles({
+        olderThanDays: expiry.section,
+        section: input.section,
+        limit: input.pageSize,
+        offset,
+      });
+      const total = await countArchivedArticles(expiry.section, input.section);
+      return {
+        items: rows.map(toPublicArticle),
+        total,
+        page: input.page,
+        pageSize: input.pageSize,
+        expiryDays: expiry.section,
       };
     }),
 

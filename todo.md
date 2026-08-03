@@ -65,3 +65,23 @@
 - [x] Verificado: SubscribePopup persiste el correo via trpc.site.subscribe
 - [x] Verificado: contacto guarda en DB y notifica al owner con el correo destino configurado
 - [x] Entrega del formulario de contacto documentada en NOTES.md (guarda en DB + notifica al owner; SMTP requiere proveedor externo)
+
+## Ronda 2: originalidad, imagenes y caducidad
+- [x] Campo `sourceName` en articles para la atribucion de fuente
+- [x] Mostrar "Fuente: xxxxx.com" al final de la nota en gris pequenio
+- [x] Eliminar enlaces externos del cuerpo (nunca linkear investing.com ni otros)
+- [x] Reescritura original obligatoria en el prompt del motor de noticias
+- [x] Garantizar imagen para toda nota nueva (reintento + fallback editorial por seccion)
+- [x] Backfill: imagen generada para las 10 notas sin foto (0 notas sin imagen en DB)
+- [x] Limpiar enlaces externos de las notas ya publicadas (scripts/clean-bodies.mts)
+- [x] Config `homeExpiryDays` (default 2) editable en el dashboard
+- [x] Config `sectionExpiryDays` (default 7) editable en el dashboard
+- [x] Portada oculta notas con mas de N dias (sin borrarlas)
+- [x] Secciones ocultan notas con mas de N dias (sin borrarlas)
+- [x] Pagina publica /archivo con noticias pasadas agrupadas por fecha
+- [x] Enlace "Noticias pasadas" en el footer
+- [x] Pruebas de la logica de caducidad y de atribucion de fuente (server/newsroom.originality.test.ts, 25 pruebas)
+- [x] Campo "Fuente (dominio)" editable en el editor de notas del dashboard
+- [x] Saneamiento de enlaces aplicado tambien a notas creadas o editadas a mano
+- [x] Pruebas del reintento y fallback de imagen (server/newsroom.image.test.ts)
+- [x] Auditoria scripts/verify-content.mts: 25 notas, 0 con enlaces, 0 sin imagen, 20 con fuente

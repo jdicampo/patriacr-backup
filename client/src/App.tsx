@@ -8,6 +8,7 @@ import { SiteConfigProvider } from "./contexts/SiteConfigContext";
 import Home from "./pages/Home";
 import Section from "./pages/Section";
 import Article from "./pages/Article";
+import Archive from "./pages/Archive";
 import Contact from "./pages/Contact";
 import Overview from "./pages/admin/Overview";
 import ReviewQueue from "./pages/admin/ReviewQueue";
@@ -24,6 +25,7 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/seccion/:slug" component={Section} />
       <Route path="/noticia/:slug" component={Article} />
+      <Route path="/archivo" component={Archive} />
       <Route path="/contacto" component={Contact} />
       <Route path="/dashboard" component={Overview} />
       <Route path="/dashboard/revision" component={ReviewQueue} />

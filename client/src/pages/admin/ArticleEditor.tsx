@@ -41,6 +41,7 @@ type FormState = {
   imageUrl: string;
   author: string;
   tags: string;
+  sourceName: string;
 };
 
 const EMPTY: FormState = {
@@ -53,6 +54,7 @@ const EMPTY: FormState = {
   imageUrl: "",
   author: "Redacción PatriaCR",
   tags: "",
+  sourceName: "",
 };
 
 export default function ArticleEditor() {
@@ -83,6 +85,7 @@ export default function ArticleEditor() {
       imageUrl: row.imageUrl ?? "",
       author: row.author ?? "Redacción PatriaCR",
       tags: row.tags ?? "",
+      sourceName: row.sourceName ?? "",
     });
     setLoadedId(row.id);
   }, [existing.data, loadedId]);
@@ -154,6 +157,7 @@ export default function ArticleEditor() {
       imageUrl: form.imageUrl.trim(),
       author: form.author.trim() || "Redacción PatriaCR",
       tags: form.tags.trim(),
+      sourceName: form.sourceName.trim(),
     };
     if (isEdit) {
       updateArticle.mutate({ id: articleId as number, ...payload });
@@ -308,6 +312,19 @@ export default function ArticleEditor() {
                   value={form.tags}
                   placeholder="asamblea, presupuesto"
                   onChange={event => update({ tags: event.target.value })} />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="sourceName">Fuente (dominio)</Label>
+                <Input
+                  id="sourceName"
+                  value={form.sourceName}
+                  placeholder="nacion.com"
+                  onChange={event => update({ sourceName: event.target.value })} />
+                <p className="text-xs text-muted-foreground">
+                  Se muestra como crédito discreto al final de la nota. Nunca se
+                  publica como enlace.
+                </p>
               </div>
             </section>
 

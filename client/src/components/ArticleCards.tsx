@@ -13,6 +13,7 @@ export type PublicArticle = {
   section: SectionKey;
   author: string | null;
   tags: string[];
+  sourceName?: string | null;
   views: number;
   publishedAt: Date | string;
 };

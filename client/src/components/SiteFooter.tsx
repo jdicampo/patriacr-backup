@@ -66,6 +66,13 @@ export function SiteFooter() {
                     </Link>
                   </li>
                 ))}
+                <li className="pt-2">
+                  <Link
+                    href="/archivo"
+                    className="font-semibold text-foreground transition-colors hover:text-primary">
+                    Noticias Pasadas
+                  </Link>
+                </li>
               </ul>
             </div>
             <div>
@@ -120,6 +127,9 @@ export function SiteFooter() {
           <div className="flex gap-4">
             <Link href="/contacto" className="hover:text-foreground">
               Contacto
+            </Link>
+            <Link href="/archivo" className="hover:text-foreground">
+              Noticias Pasadas
             </Link>
             <Link href="/dashboard" className="hover:text-foreground">
               Acceso redacción
