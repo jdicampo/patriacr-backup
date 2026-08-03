@@ -166,6 +166,10 @@
       loader en AdSlot.tsx y queda solo la etiqueta de client/index.html
 - [x] Publicar /ads.txt con la linea autorizada de Google AdSense
       (google.com, pub-3027867043533831, DIRECT, f08c47fec0942fa0)
+- [x] Bug corregido: en produccion /ads.txt devolvia el HTML del sitio. Ahora
+      /ads.txt, /app-ads.txt y /robots.txt se sirven desde server/wellKnown.ts
+      con handlers Express registrados antes del catch-all de la SPA, con
+      content-type text/plain garantizado. Cubierto por server/wellKnown.test.ts
 
 Para que se muestren anuncios reales hay que crear los bloques de anuncio en la
 cuenta de Google AdSense y pegar el ID de cada bloque en Admin > Ajustes

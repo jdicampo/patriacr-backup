@@ -7,6 +7,7 @@ import { registerOAuthRoutes } from "./oauth";
 import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
 import { registerScheduledRoutes } from "../scheduled";
+import { registerWellKnownRoutes } from "../wellKnown";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 
@@ -37,6 +38,8 @@ async function startServer() {
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   registerStorageProxy(app);
   registerOAuthRoutes(app);
+  // ads.txt / robots.txt must win over the SPA catch-all
+  registerWellKnownRoutes(app);
   // Heartbeat callbacks for the automated newsroom (3 editions per day)
   registerScheduledRoutes(app);
   // tRPC API
