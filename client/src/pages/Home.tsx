@@ -84,7 +84,7 @@ export default function Home() {
         <AdSlot placement="top" className="mt-4" />
 
         {/* Opening block: lead story + companion column of top stories */}
-        <section className="grid gap-8 border-b border-border py-7 lg:grid-cols-[2.45fr_1fr]">
+        <section className="grid items-start gap-8 border-b border-border py-7 lg:grid-cols-[2.45fr_1fr]">
           <div className="space-y-7">
             <LeadArticle article={lead as PublicArticle} />
 

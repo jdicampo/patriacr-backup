@@ -113,7 +113,10 @@ function Thumb({
  */
 export function LeadArticle({ article }: { article: PublicArticle }) {
   return (
-    <article className="news-card group border-0">
+    // Intentionally not `.news-card`: that utility is `h-full`, which makes the
+    // hero stretch to the height of the tallest grid column and leaves a large
+    // empty gap under the photograph.
+    <article className="group relative block overflow-hidden">
       <Link href={`/noticia/${article.slug}`} className="relative block">
         <Thumb article={article} ratio="aspect-[16/10] sm:aspect-[16/8]" />
         {/* Scrim + overlaid headline */}

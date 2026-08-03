@@ -132,4 +132,17 @@
 - [x] Quitar la caja de busqueda del encabezado (escritorio y movil), dejando la lupa decorativa como antes
 - [x] Quitar el enlace Buscar del footer y la ruta /buscar
 - [x] Frontend restaurado byte a byte al checkpoint 27178c3 (diff vacio en client/) y /buscar responde NotFound
-- [ ] Revisar el hueco vacio debajo de la nota principal en la portada
+- [x] Revisar el hueco vacio debajo de la nota principal en la portada
+  - Diagnostico medido (playwright, 1280x900): imagenes OK (200 image/webp) y
+    datos OK (lead + 4 secundarias). La fila del grid de apertura mide 920px
+    porque la columna lateral la estira (Tambien hoy 230px + AdSlot sidebar
+    275px + margenes). Como el grid usa `align-items: normal` (stretch), la
+    columna del lead tambien mide 920px y `.news-card` con `h-full` hace que el
+    `<article>` del hero ocupe 920px cuando su contenido real mide 425px:
+    ~495px vacios entre la imagen y la rejilla de secundarias.
+- [x] Arreglo: el hero ya no usa `.news-card` (que es `h-full`) y el grid de
+      apertura usa `items-start`, asi que ninguna columna se estira
+- [x] Verificado en escritorio (1280): el hero mide 426px y las secundarias
+      arrancan en 898px, sin hueco (antes el hero se estiraba a 920px)
+- [x] Verificado en movil (375): hero 394px seguido de la entradilla y la rejilla
+- [x] Tipos limpios y 29 pruebas vitest pasando tras el arreglo
