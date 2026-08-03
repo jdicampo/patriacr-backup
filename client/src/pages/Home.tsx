@@ -83,14 +83,14 @@ export default function Home() {
       <div className="container">
         <AdSlot placement="top" className="mt-4" />
 
-        {/* Opening block: lead story + companion column + latest rail */}
+        {/* Opening block: lead story + companion column of top stories */}
         <section className="grid gap-8 border-b border-border py-7 lg:grid-cols-[2.45fr_1fr]">
           <div className="space-y-7">
             <LeadArticle article={lead as PublicArticle} />
 
             {secondary.length > 0 && (
-              <div className="grid gap-6 border-t border-border pt-6 sm:grid-cols-2 lg:grid-cols-4">
-                {secondary.map(article => (
+              <div className="grid gap-6 border-t border-border pt-6 sm:grid-cols-2 lg:grid-cols-3">
+                {secondary.slice(0, 3).map(article => (
                   <StackedArticle
                     key={article.id}
                     article={article as PublicArticle}
@@ -100,16 +100,19 @@ export default function Home() {
             )}
           </div>
 
+          {/* Companion column: remaining top stories as compact rows */}
           <aside className="lg:border-l lg:border-border lg:pl-6">
             <h2 className="section-rule pb-2 pt-1 font-serif text-lg font-bold">
-              Lo último
+              Tambien hoy
             </h2>
             <div className="mt-1">
-              {latest.slice(0, 7).map((article, index) => (
-                <TickerArticle
+              {(secondary.length > 3
+                ? secondary.slice(3)
+                : latest.slice(0, 4)
+              ).map(article => (
+                <RowArticle
                   key={article.id}
-                  article={article as PublicArticle}
-                  index={index} />
+                  article={article as PublicArticle} />
               ))}
             </div>
             <AdSlot placement="sidebar" className="mt-5" />
@@ -220,6 +223,23 @@ export default function Home() {
             </div>
           </aside>
         </div>
+
+        {/* "Lo último" now closes the homepage, after every section block */}
+        {latest.length > 0 && (
+          <section className="border-t border-border pt-8">
+            <SectionHeading
+              title="Lo último"
+              description="Las notas más recientes de la redacción, en orden de publicación." />
+            <div className="grid gap-x-8 gap-y-0 sm:grid-cols-2 lg:grid-cols-3">
+              {latest.slice(0, 9).map((article, index) => (
+                <TickerArticle
+                  key={article.id}
+                  article={article as PublicArticle}
+                  index={index} />
+              ))}
+            </div>
+          </section>
+        )}
 
         <AdSlot placement="top" className="my-9" label="Publicidad" />
       </div>

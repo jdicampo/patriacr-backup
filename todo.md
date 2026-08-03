@@ -92,3 +92,19 @@
 - [x] Ajustar el logo en footer (44 -> 96px), popup (36 -> 64px) y panel de redaccion
 - [x] Verificacion visual en movil (375px) y escritorio (1280px)
 - [x] Tipos y 29 pruebas vitest pasando tras el cambio
+
+## Ronda 4: tarjetas de noticias de la portada
+- [x] Hero: superponer titular sobre la imagen con degradado para maxima jerarquia
+- [x] Tarjetas apiladas: contenedor con borde, hover elevado y linea de acento por seccion
+- [x] Tarjetas de fila: acento lateral animado y mejor separacion
+- [x] Etiqueta de seccion con fondo de color (section-chip) en lugar de solo texto
+- [x] Metadatos visibles (tiempo relativo + minutos de lectura) en las tarjetas
+- [x] Micro-interacciones: zoom de imagen y elevacion en hover con easing snappy
+- [x] Verificacion visual en escritorio (1280) y movil (375)
+
+## Ronda 5: reubicar "Lo ultimo"
+- [x] Quitar "Lo ultimo" de la columna lateral del bloque de apertura
+- [x] Colocar "Lo ultimo" como banda de 3 columnas al cierre de la portada
+- [x] Rellenar el hueco lateral con "Tambien hoy" (resto de destacadas)
+- [x] Verificar el nuevo orden en escritorio y movil
+- [x] Tipos y 29 pruebas vitest pasando
