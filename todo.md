@@ -146,3 +146,10 @@
       arrancan en 898px, sin hueco (antes el hero se estiraba a 920px)
 - [x] Verificado en movil (375): hero 394px seguido de la entradilla y la rejilla
 - [x] Tipos limpios y 29 pruebas vitest pasando tras el arreglo
+- [x] Corregir el error de React "<a> cannot contain a nested <a>" en la portada
+      (el chip de seccion quedaba dentro del enlace de la foto del hero; ahora
+      la foto y el texto superpuesto son hermanos y el titular tiene su propio enlace)
+- [x] Verificado con playwright: 0 pares `a a` y 0 errores de consola en portada,
+      seccion, archivo, contacto y nota individual
+- [x] Tipos limpios y 29 pruebas vitest pasando
+- [ ] Corregir el error de React "<a> cannot contain a nested <a>" en la portada

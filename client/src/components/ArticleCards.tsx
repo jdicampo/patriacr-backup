@@ -117,26 +117,33 @@ export function LeadArticle({ article }: { article: PublicArticle }) {
     // hero stretch to the height of the tallest grid column and leaves a large
     // empty gap under the photograph.
     <article className="group relative block overflow-hidden">
-      <Link href={`/noticia/${article.slug}`} className="relative block">
+      {/* The photo link and the overlaid text are siblings, never nested, so the
+          section chip stays a valid standalone anchor. */}
+      <Link
+        href={`/noticia/${article.slug}`}
+        aria-label={article.title}
+        className="relative block">
         <Thumb article={article} ratio="aspect-[16/10] sm:aspect-[16/8]" />
-        {/* Scrim + overlaid headline */}
-        <div className="media-scrim pointer-events-none absolute inset-x-0 bottom-0 flex flex-col justify-end p-4 pt-16 sm:p-6 sm:pt-24">
-          <div className="pointer-events-auto">
-            <SectionChip section={article.section} className="mb-2.5" />
+      </Link>
+      {/* Scrim + overlaid headline, layered above the photo link */}
+      <div className="media-scrim pointer-events-none absolute inset-x-0 bottom-0 flex flex-col justify-end p-4 pt-16 sm:p-6 sm:pt-24">
+        <div className="pointer-events-auto">
+          <SectionChip section={article.section} className="mb-2.5" />
+          <Link href={`/noticia/${article.slug}`}>
             <h2 className="headline-link font-serif text-[1.6rem] font-bold leading-[1.1] text-white drop-shadow-sm sm:text-[2.1rem] lg:text-[2.6rem]">
               {article.title}
             </h2>
-            <p className="mt-2 hidden max-w-2xl text-[0.95rem] leading-relaxed text-white/85 sm:block">
-              {article.description}
-            </p>
-            <p className="mt-2.5 text-[0.68rem] uppercase tracking-[0.12em] text-white/70">
-              {article.author} &middot; {relativeTime(article.publishedAt)}
-              {" · "}
-              {readingMinutes(article.body)} min de lectura
-            </p>
-          </div>
+          </Link>
+          <p className="mt-2 hidden max-w-2xl text-[0.95rem] leading-relaxed text-white/85 sm:block">
+            {article.description}
+          </p>
+          <p className="mt-2.5 text-[0.68rem] uppercase tracking-[0.12em] text-white/70">
+            {article.author} &middot; {relativeTime(article.publishedAt)}
+            {" · "}
+            {readingMinutes(article.body)} min de lectura
+          </p>
         </div>
-      </Link>
+      </div>
       {/* Description falls below the image on the narrowest screens */}
       <div className="mt-3 sm:hidden">
         <p className="text-[0.92rem] leading-relaxed text-muted-foreground">
