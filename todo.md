@@ -162,6 +162,9 @@
 
 ## Nota (accion del usuario, fuera del alcance del codigo)
 
+- [x] Dejar un unico script de AdSense: se elimina la inyeccion dinamica del
+      loader en AdSlot.tsx y queda solo la etiqueta de client/index.html
+
 Para que se muestren anuncios reales hay que crear los bloques de anuncio en la
 cuenta de Google AdSense y pegar el ID de cada bloque en Admin > Ajustes
 (Bloque superior, Bloque lateral, Bloque dentro del contenido). El publisher ID

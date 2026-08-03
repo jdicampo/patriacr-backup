@@ -24,33 +24,13 @@ declare global {
   }
 }
 
-let scriptRequested = false;
-
-/**
- * Injects the AdSense loader once per session. The loader already ships in
- * `client/index.html`, so this only kicks in when the publisher configured in
- * the admin panel differs from the one hardcoded in the document.
- */
-function ensureAdSenseScript(clientId: string) {
-  if (scriptRequested || typeof document === "undefined") return;
-  scriptRequested = true;
-  const existing = document.querySelector<HTMLScriptElement>(
-    'script[src*="adsbygoogle.js"]'
-  );
-  if (existing && existing.src.includes(clientId)) return;
-  const script = document.createElement("script");
-  script.async = true;
-  script.crossOrigin = "anonymous";
-  script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(
-    clientId
-  )}`;
-  document.head.appendChild(script);
-}
-
 /**
  * Reserved Google AdSense space, styled like the labelled ad wells on
  * crhoy.com. When AdSense is not configured yet the block renders as a clearly
  * marked placeholder so the layout keeps its rhythm.
+ *
+ * The AdSense loader itself is declared once in `client/index.html`; this
+ * component only registers the individual ad units with it.
  */
 export function AdSlot({
   placement,
@@ -72,7 +52,6 @@ export function AdSlot({
 
   useEffect(() => {
     if (!live) return;
-    ensureAdSenseScript(clientId);
     if (pushedRef.current || !insRef.current) return;
     pushedRef.current = true;
     try {
