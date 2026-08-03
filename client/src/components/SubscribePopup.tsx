@@ -71,7 +71,7 @@ export function SubscribePopup() {
         </button>
 
         <div className="border-b-2 border-primary bg-muted/40 px-6 pb-5 pt-7 text-center">
-          <img src={LOGO_URL} alt="PatriaCR" className="mx-auto h-9 w-auto" />
+          <img src={LOGO_URL} alt="PatriaCR" className="mx-auto h-16 w-auto" />
         </div>
 
         <div className="px-6 py-6">
@@ -129,4 +129,3 @@ export function SubscribePopup() {
     </div>
   );
 }
-

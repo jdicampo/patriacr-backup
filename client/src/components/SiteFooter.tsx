@@ -30,7 +30,7 @@ export function SiteFooter() {
       <div className="container py-10">
         <div className="grid gap-10 lg:grid-cols-[1.1fr_2fr]">
           <div>
-            <img src={LOGO_URL} alt="PatriaCR" className="h-11 w-auto" />
+            <img src={LOGO_URL} alt="PatriaCR" className="h-20 w-auto md:h-24" />
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">
               {configValue(config, CONFIG_KEYS.siteTagline)}. Cobertura de
               sucesos, política, economía, deportes y tecnología para la

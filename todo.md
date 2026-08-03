@@ -85,3 +85,10 @@
 - [x] Saneamiento de enlaces aplicado tambien a notas creadas o editadas a mano
 - [x] Pruebas del reintento y fallback de imagen (server/newsroom.image.test.ts)
 - [x] Auditoria scripts/verify-content.mts: 25 notas, 0 con enlaces, 0 sin imagen, 20 con fuente
+
+## Ronda 3: identidad visual
+- [x] Recortar el margen blanco del logo y generar version de alta resolucion transparente (1056x320)
+- [x] Duplicar el tamano del logo en el encabezado (movil 48px -> 88px, escritorio 76px -> 144px)
+- [x] Ajustar el logo en footer (44 -> 96px), popup (36 -> 64px) y panel de redaccion
+- [x] Verificacion visual en movil (375px) y escritorio (1280px)
+- [x] Tipos y 29 pruebas vitest pasando tras el cambio

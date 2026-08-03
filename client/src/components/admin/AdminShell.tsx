@@ -69,7 +69,7 @@ export function AdminShell({
   if (!isAuthenticated) {
     return (
       <CenteredCard>
-        <img src={LOGO_URL} alt="PatriaCR" className="mx-auto h-9 w-auto" />
+        <img src={LOGO_URL} alt="PatriaCR" className="mx-auto h-16 w-auto" />
         <h1 className="mt-5 font-serif text-2xl font-bold">
           Acceso a la redacción
         </h1>
@@ -119,7 +119,7 @@ export function AdminShell({
       <aside className="hidden w-60 shrink-0 flex-col border-r border-border bg-background lg:flex">
         <div className="border-b border-border px-5 py-4">
           <Link href="/dashboard">
-            <img src={LOGO_URL} alt="PatriaCR" className="h-7 w-auto" />
+            <img src={LOGO_URL} alt="PatriaCR" className="h-12 w-auto" />
           </Link>
           <p className="kicker mt-2 text-muted-foreground">Panel de redacción</p>
         </div>
@@ -175,7 +175,7 @@ export function AdminShell({
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobile nav */}
         <div className="flex items-center gap-3 overflow-x-auto border-b border-border bg-background px-4 py-2.5 lg:hidden">
-          <img src={LOGO_URL} alt="PatriaCR" className="h-6 w-auto shrink-0" />
+          <img src={LOGO_URL} alt="PatriaCR" className="h-10 w-auto shrink-0" />
           {NAV.map(item => (
             <Link
               key={item.href}
