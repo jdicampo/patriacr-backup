@@ -1,0 +1,21 @@
+{
+  "name": "PatriaCR | Noticias de Costa Rica",
+  "short_name": "PatriaCR",
+  "lang": "es-CR",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "/manus-storage/patriacr-icon-192_54590ac9.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/manus-storage/patriacr-icon-512-flat_93049425.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

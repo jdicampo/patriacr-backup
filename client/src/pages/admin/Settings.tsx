@@ -68,7 +68,7 @@ const FIELD_GROUPS: {
   {
     title: "Google AdSense",
     description:
-      "Pegue su ID de cliente y los IDs de bloque. Mientras esten vacíos se muestran espacios reservados discretos.",
+      "El ID de cliente ya esta configurado. Para que se muestren anuncios reales debe crear los bloques en su cuenta de AdSense y pegar aqui el ID de cada uno (10 digitos); mientras esten vacios se muestran espacios reservados discretos.",
     fields: [
       { key: "adsenseEnabled", label: "Activar AdSense", type: "switch" },
       {
@@ -76,9 +76,21 @@ const FIELD_GROUPS: {
         label: "ID de cliente",
         placeholder: "ca-pub-XXXXXXXXXXXXXXXX",
       },
-      { key: "adsenseSlotTop", label: "Bloque superior (banner)" },
-      { key: "adsenseSlotSidebar", label: "Bloque lateral" },
-      { key: "adsenseSlotInContent", label: "Bloque dentro del contenido" },
+      {
+        key: "adsenseSlotTop",
+        label: "Bloque superior (banner)",
+        placeholder: "1234567890",
+      },
+      {
+        key: "adsenseSlotSidebar",
+        label: "Bloque lateral",
+        placeholder: "1234567890",
+      },
+      {
+        key: "adsenseSlotInContent",
+        label: "Bloque dentro del contenido",
+        placeholder: "1234567890",
+      },
     ],
   },
   {

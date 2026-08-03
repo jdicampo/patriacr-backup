@@ -26,10 +26,18 @@ declare global {
 
 let scriptRequested = false;
 
-/** Injects the AdSense loader once per session. */
+/**
+ * Injects the AdSense loader once per session. The loader already ships in
+ * `client/index.html`, so this only kicks in when the publisher configured in
+ * the admin panel differs from the one hardcoded in the document.
+ */
 function ensureAdSenseScript(clientId: string) {
   if (scriptRequested || typeof document === "undefined") return;
   scriptRequested = true;
+  const existing = document.querySelector<HTMLScriptElement>(
+    'script[src*="adsbygoogle.js"]'
+  );
+  if (existing && existing.src.includes(clientId)) return;
   const script = document.createElement("script");
   script.async = true;
   script.crossOrigin = "anonymous";

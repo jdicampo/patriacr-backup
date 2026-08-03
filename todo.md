@@ -152,3 +152,12 @@
 - [x] Verificado con playwright: 0 pares `a a` y 0 errores de consola en portada,
       seccion, archivo, contacto y nota individual
 - [x] Tipos limpios y 29 pruebas vitest pasando
+- [x] Igualar el tamano del logo del nav de escritorio al del logo del pie
+      (encabezado y pie miden ambos 96px de alto en escritorio, verificado)
+- [x] Agregar el favicon (icono CR) para la pestana del navegador: favicon.ico
+      multi-tamano, PNG 32/192, apple-touch-icon 180 y manifest.webmanifest
+- [x] Configurar Google AdSense con el publisher ca-pub-3027867043533831:
+      script en index.html, meta google-adsense-account y adsenseClientId +
+      adsenseEnabled guardados en la base de datos
+- [ ] Pendiente del usuario: crear los bloques de anuncio en AdSense y pegar
+      sus IDs en Admin > Ajustes para que se muestren anuncios reales

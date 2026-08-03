@@ -80,7 +80,7 @@ export function SiteHeader() {
           <img
             src={LOGO_URL}
             alt="PatriaCR"
-            className="h-[5.5rem] w-auto sm:h-24 md:h-32 lg:h-36"
+            className="h-[5.5rem] w-auto sm:h-24 md:h-24"
             loading="eager" />
         </Link>
 
