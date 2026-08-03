@@ -179,3 +179,26 @@ Para que se muestren anuncios reales hay que crear los bloques de anuncio en la
 cuenta de Google AdSense y pegar el ID de cada bloque en Admin > Ajustes
 (Bloque superior, Bloque lateral, Bloque dentro del contenido). El publisher ID
 y el script ya estan configurados en el sitio.
+
+## Ronda 8: numeracion consecutiva y enlaces del panel
+
+- [x] Diagnostico: el id de articles es autoincrement de TiDB, que asigna cache
+      por nodo, de ahi los saltos 1, 30001, 60001, 90001. No se puede volver
+      consecutivo sin romper las claves existentes
+- [x] Columna `numeroNota` (int, indexada) agregada al esquema y migrada
+- [x] Las 25 notas existentes numeradas 1..25 por fecha de creacion
+- [x] insertArticle asigna MAX(numeroNota) + 1 en cada insercion nueva
+- [x] Columna "N.º" visible en la lista de notas del panel
+- [x] Numero visible en cada tarjeta de la cola de revision
+- [x] Bug corregido: los enlaces del panel apuntaban a /dashboard/editar/:id y
+      /dashboard/nueva, rutas inexistentes que caian en 404. Ahora usan
+      /dashboard/noticias/:id y /dashboard/noticias/nueva en ArticleList.tsx,
+      Overview.tsx, ReviewQueue.tsx y AdminShell.tsx
+- [x] Bug adicional detectado en la auditoria de enlaces: el item "Ajustes" del
+      menu lateral apuntaba a /dashboard/ajustes (inexistente). Corregido a
+      /dashboard/configuracion
+- [x] Auditoria completa: los 7 hrefs estaticos del panel coinciden con rutas
+      registradas en App.tsx
+- [x] Prueba server/routes.links.test.ts que falla si algun enlace del panel
+      apunta a una ruta inexistente o si reaparecen las rutas retiradas
+- [x] Tipos limpios y 36 pruebas vitest pasando

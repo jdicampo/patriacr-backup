@@ -111,7 +111,17 @@ export async function buildUniqueSlug(
 
 export async function insertArticle(values: InsertArticle) {
   const db = await requireDb();
-  const result = await db.insert(articles).values(values).$returningId();
+  // `id` is a TiDB autoincrement key allocated in per-node caches, so it jumps
+  // in large steps (1, 30001, 60001...). Editors reference stories by a short
+  // consecutive number instead, assigned here as MAX(numeroNota) + 1.
+  const [maxRow] = await db
+    .select({ max: sql<number | null>`max(${articles.numeroNota})` })
+    .from(articles);
+  const numeroNota = Number(maxRow?.max ?? 0) + 1;
+  const result = await db
+    .insert(articles)
+    .values({ ...values, numeroNota })
+    .$returningId();
   return result[0]?.id;
 }
 

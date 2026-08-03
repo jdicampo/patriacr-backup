@@ -54,6 +54,14 @@ export const articles = mysqlTable(
   "articles",
   {
     id: int("id").autoincrement().primaryKey(),
+    /**
+     * Consecutive, human-facing article number (1, 2, 3...). The `id` column is
+     * an autoincrement surrogate key and TiDB allocates it in per-node caches,
+     * which produces large gaps (1, 30001, 60001...). Editors need a short,
+     * predictable reference, so this counter is assigned explicitly on insert as
+     * `MAX(numeroNota) + 1`. Never used for routing or relations.
+     */
+    numeroNota: int("numeroNota"),
     /** URL-safe unique identifier derived from the title. */
     slug: varchar("slug", { length: 220 }).notNull().unique(),
     title: varchar("title", { length: 300 }).notNull(),
@@ -87,6 +95,7 @@ export const articles = mysqlTable(
     updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   },
   table => ({
+    numeroNotaIdx: index("articles_numero_nota_idx").on(table.numeroNota),
     sectionStatusIdx: index("articles_section_status_idx").on(
       table.section,
       table.status

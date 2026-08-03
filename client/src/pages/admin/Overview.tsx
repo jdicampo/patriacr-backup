@@ -61,7 +61,7 @@ export default function AdminOverview() {
       actions={
         <>
           <Button asChild variant="outline" size="sm">
-            <Link href="/dashboard/nueva">
+            <Link href="/dashboard/noticias/nueva">
               <PenSquare />
               Nueva nota
             </Link>
@@ -134,7 +134,7 @@ export default function AdminOverview() {
                   (pending?.items ?? []).map(item => (
                     <Link
                       key={item.id}
-                      href={`/dashboard/editar/${item.id}`}
+                      href={`/dashboard/noticias/${item.id}`}
                       className="block px-5 py-3 transition-colors hover:bg-muted/50">
                       <div className="flex items-center gap-2">
                         <Badge variant="outline" className="text-[0.65rem]">

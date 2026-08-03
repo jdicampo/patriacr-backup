@@ -75,7 +75,7 @@ export default function ArticleList() {
       description="Busque, filtre, recalifique y publique cualquier nota del archivo."
       actions={
         <Button asChild size="sm">
-          <Link href="/dashboard/nueva">
+          <Link href="/dashboard/noticias/nueva">
             <PenSquare />
             Nueva nota
           </Link>
@@ -143,6 +143,7 @@ export default function ArticleList() {
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-[64px]">N.º</TableHead>
                   <TableHead className="min-w-[280px]">Nota</TableHead>
                   <TableHead>Sección</TableHead>
                   <TableHead>Estado</TableHead>
@@ -153,6 +154,9 @@ export default function ArticleList() {
               <TableBody>
                 {items.map(item => (
                   <TableRow key={item.id}>
+                    <TableCell className="align-top font-mono text-xs text-muted-foreground">
+                      {item.numeroNota ?? "—"}
+                    </TableCell>
                     <TableCell>
                       <p className="font-serif text-sm font-semibold leading-snug">
                         {item.title}
@@ -202,7 +206,7 @@ export default function ArticleList() {
                       <div className="flex justify-end gap-1">
                         <Button asChild variant="ghost" size="icon">
                           <Link
-                            href={`/dashboard/editar/${item.id}`}
+                            href={`/dashboard/noticias/${item.id}`}
                             aria-label="Editar">
                             <Pencil />
                           </Link>
@@ -254,4 +258,3 @@ export default function ArticleList() {
     </AdminShell>
   );
 }
-

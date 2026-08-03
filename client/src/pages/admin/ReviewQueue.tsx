@@ -133,7 +133,7 @@ export default function ReviewQueue() {
               <Link href="/dashboard/automatizacion">Ir a automatización</Link>
             </Button>
             <Button asChild size="sm">
-              <Link href="/dashboard/nueva">Crear nota</Link>
+              <Link href="/dashboard/noticias/nueva">Crear nota</Link>
             </Button>
           </div>
         </div>
@@ -161,6 +161,9 @@ export default function ReviewQueue() {
 
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs font-semibold text-muted-foreground">
+                    N.º {item.numeroNota ?? "—"}
+                  </span>
                   <Badge
                     variant="outline"
                     style={{
@@ -203,7 +206,7 @@ export default function ReviewQueue() {
 
                   <div className="flex flex-wrap items-center gap-2">
                     <Button asChild variant="outline" size="sm">
-                      <Link href={`/dashboard/editar/${item.id}`}>
+                      <Link href={`/dashboard/noticias/${item.id}`}>
                         <Pencil />
                         Editar
                       </Link>
@@ -245,4 +248,3 @@ export default function ReviewQueue() {
     </AdminShell>
   );
 }
-

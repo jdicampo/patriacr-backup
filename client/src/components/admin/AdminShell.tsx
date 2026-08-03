@@ -24,11 +24,11 @@ const NAV = [
   { href: "/dashboard", label: "Resumen", icon: BarChart3 },
   { href: "/dashboard/revision", label: "Cola de revisión", icon: Inbox },
   { href: "/dashboard/noticias", label: "Todas las notas", icon: Newspaper },
-  { href: "/dashboard/nueva", label: "Nueva nota", icon: PenSquare },
+  { href: "/dashboard/noticias/nueva", label: "Nueva nota", icon: PenSquare },
   { href: "/dashboard/automatizacion", label: "Automatización", icon: Bot },
   { href: "/dashboard/suscriptores", label: "Suscriptores", icon: Users },
   { href: "/dashboard/mensajes", label: "Mensajes", icon: Mail },
-  { href: "/dashboard/ajustes", label: "Ajustes", icon: Settings },
+  { href: "/dashboard/configuracion", label: "Ajustes", icon: Settings },
 ];
 
 function CenteredCard({ children }: { children: ReactNode }) {
