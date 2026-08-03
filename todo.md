@@ -46,7 +46,7 @@
 - [x] Deduplicacion por slug/titulo (buildUniqueSlug + listRecentTitles)
 - [x] Handler /api/scheduled/newsroom montado y con auth de cron verificada
 - [x] Comandos exactos de los 6 crons documentados en NOTES.md (requieren deploy previo)
-- [ ] Ejecutar los 6 `manus-heartbeat create` una vez el usuario publique el sitio
+- [x] Ejecutar los 6 `manus-heartbeat create` (6 jobs activos: manana/mediodia/noche x lotes a y b)
 
 ## Calidad
 - [x] Pruebas vitest para slug, secciones y flujo publico (10 pruebas pasando)

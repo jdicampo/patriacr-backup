@@ -131,5 +131,33 @@ manus-heartbeat create --name newsroom-mediodia-b --cron "0 5 18 * * *" --path /
 manus-heartbeat create --name newsroom-noche-a   --cron "0 0 1 * * *"  --path /api/scheduled/newsroom --payload '{"slot":"night","batch":"a"}'  --description "Edicion noche CR - desks nacionales"
 manus-heartbeat create --name newsroom-noche-b   --cron "0 5 1 * * *"  --path /api/scheduled/newsroom --payload '{"slot":"night","batch":"b"}'  --description "Edicion noche CR - desks globales"
 ```
-Estado: `manus-heartbeat list` devuelve 0 jobs. NO se pueden crear todavia porque
-bizserver apunta al URL de produccion y el sitio aun no esta publicado.
+Estado (03/08/2026): los 6 jobs YA estan creados y activos, `manus-heartbeat list`
+devuelve `total: 6`. Sitio publicado en https://patriacr-new-oq5lcq3j.manus.space
+
+| job | task_uid | proxima ejecucion |
+|---|---|---|
+| newsroom-manana-a | HobTnLScv9J5B2djDws83K | 2026-08-04T12:00Z |
+| newsroom-manana-b | MaRKntjAmegLaz2nVF9vXb | 2026-08-04T12:05Z |
+| newsroom-mediodia-a | 3SvKmHdssVApdTjfnBHyQK | 2026-08-04T18:00Z |
+| newsroom-mediodia-b | gpbJH7nbnxUUUfwKo3gDs2 | 2026-08-04T18:05Z |
+| newsroom-noche-a | QaVRpTRpaJtrsnzmw8Eb4x | 2026-08-04T01:00Z |
+| newsroom-noche-b | NvpvgaeFmBVt3iecdeAU8h | 2026-08-04T01:05Z |
+
+Se administran desde Ajustes > Schedules en el panel de Manus (historial y "Run Now").
+
+## Ronda 2 — originalidad, imagenes y caducidad
+- `sanitizeBody()` (server/newsroom.ts) elimina enlaces markdown, URLs y menciones de
+  dominio del cuerpo y del sumario; se aplica en el motor automatico y tambien en
+  `createArticle`/`updateArticle` del admin.
+- Columna `articles.sourceName` + `normalizeSourceName()` en shared/sections.ts.
+  El credito se muestra en gris al final de la nota ("Fuente: xxxxx.com"), nunca como enlace.
+  Campo "Fuente (dominio)" editable en el editor del dashboard.
+- `renderCoverImage()` reintenta con un prompt generico por seccion; si ambas fallan la UI
+  usa el placeholder editorial por seccion. Pruebas: server/newsroom.image.test.ts
+- Vigencia configurable: claves `expiryDaysHome` (default 2) y `expiryDaysSection`
+  (default 7) en siteConfig, editables en Ajustes > Vigencia de las noticias.
+  Nada se borra: al vencer la nota pasa al archivo publico `/archivo` ("Noticias Pasadas",
+  enlazada en el footer y agrupada por fecha).
+- Scripts: `scripts/clean-bodies.mts` (limpieza retroactiva, ya ejecutada) y
+  `scripts/verify-content.mts` (auditoria de solo lectura).
+  Ultima auditoria: 25 notas, 0 con enlaces o dominios, 0 sin imagen, 20 con fuente.
