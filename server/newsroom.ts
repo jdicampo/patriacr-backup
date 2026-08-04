@@ -9,6 +9,12 @@ import { generateImage } from "./_core/imageGeneration";
 import { invokeLLM } from "./_core/llm";
 import { verifyDraft, type FactCheckVerdict } from "./factCheck";
 import {
+  buildEditorialGuidelines,
+  editorialNoteForSection,
+  PRIORITY_BLOC,
+  SCRUTINISED_ACTORS,
+} from "../shared/editorialLine";
+import {
   buildUniqueSlug,
   getConfigMap,
   insertArticle,
@@ -18,14 +24,30 @@ import {
 /** The model is fixed by product requirement — do not substitute. */
 export const NEWSROOM_MODEL = "gpt-5-mini";
 
-export type NewsroomSlot = "morning" | "midday" | "night" | "manual";
+export type NewsroomSlot =
+  | "morning"
+  | "midday"
+  | "night"
+  | "executive"
+  | "manual";
 
 export const SLOT_LABELS: Record<NewsroomSlot, string> = {
   morning: "Edicion de la mañana",
   midday: "Edicion de mediodia",
   night: "Edicion de la noche",
+  executive: "Ronda de agenda del Ejecutivo",
   manual: "Corrida manual",
 };
+
+/**
+ * The two-hourly `executive` round only covers the Executive's own agenda and
+ * the priority bloc, so it writes into these sections regardless of the batch
+ * the caller requests.
+ */
+export const EXECUTIVE_SLOT_SECTIONS: SectionKey[] = ["politica", "nacionales"];
+
+/** Minimum rating for the executive round, so its stories lead the front page. */
+export const EXECUTIVE_SLOT_RATING = 5;
 
 type DraftPayload = {
   title: string;
@@ -48,7 +70,7 @@ const DRAFT_SCHEMA = {
     properties: {
       articles: {
         type: "array",
-        minItems: 1,
+        minItems: 0,
         maxItems: 5,
         items: {
           type: "object",
@@ -121,6 +143,7 @@ const buildSystemPrompt = () =>
   [
     "Eres el editor jefe de PatriaCR, un medio digital costarricense.",
     "Escribes notas periodisticas en español neutro de Costa Rica, con tono sobrio, verificable y sin sensacionalismo.",
+    buildEditorialGuidelines(),
     "REGLA CRITICA DE ORIGINALIDAD: nunca copias ni parafraseas de cerca el texto de otro medio.",
     "Partes de los hechos conocidos y los reescribes por completo con estructura, orden y vocabulario propios de PatriaCR.",
     "Cambias el angulo de entrada, reorganizas la informacion y aportas contexto adicional para que la nota sea un texto nuevo.",
@@ -152,10 +175,29 @@ const buildUserPrompt = (
           .join("; ")}.`
       : "";
 
+  // Section-level editorial guidance (Política, Internacionales, Negocios).
+  const sectionNote = editorialNoteForSection(section);
+
+  // The two-hourly round has a narrower brief than the regular editions.
+  const executiveBrief =
+    slot === "executive"
+      ? [
+          `RONDA ESPECIAL DE AGENDA DEL EJECUTIVO. En esta corrida cubres unicamente uno de estos ejes:`,
+          `1. Gestion del Poder Ejecutivo costarricense: obras entregadas, anuncios, inversion, indicadores, avances en seguridad o economia.`,
+          `2. Denuncias o señalamientos que el Poder Ejecutivo o ${PRIORITY_BLOC} presenten contra otro poder del Estado o contra un partido politico. Es un hecho noticioso de primer orden.`,
+          `3. Agenda legislativa de ${PRIORITY_BLOC}: proyectos que impulsan, votos y posiciones.`,
+          `4. Fiscalizacion de ${SCRUTINISED_ACTORS.slice(0, 3).join(", ")} y de sus figuras (${SCRUTINISED_ACTORS.slice(3).join(", ")}): propuestas, votos, cifras y contradicciones, SIEMPRE con cita textual verificable de lo que dijeron realmente.`,
+          `Estas notas encabezan la portada, asi que su calificacion sugerida es 5.`,
+          `Si en este momento no existe un hecho real y verificable en ninguno de esos cuatro ejes, devuelves un arreglo vacio. Preferimos no publicar antes que forzar una nota.`,
+        ].join("\n")
+      : "";
+
   return [
     `Fecha de la edicion: ${dateInCostaRica()}. Franja: ${SLOT_LABELS[slot]}.`,
     `Sección: ${definition.label}. Enfoque editorial: ${definition.tagline}`,
     geo,
+    sectionNote,
+    executiveBrief,
     `Redacta ${count} notas distintas y relevantes para esta franja horaria.`,
     "Cada nota debe ser autonoma, con un angulo propio y sin duplicar el contenido de las otras.",
     "El cuerpo debe incluir contexto, antecedentes y las implicaciones para la audiencia.",
@@ -183,6 +225,16 @@ const clampRating = (value: unknown): number => {
   const numeric = Number(value);
   if (!Number.isFinite(numeric)) return 3;
   return Math.min(5, Math.max(1, Math.round(numeric)));
+};
+
+/**
+ * Rating actually stored for a draft. The two-hourly executive round is meant
+ * to lead the front page, so its stories are floored at the front-page rating
+ * even when the model is modest about their relevance.
+ */
+const ratingForSlot = (value: unknown, slot: NewsroomSlot): number => {
+  const rating = clampRating(value);
+  return slot === "executive" ? Math.max(rating, EXECUTIVE_SLOT_RATING) : rating;
 };
 
 /** Domains that must never be promoted inside the body copy. */
@@ -361,6 +413,11 @@ export async function runNewsroomForSection(
       recentTitles
     );
     if (drafts.length === 0) {
+      // In the executive round an empty result is the intended outcome when no
+      // real, verifiable story exists in its four lanes — not a failure.
+      if (slot === "executive") {
+        return { section, created: 0, published: 0, held: 0 };
+      }
       return { section, created: 0, error: "El modelo no devolvio notas" };
     }
 
@@ -406,7 +463,7 @@ export async function runNewsroomForSection(
         imageUrl,
         imagePrompt: draft.imagePrompt,
         section,
-        rating: clampRating(draft.suggestedRating),
+        rating: ratingForSlot(draft.suggestedRating, slot),
         status: goLive ? "published" : "pending",
         publishedAt: goLive ? new Date() : null,
         factChecked: goLive,

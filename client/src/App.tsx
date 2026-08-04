@@ -10,6 +10,7 @@ import Section from "./pages/Section";
 import Article from "./pages/Article";
 import Archive from "./pages/Archive";
 import Contact from "./pages/Contact";
+import EditorialPrinciples from "./pages/EditorialPrinciples";
 import Overview from "./pages/admin/Overview";
 import ReviewQueue from "./pages/admin/ReviewQueue";
 import ArticleList from "./pages/admin/ArticleList";
@@ -27,6 +28,7 @@ function Router() {
       <Route path="/noticia/:slug" component={Article} />
       <Route path="/archivo" component={Archive} />
       <Route path="/contacto" component={Contact} />
+      <Route path="/principios-editoriales" component={EditorialPrinciples} />
       <Route path="/dashboard" component={Overview} />
       <Route path="/dashboard/revision" component={ReviewQueue} />
       <Route path="/dashboard/noticias" component={ArticleList} />

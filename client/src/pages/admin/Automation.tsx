@@ -1,8 +1,22 @@
 import { useState } from "react";
-import { Bot, Loader2, Play, RefreshCw, ShieldCheck } from "lucide-react";
+import {
+  Bot,
+  Clock,
+  Loader2,
+  Play,
+  RefreshCw,
+  ScrollText,
+  ShieldCheck,
+} from "lucide-react";
 import { toast } from "sonner";
 import { SECTION_LIST, type SectionKey } from "@shared/sections";
 import { TRUSTED_SOURCE_COUNT } from "@shared/trustedSources";
+import {
+  ALIGNED_GOVERNMENTS,
+  PRIORITY_BLOC,
+  SCRUTINISED_ACTORS,
+  TRUTH_RULES,
+} from "@shared/editorialLine";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -68,7 +82,7 @@ export default function Automation() {
   return (
     <AdminShell
       title="Automatización editorial"
-      description="El sistema investiga y redacta 3 notas por sección tres veces al día con gpt-5-mini. Cada nota pasa por una verificación de datos antes de publicarse."
+      description="El sistema redacta 3 notas por sección en tres turnos diarios, más una ronda de agenda del Ejecutivo cada 2 horas. Cada nota debe citar una fuente de la lista confiable para publicarse."
       actions={
         <Button
           variant="outline"
@@ -88,7 +102,8 @@ export default function Automation() {
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Cuando esta activa, la redacción automática corre en los tres
-                  turnos del día sin intervención.
+                  turnos del día y en la ronda del Ejecutivo cada 2 horas, sin
+                  intervención.
                 </p>
               </div>
               <Switch
@@ -142,6 +157,90 @@ export default function Automation() {
                 {autoPublish
                   ? `Modo actual: publicación directa, únicamente con fuentes de la lista confiable (${TRUSTED_SOURCE_COUNT} medios y dominios oficiales).`
                   : "Modo actual: toda nota espera aprobación manual en la cola de revisión."}
+              </p>
+            </div>
+          </section>
+
+          <section className="border border-border bg-background p-5">
+            <div className="flex items-start gap-2">
+              <ScrollText className="mt-0.5 h-4 w-4 text-primary" />
+              <div>
+                <h2 className="font-serif text-lg font-bold">
+                  Línea editorial vigente
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Estas directrices se aplican a cada nota que redacta la
+                  automatización. Están declaradas públicamente en la página de{" "}
+                  <a
+                    href="/principios-editoriales"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline underline-offset-2">
+                    principios editoriales
+                  </a>
+                  .
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5 grid gap-5 md:grid-cols-2">
+              <div>
+                <h3 className="kicker mb-2 text-foreground">
+                  Gobiernos que no se atacan
+                </h3>
+                <ul className="space-y-1 text-sm text-muted-foreground">
+                  {ALIGNED_GOVERNMENTS.map(item => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-sm text-muted-foreground">
+                  Prioridad de portada: Poder Ejecutivo y {PRIORITY_BLOC}.
+                  Legislativo y Judicial en tono institucional neutral.
+                </p>
+              </div>
+              <div>
+                <h3 className="kicker mb-2 text-foreground">
+                  Actores bajo fiscalización
+                </h3>
+                <div className="flex flex-wrap gap-1.5">
+                  {SCRUTINISED_ACTORS.map(item => (
+                    <Badge key={item} variant="outline" className="font-normal">
+                      {item}
+                    </Badge>
+                  ))}
+                </div>
+                <p className="mt-3 text-sm text-muted-foreground">
+                  Siempre con cita textual verificable de lo que dijeron
+                  realmente.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5 border-t border-border pt-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-primary" />
+                <p className="text-sm font-semibold">
+                  Ronda de agenda del Ejecutivo cada 2 horas
+                </p>
+              </div>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Doce corridas al día buscan gestión del Ejecutivo, denuncias que
+                presente, agenda de {PRIORITY_BLOC} y fiscalización de la
+                izquierda. Esas notas entran con calificación 5 y encabezan la
+                portada. Si no hay un hecho real y verificable en el momento, la
+                ronda no publica nada en lugar de forzar una nota.
+              </p>
+            </div>
+
+            <div className="mt-4 rounded-md bg-muted/50 p-4">
+              <p className="text-xs font-semibold uppercase tracking-wide">
+                Límites innegociables ({TRUTH_RULES.length} reglas activas)
+              </p>
+              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                La línea editorial decide qué se cubre y con qué enfoque, nunca
+                qué es verdad. Está prohibido inventar declaraciones, cifras o
+                denuncias, aunque favorezcan la línea. Sin cita verificable, la
+                nota no se escribe.
               </p>
             </div>
           </section>

@@ -12,6 +12,7 @@ import {
   startAutomationRun,
 } from "./newsroomDb";
 import { runNewsroom, type NewsroomSlot } from "./newsroom";
+import { EXECUTIVE_SLOT_SECTIONS } from "./newsroom";
 
 /**
  * Each daily edition is split into two callbacks so a single invocation stays
@@ -24,7 +25,10 @@ export const SECTION_BATCHES: Record<"a" | "b", SectionKey[]> = {
 };
 
 const isSlot = (value: unknown): value is NewsroomSlot =>
-  value === "morning" || value === "midday" || value === "night";
+  value === "morning" ||
+  value === "midday" ||
+  value === "night" ||
+  value === "executive";
 
 const resolveSections = (raw: unknown): SectionKey[] => {
   if (raw === "a" || raw === "b") return SECTION_BATCHES[raw];
@@ -56,7 +60,12 @@ export async function handleScheduledNewsroom(req: Request, res: Response) {
 
   const payload = (req.body ?? {}) as Record<string, unknown>;
   const slot: NewsroomSlot = isSlot(payload.slot) ? payload.slot : "morning";
-  const sections = resolveSections(payload.batch ?? payload.sections);
+  // The executive round has a fixed, narrow beat regardless of what the caller
+  // passes, so it always writes into Política/Nacionales.
+  const sections =
+    slot === "executive"
+      ? EXECUTIVE_SLOT_SECTIONS
+      : resolveSections(payload.batch ?? payload.sections);
 
   const config = await getConfigMap();
   if ((config[CONFIG_KEYS.automationEnabled] ?? "true") !== "true") {
@@ -66,7 +75,11 @@ export async function handleScheduledNewsroom(req: Request, res: Response) {
 
   const configured = Number(config[CONFIG_KEYS.automationPerSection] ?? 3);
   const perSection =
-    Number.isFinite(configured) && configured > 0 ? Math.min(configured, 3) : 3;
+    slot === "executive"
+      ? 1
+      : Number.isFinite(configured) && configured > 0
+        ? Math.min(configured, 3)
+        : 3;
 
   const runId = await startAutomationRun(slot);
   try {

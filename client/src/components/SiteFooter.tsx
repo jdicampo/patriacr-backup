@@ -131,6 +131,11 @@ export function SiteFooter() {
             <Link href="/archivo" className="hover:text-foreground">
               Noticias Pasadas
             </Link>
+            <Link
+              href="/principios-editoriales"
+              className="hover:text-foreground">
+              Principios editoriales
+            </Link>
             <Link href="/dashboard" className="hover:text-foreground">
               Acceso redacción
             </Link>

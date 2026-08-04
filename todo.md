@@ -235,3 +235,38 @@ y el script ya estan configurados en el sitio.
       estado final de la base: 49 publicadas, 0 pendientes
 - [x] Costo diario de la automatizacion calculado con precios reales del
       catalogo (scripts/costEstimate.py): USD 0.0955/dia de redaccion
+
+## Ronda 10: linea editorial declarada
+
+Decision del usuario: PatriaCR adopta una linea editorial explicita, al estilo
+de un medio con postura declarada. NO se publican falsedades: lo que cambia es
+la seleccion de temas y el angulo, nunca los hechos.
+
+- [x] `shared/editorialLine.ts`: directrices editoriales en un solo lugar
+      (gobiernos que no se atacan, actores bajo fiscalizacion, reglas de veracidad)
+- [x] Prompt del motor con las directrices: seleccion favorable a los gobiernos
+      de Costa Rica, EE. UU. y El Salvador; sin ataques a esos tres
+- [x] Regla dura en el prompt: prohibido inventar declaraciones, cifras o hechos;
+      la fiscalizacion a la izquierda solo con cita textual verificable
+- [x] Seccion Politica: Ejecutivo con enfoque de gestion, Legislativo y Judicial
+      en tono institucional neutral
+- [x] Nuevo turno `executive` que corre cada 2 horas buscando agenda del
+      Ejecutivo y de Pueblo Soberano (obras, anuncios, indicadores, denuncias)
+- [x] Las notas del turno `executive` entran con calificacion 5 (portada)
+- [x] Cron de 2 horas registrado en Heartbeat y visible en el panel
+      (`newsroom-ejecutivo-2h`, `0 30 */2 * * *`, taskUid N3qW2NQqbK4vmDBs2Cfon2)
+- [x] Fiscalizacion programada de FA, PLN y el partido de Claudia Dobles
+      (Villalta, Ariel Robles, Dobles) con cita textual obligatoria
+- [x] Internacionales: enfoque pro-mercado y pro-alianza con EE. UU., critico de
+      Venezuela, Cuba y Nicaragua
+- [x] Panel de Automatizacion muestra la linea editorial vigente
+- [x] Pagina publica /principios-editoriales que declara la postura del medio
+      (requisito de transparencia para AdSense y para el lector)
+- [x] Enlace a los principios editoriales en el footer
+- [x] Pruebas vitest de las directrices (server/editorialLine.test.ts)
+- [x] Pruebas vitest del turno `executive`: slot aceptado por el handler,
+      secciones fijas, rating minimo 5 (server/newsroom.executive.test.ts,
+      63 pruebas en total)
+- [x] Costo recalculado: USD 0.229/dia (USD 6.88/mes) con hasta 96 notas diarias
+- [x] La ronda del Ejecutivo puede cerrar sin publicar nada si no hay un hecho
+      real y verificable, en lugar de forzar una nota
