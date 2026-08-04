@@ -377,3 +377,8 @@ medios que te pase, elimina las q no son reales".
 - [x] Panel: aplicar estilo CSS similar al dashboard de cloudlearningcenter.lat
       (solo el panel, no el sitio publico)
 - [x] Reembolso de creditos: se solicita en help.manus.im, no se procesa desde aqui
+
+## Ronda 16
+- [x] Quitar el hipervinculo de la fuente en la nota publica (solo nombre del medio, sin enlace)
+- [x] Dejar de exponer sourceUrl e imageSourceUrl en la API publica
+- [x] Mantener el enlace verificable solo en el panel de administracion

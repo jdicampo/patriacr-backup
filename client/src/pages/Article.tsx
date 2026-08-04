@@ -117,19 +117,6 @@ export default function Article() {
                     <>
                       Foto: {article.imageCredit ?? "autor no indicado"}
                       {article.imageLicense ? ` (${article.imageLicense})` : ""}
-                      {article.imageSourceUrl ? (
-                        <>
-                          {" "}
-                          &middot;{" "}
-                          <a
-                            href={article.imageSourceUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="underline hover:text-foreground">
-                            ver original
-                          </a>
-                        </>
-                      ) : null}
                     </>
                   ) : (
                     <>
@@ -145,24 +132,15 @@ export default function Article() {
               <Streamdown>{article.body}</Streamdown>
             </div>
 
-            {article.sourceUrl || article.sourceName ? (
+            {article.sourceName ? (
               <div className="mt-6 border-l-2 border-border bg-muted/30 px-4 py-3">
                 <p className="text-[0.72rem] leading-relaxed text-muted-foreground">
                   Esta nota se elaboro a partir de una publicacion de{" "}
                   <span className="font-semibold text-foreground">
-                    {article.sourceName ?? "un medio externo"}
+                    {article.sourceName}
                   </span>
-                  . Verifique el original:
+                  .
                 </p>
-                {article.sourceUrl ? (
-                  <a
-                    href={article.sourceUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-1 inline-block break-all text-[0.72rem] font-medium text-primary underline hover:no-underline">
-                    {article.sourceUrl}
-                  </a>
-                ) : null}
               </div>
             ) : null}
 
