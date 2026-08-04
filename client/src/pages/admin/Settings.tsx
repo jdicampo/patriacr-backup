@@ -68,9 +68,15 @@ const FIELD_GROUPS: {
   {
     title: "Google AdSense",
     description:
-      "El ID de cliente ya esta configurado. Para que se muestren anuncios reales debe crear los bloques en su cuenta de AdSense y pegar aqui el ID de cada uno (10 digitos); mientras esten vacios se muestran espacios reservados discretos.",
+      "El ID de cliente ya esta configurado. Mientras AdSense revisa el sitio, los tres espacios muestran publicidad de CloudLearningCenter.lat bajo la etiqueta «Publicidad». En cuanto pegue aqui el ID de un bloque (10 digitos) y AdSense este activo, ese espacio pasa solo al anuncio real, sin tocar el codigo.",
     fields: [
       { key: "adsenseEnabled", label: "Activar AdSense", type: "switch" },
+      {
+        key: "houseAdsEnabled",
+        label: "Publicidad propia mientras AdSense aprueba",
+        type: "switch",
+        hint: "Activo: los espacios sin bloque de AdSense muestran las creatividades de CloudLearningCenter.lat. Apagado: queda el marco con la etiqueta «Publicidad», sin anuncio.",
+      },
       {
         key: "adsenseClientId",
         label: "ID de cliente",

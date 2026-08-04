@@ -270,3 +270,26 @@ la seleccion de temas y el angulo, nunca los hechos.
 - [x] Costo recalculado: USD 0.229/dia (USD 6.88/mes) con hasta 96 notas diarias
 - [x] La ronda del Ejecutivo puede cerrar sin publicar nada si no hay un hecho
       real y verificable, en lugar de forzar una nota
+
+## Ronda 11: publicidad propia mientras AdSense aprueba
+
+Contexto: los tres espacios muestran "Espacio disponible para Google AdSense",
+lo que le indica al revisor que el sitio esta sin terminar. Se llenan con
+creatividades propias de CloudLearningCenter.lat y el relevo a AdSense es
+automatico en cuanto se guarden los IDs de bloque en Ajustes.
+
+- [x] Revisar AdSlot.tsx y los activos existentes de CloudLearningCenter
+- [x] Creatividad formato banner horizontal (espacio superior)
+- [x] Creatividad formato vertical / cuadrado (espacio lateral)
+- [x] Creatividad formato in-content (dentro del articulo)
+- [x] AdSlot muestra la creatividad propia cuando el slot de AdSense esta vacio
+- [x] AdSlot cambia solo a AdSense cuando el ID de bloque existe (sin tocar codigo)
+- [x] Etiqueta "Publicidad" mantenida sobre cada espacio (requisito de AdSense)
+- [x] Los tres espacios enlazan a CloudLearningCenter.lat con rel/target correctos
+- [x] Pruebas vitest del relevo casa/AdSense por slot (14 pruebas nuevas)
+- [x] Verificacion visual en escritorio y movil de los tres espacios
+- [x] Interruptor "Publicidad propia" en Ajustes para apagar las creatividades
+- [x] Creatividades recortadas (sin margenes blancos) para que llenen el marco
+- [x] Creatividad movil dedicada del banner superior: el formato 5:1 quedaba
+      ilegible a 375 px, asi que por debajo de `sm` se usa una pieza 4:3
+- [x] Tipos limpios y 79 pruebas vitest pasando
