@@ -56,6 +56,7 @@ const editableConfigSchema = z.object({
   promoCta: z.string().max(80).optional(),
   automationEnabled: z.enum(["true", "false"]).optional(),
   automationPerSection: z.string().max(2).optional(),
+  autoPublish: z.enum(["true", "false"]).optional(),
   homeExpiryDays: z.string().max(3).optional(),
   sectionExpiryDays: z.string().max(3).optional(),
 });
@@ -333,16 +334,19 @@ export const adminRouter = router({
         sections: z.array(sectionSchema).min(1).max(8),
         perSection: z.number().int().min(1).max(3).default(3),
         withImages: z.boolean().default(true),
+        /** Omitted means "use the stored autoPublish preference". */
+        autoPublish: z.boolean().optional(),
       })
     )
     .mutation(async ({ input }) => {
       const runId = await startAutomationRun("manual");
       try {
-        const { results, created } = await runNewsroom({
+        const { results, created, published, held } = await runNewsroom({
           slot: "manual",
           sections: input.sections,
           perSection: input.perSection,
           withImages: input.withImages,
+          autoPublish: input.autoPublish,
         });
         const failures = results.filter(item => item.error);
         if (runId) {
@@ -358,7 +362,7 @@ export const adminRouter = router({
             detail: JSON.stringify(results),
           });
         }
-        return { created, results, slot: SLOT_LABELS.manual };
+        return { created, published, held, results, slot: SLOT_LABELS.manual };
       } catch (error) {
         if (runId) {
           await finishAutomationRun(runId, {

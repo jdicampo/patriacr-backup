@@ -125,6 +125,12 @@ const FIELD_GROUPS: {
         type: "switch",
       },
       {
+        key: "autoPublish",
+        label: "Publicar de inmediato",
+        type: "switch",
+        hint: "Activo: la nota se publica al instante si cita un medio de la lista de fuentes confiables; si no, queda en la cola de revisión. Apagado: todas las notas esperan aprobación manual.",
+      },
+      {
         key: "automationPerSection",
         label: "Notas por sección en cada turno",
         hint: "Recomendado: 3",

@@ -43,6 +43,8 @@
 - [x] Enfoque Costa Rica en Sucesos, Nacionales, Deportes, Politica, Entretenimiento
 - [x] Enfoque global en Internacionales, Tecnologia, Negocios
 - [x] Noticias generadas entran como pendientes de aprobacion
+      (SUPERADO en la ronda 9: ahora se publican al instante cuando la fuente
+      esta en la lista blanca; ver "Ronda 9" al final del archivo)
 - [x] Deduplicacion por slug/titulo (buildUniqueSlug + listRecentTitles)
 - [x] Handler /api/scheduled/newsroom montado y con auth de cron verificada
 - [x] Comandos exactos de los 6 crons documentados en NOTES.md (requieren deploy previo)
@@ -202,3 +204,34 @@ y el script ya estan configurados en el sitio.
 - [x] Prueba server/routes.links.test.ts que falla si algun enlace del panel
       apunta a una ruta inexistente o si reaparecen las rutas retiradas
 - [x] Tipos limpios y 36 pruebas vitest pasando
+
+## Ronda 9: publicacion inmediata con verificacion de datos
+
+- [x] La redaccion automatica publica al instante en vez de dejar la nota
+      pendiente de aprobacion (config `autoPublish` = true)
+- [x] Interruptor en Ajustes (autoPublish) para volver al modo revision manual
+      cuando el usuario lo pida
+- [x] Columnas `factChecked`, `factCheckScore` y `factCheckNote` en articles
+- [x] Explicar al usuario como entrar al panel
+
+### Criterio de veracidad: solo fuentes confiables (ajuste pedido por el usuario)
+
+- [x] Primer intento descartado: verificacion semantica con un segundo modelo.
+      Tardaba ~30 s por nota, se quedaba sin tokens y retenia notas legitimas
+      por razones equivocadas. No sirve para publicacion desatendida
+- [x] `shared/trustedSources.ts`: lista blanca de ~200 dominios (prensa de Costa
+      Rica, prensa internacional, organismos multilaterales, federaciones
+      deportivas, prensa tecnologica y fuentes primarias corporativas)
+- [x] `isTrustedSource()` acepta match exacto, sufijo institucional (.go.cr,
+      .ac.cr, .fi.cr, .gov, .int, .edu) y subdominios de un medio confiable
+- [x] `server/factCheck.ts` reescrito: `checkDraft()` puro y sincrono, sin
+      llamada al LLM, por lo que no agrega costo ni latencia a la corrida
+- [x] Reglas de retencion: sin fuente, fuente fuera de la lista, sin titular,
+      sin bajada, cuerpo menor a 400 caracteres o URLs sin procesar en el cuerpo
+- [x] Pruebas vitest del nuevo flujo (15 pruebas en factCheck.test.ts, 51 en
+      total), incluyendo el caso "falsonacion.com" que no debe pasar por
+      terminar igual que un dominio confiable
+- [x] Publicadas las 22 notas que estaban en la cola de revision (0 retenidas);
+      estado final de la base: 49 publicadas, 0 pendientes
+- [x] Costo diario de la automatizacion calculado con precios reales del
+      catalogo (scripts/costEstimate.py): USD 0.0955/dia de redaccion

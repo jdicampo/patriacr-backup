@@ -142,6 +142,7 @@ export const CONFIG_KEYS = {
   promoCta: "promoCta",
   automationEnabled: "automationEnabled",
   automationPerSection: "automationPerSection",
+  autoPublish: "autoPublish",
   homeExpiryDays: "homeExpiryDays",
   sectionExpiryDays: "sectionExpiryDays",
 } as const;
@@ -172,6 +173,7 @@ export const CONFIG_DEFAULTS: Record<ConfigKey, string> = {
   promoCta: "Conocer los cursos",
   automationEnabled: "true",
   automationPerSection: "3",
+  autoPublish: "true",
   homeExpiryDays: "2",
   sectionExpiryDays: "7",
 };

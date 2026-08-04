@@ -1,11 +1,13 @@
 import {
   SECTIONS,
   SECTION_KEYS,
+  CONFIG_KEYS,
   normalizeSourceName,
   type SectionKey,
 } from "../shared/sections";
 import { generateImage } from "./_core/imageGeneration";
 import { invokeLLM } from "./_core/llm";
+import { verifyDraft, type FactCheckVerdict } from "./factCheck";
 import {
   buildUniqueSlug,
   getConfigMap,
@@ -326,19 +328,30 @@ export async function renderCoverImage(
 export type SectionRunResult = {
   section: SectionKey;
   created: number;
+  /** Drafts that cleared verification and went live immediately. */
+  published?: number;
+  /** Drafts held back for human review because verification failed. */
+  held?: number;
   error?: string;
 };
 
 /**
- * Generates and stores drafts for a single section. Drafts land as `pending`
- * so an editor approves them from the dashboard before they go public.
+ * Generates and stores drafts for a single section.
+ *
+ * When `autoPublish` is on (the default), every draft goes through an
+ * independent fact-check pass before being stored. Drafts that clear the check
+ * are saved as `published` and appear on the site right away; drafts that fail
+ * are saved as `pending` with the verifier's note, so a human decides. When
+ * `autoPublish` is off, the previous behaviour applies and everything waits in
+ * the review queue.
  */
 export async function runNewsroomForSection(
   section: SectionKey,
   slot: NewsroomSlot,
   perSection: number,
   recentTitles: string[] = [],
-  withImages = true
+  withImages = true,
+  autoPublish = true
 ): Promise<SectionRunResult> {
   try {
     const drafts = await generateDraftsForSection(
@@ -352,33 +365,71 @@ export async function runNewsroomForSection(
     }
 
     let created = 0;
+    let published = 0;
+    let held = 0;
     for (const draft of drafts.slice(0, perSection)) {
       if (!draft.title?.trim() || !draft.body?.trim()) continue;
       const body = sanitizeBody(draft.body);
       if (!body) continue;
+      const title = draft.title.trim().slice(0, 290);
+      const description = sanitizeBody(draft.description ?? "").slice(0, 800);
+      const sourceName = normalizeSourceName(draft.sourceName) || null;
+
+      // Verification gate. Only runs when publishing unattended; in review mode
+      // the human is the gate and the extra model call would be wasted.
+      let verdict: FactCheckVerdict | null = null;
+      if (autoPublish) {
+        verdict = await verifyDraft({
+          title,
+          description,
+          body,
+          section: SECTIONS[section].label,
+          sourceName,
+        });
+      }
+
+      const goLive = autoPublish && verdict?.verified === true;
+      if (autoPublish) {
+        if (goLive) published += 1;
+        else held += 1;
+      }
+
       const imageUrl = withImages
         ? await renderCoverImage(draft, section)
         : undefined;
-      const slug = await buildUniqueSlug(draft.title);
+      const slug = await buildUniqueSlug(title);
       await insertArticle({
         slug,
-        title: draft.title.trim().slice(0, 290),
-        description: sanitizeBody(draft.description ?? "").slice(0, 800),
+        title,
+        description,
         body,
         imageUrl,
         imagePrompt: draft.imagePrompt,
         section,
         rating: clampRating(draft.suggestedRating),
-        status: "pending",
+        status: goLive ? "published" : "pending",
+        publishedAt: goLive ? new Date() : null,
+        factChecked: goLive,
+        factCheckScore: verdict ? verdict.confidence : null,
+        factCheckNote: verdict
+          ? [
+              verdict.reason,
+              verdict.problems.length > 0
+                ? `Observaciones: ${verdict.problems.join(" | ")}`
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" ")
+          : null,
         origin: "auto",
         author: "Redacción PatriaCR",
-        sourceName: normalizeSourceName(draft.sourceName) || null,
+        sourceName,
         tags: Array.isArray(draft.tags) ? draft.tags.join(",").slice(0, 290) : null,
       });
       created += 1;
     }
 
-    return { section, created };
+    return { section, created, published, held };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error(`[newsroom] Section ${section} failed:`, message);
@@ -396,7 +447,14 @@ export async function runNewsroom(options: {
   sections?: SectionKey[];
   perSection?: number;
   withImages?: boolean;
-}): Promise<{ results: SectionRunResult[]; created: number }> {
+  /** Overrides the stored `autoPublish` preference (used by manual runs). */
+  autoPublish?: boolean;
+}): Promise<{
+  results: SectionRunResult[];
+  created: number;
+  published: number;
+  held: number;
+}> {
   const config = await getConfigMap();
   const configuredPerSection = Number(config.automationPerSection ?? 3);
   const perSection =
@@ -404,6 +462,9 @@ export async function runNewsroom(options: {
     (Number.isFinite(configuredPerSection) && configuredPerSection > 0
       ? configuredPerSection
       : 3);
+  const autoPublish =
+    options.autoPublish ??
+    (config[CONFIG_KEYS.autoPublish] ?? "true") === "true";
   const sections = options.sections ?? [...SECTION_KEYS];
   const recent = await listRecentTitles(10);
 
@@ -414,7 +475,8 @@ export async function runNewsroom(options: {
       options.slot,
       perSection,
       recent[section] ?? [],
-      options.withImages ?? true
+      options.withImages ?? true,
+      autoPublish
     );
     results.push(result);
   }
@@ -422,5 +484,7 @@ export async function runNewsroom(options: {
   return {
     results,
     created: results.reduce((sum, item) => sum + item.created, 0),
+    published: results.reduce((sum, item) => sum + (item.published ?? 0), 0),
+    held: results.reduce((sum, item) => sum + (item.held ?? 0), 0),
   };
 }

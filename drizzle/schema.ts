@@ -90,6 +90,16 @@ export const articles = mysqlTable(
     tags: varchar("tags", { length: 300 }),
     views: int("views").default(0).notNull(),
     featured: boolean("featured").default(false).notNull(),
+    /**
+     * Outcome of the automated fact-check gate. `true` means an independent
+     * verification pass confirmed the facts and the article was published
+     * without human approval; `false` means it was held for review.
+     */
+    factChecked: boolean("factChecked").default(false).notNull(),
+    /** Verifier confidence 0-100, kept so editors can audit the decision. */
+    factCheckScore: int("factCheckScore"),
+    /** Short Spanish explanation returned by the verifier. */
+    factCheckNote: text("factCheckNote"),
     publishedAt: timestamp("publishedAt"),
     createdAt: timestamp("createdAt").defaultNow().notNull(),
     updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),

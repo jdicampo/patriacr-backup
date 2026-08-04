@@ -70,7 +70,7 @@ export async function handleScheduledNewsroom(req: Request, res: Response) {
 
   const runId = await startAutomationRun(slot);
   try {
-    const { results, created } = await runNewsroom({
+    const { results, created, published, held } = await runNewsroom({
       slot,
       sections,
       perSection,
@@ -90,7 +90,7 @@ export async function handleScheduledNewsroom(req: Request, res: Response) {
         detail: JSON.stringify(results),
       });
     }
-    res.json({ ok: true, slot, sections, created, results });
+    res.json({ ok: true, slot, sections, created, published, held, results });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (runId) {

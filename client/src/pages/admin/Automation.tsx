@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Bot, Loader2, Play, RefreshCw } from "lucide-react";
+import { Bot, Loader2, Play, RefreshCw, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { SECTION_LIST, type SectionKey } from "@shared/sections";
+import { TRUSTED_SOURCE_COUNT } from "@shared/trustedSources";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -41,9 +42,11 @@ export default function Automation() {
 
   const runAutomation = trpc.admin.runAutomation.useMutation({
     onSuccess: result => {
-      toast.success(
-        `${result.created} notas generadas y enviadas a la cola de revisión`
-      );
+      const detail =
+        result.published > 0 || result.held > 0
+          ? `${result.published} publicadas · ${result.held} retenidas para revisión`
+          : "enviadas a la cola de revisión";
+      toast.success(`${result.created} notas generadas: ${detail}`);
       utils.admin.automationRuns.invalidate();
       utils.admin.articles.invalidate();
       utils.admin.stats.invalidate();
@@ -53,6 +56,7 @@ export default function Automation() {
   });
 
   const automationEnabled = config?.automationEnabled !== "false";
+  const autoPublish = config?.autoPublish !== "false";
 
   const toggleSection = (slug: SectionKey) =>
     setSelected(current =>
@@ -64,7 +68,7 @@ export default function Automation() {
   return (
     <AdminShell
       title="Automatización editorial"
-      description="El sistema investiga y redacta 3 notas por sección tres veces al día con gpt-5-mini. Todo entra como pendiente de aprobación."
+      description="El sistema investiga y redacta 3 notas por sección tres veces al día con gpt-5-mini. Cada nota pasa por una verificación de datos antes de publicarse."
       actions={
         <Button
           variant="outline"
@@ -107,6 +111,39 @@ export default function Automation() {
               Cada turno se divide en dos tandas de 4 secciones para respetar el
               límite de tiempo del servidor.
             </p>
+          </section>
+
+          <section className="border border-border bg-background p-5">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="font-serif text-lg font-bold">
+                  Publicación inmediata
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Con esta opción activa, cada nota se publica al instante
+                  siempre que cite un medio de la lista de fuentes confiables
+                  (prensa reconocida de Costa Rica e internacional, organismos
+                  oficiales y fuentes primarias). Si la fuente no está en la
+                  lista, o la nota quedó incompleta, se retiene en la cola de
+                  revisión.
+                </p>
+              </div>
+              <Switch
+                checked={autoPublish}
+                onCheckedChange={checked =>
+                  updateConfig.mutate({
+                    autoPublish: checked ? "true" : "false",
+                  })
+                } />
+            </div>
+            <div className="mt-4 flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-primary" />
+              <p className="text-xs text-muted-foreground">
+                {autoPublish
+                  ? `Modo actual: publicación directa, únicamente con fuentes de la lista confiable (${TRUSTED_SOURCE_COUNT} medios y dominios oficiales).`
+                  : "Modo actual: toda nota espera aprobación manual en la cola de revisión."}
+              </p>
+            </div>
           </section>
 
           <section className="border border-border bg-background">
