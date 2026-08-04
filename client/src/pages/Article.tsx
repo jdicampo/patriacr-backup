@@ -113,8 +113,30 @@ export default function Article() {
                   alt={article.title}
                   className="w-full bg-muted object-cover" />
                 <figcaption className="mt-2 border-l-2 border-border pl-3 text-xs text-muted-foreground">
-                  {meta?.label ?? "PatriaCR"} &middot; Imagen ilustrativa
-                  generada para PatriaCR.
+                  {article.imageSource === "free-photo" ? (
+                    <>
+                      Foto: {article.imageCredit ?? "autor no indicado"}
+                      {article.imageLicense ? ` (${article.imageLicense})` : ""}
+                      {article.imageSourceUrl ? (
+                        <>
+                          {" "}
+                          &middot;{" "}
+                          <a
+                            href={article.imageSourceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="underline hover:text-foreground">
+                            ver original
+                          </a>
+                        </>
+                      ) : null}
+                    </>
+                  ) : (
+                    <>
+                      {meta?.label ?? "PatriaCR"} &middot; Ilustracion de
+                      contexto generada para PatriaCR, sin personas reales.
+                    </>
+                  )}
                 </figcaption>
               </figure>
             )}
@@ -123,11 +145,26 @@ export default function Article() {
               <Streamdown>{article.body}</Streamdown>
             </div>
 
-            {article.sourceName && (
-              <p className="mt-6 text-[0.72rem] leading-relaxed text-muted-foreground/70">
-                Fuente: {article.sourceName}
-              </p>
-            )}
+            {article.sourceUrl || article.sourceName ? (
+              <div className="mt-6 border-l-2 border-border bg-muted/30 px-4 py-3">
+                <p className="text-[0.72rem] leading-relaxed text-muted-foreground">
+                  Esta nota se elaboro a partir de una publicacion de{" "}
+                  <span className="font-semibold text-foreground">
+                    {article.sourceName ?? "un medio externo"}
+                  </span>
+                  . Verifique el original:
+                </p>
+                {article.sourceUrl ? (
+                  <a
+                    href={article.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-1 inline-block break-all text-[0.72rem] font-medium text-primary underline hover:no-underline">
+                    {article.sourceUrl}
+                  </a>
+                ) : null}
+              </div>
+            ) : null}
 
             {article.tags.length > 0 && (
               <div className="mt-8 flex flex-wrap items-center gap-2 border-t border-border pt-5">

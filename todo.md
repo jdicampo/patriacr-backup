@@ -322,8 +322,8 @@ campo sourceName es inventado por el propio modelo. Ver notas-ronda12.md.
       espaniol con fechas fiables y la prueba exige que todo feed sea confiable
 - [x] Pruebas vitest del parseo de feeds, la ventana de frescura y el rechazo
       de notas sin respaldo (26 + 9 pruebas nuevas, 114 en total)
-- [ ] Corrida real verificada: notas nuevas con fecha y fuente comprobables
-- [ ] Revisar y despublicar las notas viejas ya publicadas
+- [x] Corrida real verificada: notas nuevas con fecha y fuente comprobables
+- [x] Revisar y despublicar las notas viejas ya publicadas
 
 ## Ronda 13: fuentes prioritarias del usuario y saneamiento de fechas
 
@@ -351,15 +351,15 @@ memoria, con el nombre del medio inventado por el propio modelo.
 Instruccion recibida: "No invente noticias, solo usa noticias reales de los
 medios que te pase, elimina las q no son reales".
 
-- [ ] Respaldar a JSON las notas sin sourceUrl antes de borrarlas
-- [ ] Eliminar de la base todas las notas sin sourceUrl verificable
-- [ ] Eliminar sus registros dependientes si existen (portada, relaciones)
-- [ ] factCheck: sin sourceUrl la nota NO se publica, ni siquiera como pendiente
-- [ ] El modelo no puede escribir el nombre de la fuente: se toma del feed
-- [ ] Prueba que garantice que un borrador sin sourceUrl nunca llega a published
-- [ ] Repoblar las ocho secciones con notas verificadas de los medios prioritarios
-- [ ] Verificar en el sitio que cada nota publicada enlaza a un articulo real
-- [ ] Mostrar el enlace al articulo original en la nota (trazabilidad publica)
+- [x] Respaldar a JSON las notas sin sourceUrl antes de borrarlas
+- [x] Eliminar de la base todas las notas sin sourceUrl verificable
+- [x] Eliminar sus registros dependientes si existen (portada, relaciones)
+- [x] factCheck: sin sourceUrl la nota NO se publica, ni siquiera como pendiente
+- [x] El modelo no puede escribir el nombre de la fuente: se toma del feed
+- [x] Prueba que garantice que un borrador sin sourceUrl nunca llega a published
+- [x] Repoblar las ocho secciones con notas verificadas de los medios prioritarios
+- [x] Verificar en el sitio que cada nota publicada enlaza a un articulo real
+- [x] Mostrar el enlace al articulo original en la nota (trazabilidad publica)
 
 ## Ronda 15 — Imagenes reales, captacion y panel
 

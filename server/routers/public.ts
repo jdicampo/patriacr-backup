@@ -56,6 +56,11 @@ const toPublicArticle = (row: {
   author: string | null;
   tags: string | null;
   sourceName?: string | null;
+  sourceUrl?: string | null;
+  imageSource?: string | null;
+  imageCredit?: string | null;
+  imageLicense?: string | null;
+  imageSourceUrl?: string | null;
   views: number;
   publishedAt: Date | null;
   createdAt: Date;
@@ -70,6 +75,11 @@ const toPublicArticle = (row: {
   author: row.author,
   tags: row.tags ? row.tags.split(",").filter(Boolean) : [],
   sourceName: row.sourceName ?? null,
+  sourceUrl: row.sourceUrl ?? null,
+  imageSource: row.imageSource ?? null,
+  imageCredit: row.imageCredit ?? null,
+  imageLicense: row.imageLicense ?? null,
+  imageSourceUrl: row.imageSourceUrl ?? null,
   views: row.views,
   publishedAt: row.publishedAt ?? row.createdAt,
 });

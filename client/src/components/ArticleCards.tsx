@@ -14,6 +14,11 @@ export type PublicArticle = {
   author: string | null;
   tags: string[];
   sourceName?: string | null;
+  sourceUrl?: string | null;
+  imageSource?: string | null;
+  imageCredit?: string | null;
+  imageLicense?: string | null;
+  imageSourceUrl?: string | null;
   views: number;
   publishedAt: Date | string;
 };
