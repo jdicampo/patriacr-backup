@@ -57,6 +57,7 @@ const editableConfigSchema = z.object({
   automationEnabled: z.enum(["true", "false"]).optional(),
   automationPerSection: z.string().max(2).optional(),
   autoPublish: z.enum(["true", "false"]).optional(),
+  newsFreshnessHours: z.string().max(3).optional(),
   homeExpiryDays: z.string().max(3).optional(),
   sectionExpiryDays: z.string().max(3).optional(),
 });
@@ -72,16 +73,26 @@ export const adminRouter = router({
         section: sectionSchema.optional(),
         origin: z.enum(["auto", "manual"]).optional(),
         search: z.string().max(200).optional(),
+        /** ISO calendar day (YYYY-MM-DD) marking the start of the range. */
+        from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+        /** ISO calendar day (YYYY-MM-DD) marking the end of the range. */
+        to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
         page: z.number().int().min(1).max(500).default(1),
         pageSize: z.number().int().min(5).max(60).default(20),
       })
     )
     .query(async ({ input }) => {
+      // The client sends calendar days; widen them to cover the whole day so a
+      // single-day filter does not silently exclude everything after midnight.
+      const from = input.from ? new Date(`${input.from}T00:00:00`) : undefined;
+      const to = input.to ? new Date(`${input.to}T23:59:59.999`) : undefined;
       const { items, total } = await listArticlesForAdmin({
         status: input.status,
         section: input.section,
         origin: input.origin,
         search: input.search,
+        from,
+        to,
         limit: input.pageSize,
         offset: (input.page - 1) * input.pageSize,
       });
@@ -341,7 +352,7 @@ export const adminRouter = router({
     .mutation(async ({ input }) => {
       const runId = await startAutomationRun("manual");
       try {
-        const { results, created, published, held } = await runNewsroom({
+        const { results, created, published, held, skipped } = await runNewsroom({
           slot: "manual",
           sections: input.sections,
           perSection: input.perSection,
@@ -362,7 +373,14 @@ export const adminRouter = router({
             detail: JSON.stringify(results),
           });
         }
-        return { created, published, held, results, slot: SLOT_LABELS.manual };
+        return {
+          created,
+          published,
+          held,
+          skipped,
+          results,
+          slot: SLOT_LABELS.manual,
+        };
       } catch (error) {
         if (runId) {
           await finishAutomationRun(runId, {

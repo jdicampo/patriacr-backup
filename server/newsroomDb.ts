@@ -7,6 +7,7 @@ import {
   inArray,
   like,
   lt,
+  lte,
   ne,
   or,
   sql,
@@ -403,17 +404,32 @@ export async function listArticlesForAdmin(options: {
   section?: SectionKey;
   origin?: "auto" | "manual";
   search?: string;
+  /** Inclusive lower bound on the creation date. */
+  from?: Date;
+  /** Inclusive upper bound on the creation date. */
+  to?: Date;
   limit?: number;
   offset?: number;
 }) {
   const db = await getDb();
   if (!db) return { items: [], total: 0 };
-  const { status, section, origin, search, limit = 25, offset = 0 } = options;
+  const {
+    status,
+    section,
+    origin,
+    search,
+    from,
+    to,
+    limit = 25,
+    offset = 0,
+  } = options;
 
   const filters = [];
   if (status) filters.push(eq(articles.status, status));
   if (section) filters.push(eq(articles.section, section));
   if (origin) filters.push(eq(articles.origin, origin));
+  if (from) filters.push(gte(articles.createdAt, from));
+  if (to) filters.push(lte(articles.createdAt, to));
   if (search && search.trim()) {
     filters.push(
       or(

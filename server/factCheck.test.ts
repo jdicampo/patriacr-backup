@@ -21,6 +21,7 @@ const draft = (overrides: Partial<Parameters<typeof checkDraft>[0]> = {}) =>
     body,
     section: "Nacionales",
     sourceName: "nacion.com",
+    sourceUrl: "https://www.nacion.com/el-pais/nota-de-prueba/",
     ...overrides,
   });
 

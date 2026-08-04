@@ -121,7 +121,7 @@ export default function ReviewQueue() {
         </div>
       ) : items.length === 0 ? (
         <div className="border border-dashed border-border bg-background px-6 py-16 text-center">
-          <h2 className="font-serif text-xl font-bold">
+          <h2 className="clc-title text-xl">
             No hay notas pendientes
           </h2>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -145,7 +145,7 @@ export default function ReviewQueue() {
           {items.map(item => (
             <article
               key={item.id}
-              className="grid gap-4 border border-border bg-background p-4 md:grid-cols-[190px_1fr]">
+              className="grid gap-4 clc-panel p-4 md:grid-cols-[190px_1fr]">
               <div className="aspect-[16/10] w-full overflow-hidden bg-muted">
                 {item.imageUrl ? (
                   <img
@@ -180,7 +180,7 @@ export default function ReviewQueue() {
                   </span>
                 </div>
 
-                <h2 className="mt-2 font-serif text-xl font-bold leading-snug">
+                <h2 className="mt-2 clc-title text-xl leading-snug">
                   {item.title}
                 </h2>
                 <p className="mt-1.5 line-clamp-3 text-sm leading-relaxed text-muted-foreground">

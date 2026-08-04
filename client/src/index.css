@@ -317,3 +317,117 @@
     }
   }
 }
+
+/* -------------------------------------------------------------------------- */
+/*  Dashboard theme                                                           */
+/*  Scoped to `.clc-dash` so the public newspaper keeps its red/black serif    */
+/*  identity while the management console adopts the softer console language:  */
+/*  Inter/Poppins, 12px cards with light borders, blue→violet gradient accent. */
+/* -------------------------------------------------------------------------- */
+.clc-dash {
+  --clc-ink: oklch(0.25 0.04 265);
+  --clc-muted: oklch(0.55 0.03 265);
+  --clc-line: oklch(0.93 0.01 280);
+  --clc-surface: #ffffff;
+  --clc-canvas: oklch(0.985 0.005 275);
+  --clc-blue: rgb(47, 87, 239);
+  --clc-violet: rgb(185, 102, 231);
+  --clc-gradient: linear-gradient(90deg, var(--clc-blue), var(--clc-violet));
+  --clc-shadow: 0 1px 2px oklch(0.25 0.04 265 / 0.04),
+    0 8px 24px -12px oklch(0.25 0.04 265 / 0.12);
+
+  background: var(--clc-canvas);
+  color: var(--clc-ink);
+  font-family: "Inter", system-ui, sans-serif;
+}
+
+.clc-dash h1,
+.clc-dash h2,
+.clc-dash h3,
+.clc-dash .clc-title {
+  font-family: "Poppins", "Inter", sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+/* Panels: white surfaces, 12px radius, hairline border instead of hard rules. */
+.clc-dash .clc-panel {
+  background: var(--clc-surface);
+  border: 1px solid var(--clc-line);
+  border-radius: 12px;
+  box-shadow: var(--clc-shadow);
+}
+
+/* Neutralise the newspaper's square edges inside the console. */
+.clc-dash table {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.clc-dash input,
+.clc-dash textarea,
+.clc-dash [role="combobox"],
+.clc-dash button {
+  border-radius: 8px;
+}
+
+.clc-dash tbody tr {
+  transition: background-color 140ms var(--ease-out-snap);
+}
+
+.clc-dash tbody tr:hover {
+  background: oklch(0.97 0.012 275);
+}
+
+/* Primary actions carry the blue→violet gradient of the reference console. */
+.clc-dash .clc-cta,
+.clc-dash button[data-variant="default"] {
+  background-image: var(--clc-gradient);
+  color: #fff;
+  border: 0;
+  font-weight: 600;
+  box-shadow: 0 6px 18px -8px oklch(0.45 0.2 274 / 0.55);
+}
+
+.clc-dash .clc-cta:hover {
+  filter: saturate(1.08) brightness(1.04);
+}
+
+/* Gradient text for the page title's highlighted word. */
+.clc-dash .clc-gradient-text {
+  background-image: var(--clc-gradient);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+/* Sidebar: light surface with a gradient pill for the active entry. */
+.clc-dash .clc-nav-item {
+  border-radius: 10px;
+  color: var(--clc-muted);
+  font-weight: 500;
+  transition:
+    background-color 140ms var(--ease-out-snap),
+    color 140ms var(--ease-out-snap);
+}
+
+.clc-dash .clc-nav-item:hover {
+  background: oklch(0.96 0.015 275);
+  color: var(--clc-ink);
+}
+
+.clc-dash .clc-nav-item[data-active="true"] {
+  background-image: var(--clc-gradient);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 6px 18px -10px oklch(0.45 0.2 274 / 0.6);
+}
+
+.clc-dash .clc-kicker {
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--clc-muted);
+}

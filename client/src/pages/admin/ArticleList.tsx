@@ -1,6 +1,14 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { ExternalLink, Loader2, Pencil, PenSquare, Search } from "lucide-react";
+import {
+  CalendarDays,
+  ExternalLink,
+  Link2Off,
+  Loader2,
+  Pencil,
+  PenSquare,
+  Search,
+} from "lucide-react";
 import {
   SECTIONS,
   SECTION_LIST,
@@ -36,10 +44,26 @@ const STATUS_LABEL: Record<ArticleStatus, string> = {
   rejected: "Descartada",
 };
 
+/** Calendar day (YYYY-MM-DD) shortcuts for the date filter. */
+const dayOffset = (days: number): string => {
+  const date = new Date();
+  date.setDate(date.getDate() - days);
+  return date.toLocaleDateString("en-CA");
+};
+
+const DATE_PRESETS: { label: string; from: string; to: string }[] = [
+  { label: "Hoy", from: dayOffset(0), to: dayOffset(0) },
+  { label: "Ayer", from: dayOffset(1), to: dayOffset(1) },
+  { label: "Últimos 7 días", from: dayOffset(6), to: dayOffset(0) },
+  { label: "Últimos 30 días", from: dayOffset(29), to: dayOffset(0) },
+];
+
 export default function ArticleList() {
   const [status, setStatus] = useState<"all" | ArticleStatus>("all");
   const [section, setSection] = useState<"all" | SectionKey>("all");
   const [search, setSearch] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const [page, setPage] = useState(1);
   const pageSize = 25;
   const utils = trpc.useUtils();
@@ -48,6 +72,8 @@ export default function ArticleList() {
     status: status === "all" ? undefined : status,
     section: section === "all" ? undefined : section,
     search: search.trim() || undefined,
+    from: from || undefined,
+    to: to || undefined,
     page,
     pageSize,
   });
@@ -74,7 +100,7 @@ export default function ArticleList() {
       title="Todas las notas"
       description="Busque, filtre, recalifique y publique cualquier nota del archivo."
       actions={
-        <Button asChild size="sm">
+        <Button asChild size="sm" className="clc-cta">
           <Link href="/dashboard/noticias/nueva">
             <PenSquare />
             Nueva nota
@@ -130,6 +156,68 @@ export default function ArticleList() {
           </Select>
         </div>
 
+        {/* Date range filter. Editors mostly want "what came in today", so the
+            presets sit next to the raw inputs instead of behind a calendar. */}
+        <div className="flex flex-wrap items-center gap-2 border border-border bg-muted/30 px-3 py-2">
+          <span className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <CalendarDays className="h-3.5 w-3.5" />
+            Fecha
+          </span>
+          <Input
+            type="date"
+            value={from}
+            max={to || undefined}
+            aria-label="Desde"
+            className="h-8 w-[150px] text-xs"
+            onChange={event => {
+              setFrom(event.target.value);
+              setPage(1);
+            }} />
+          <span className="text-xs text-muted-foreground">a</span>
+          <Input
+            type="date"
+            value={to}
+            min={from || undefined}
+            aria-label="Hasta"
+            className="h-8 w-[150px] text-xs"
+            onChange={event => {
+              setTo(event.target.value);
+              setPage(1);
+            }} />
+          <div className="flex flex-wrap gap-1">
+            {DATE_PRESETS.map(preset => {
+              const active = from === preset.from && to === preset.to;
+              return (
+                <Button
+                  key={preset.label}
+                  size="sm"
+                  variant={active ? "default" : "outline"}
+                  className="h-8 text-xs"
+                  onClick={() => {
+                    setFrom(preset.from);
+                    setTo(preset.to);
+                    setPage(1);
+                  }}>
+                  {preset.label}
+                </Button>
+              );
+            })}
+            {(from || to) && (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-8 text-xs"
+                onClick={() => {
+                  setFrom("");
+                  setTo("");
+                  setPage(1);
+                }}>
+                Limpiar
+              </Button>
+            )}
+          </div>
+        </div>
+
         {isLoading ? (
           <div className="flex min-h-[30vh] items-center justify-center">
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -139,12 +227,13 @@ export default function ArticleList() {
             No hay notas que coincidan con el filtro.
           </p>
         ) : (
-          <div className="border border-border bg-background">
+          <div className="clc-panel">
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-[64px]">N.º</TableHead>
                   <TableHead className="min-w-[280px]">Nota</TableHead>
+                  <TableHead className="min-w-[190px]">Fuente original</TableHead>
                   <TableHead>Sección</TableHead>
                   <TableHead>Estado</TableHead>
                   <TableHead>Calificación</TableHead>
@@ -158,13 +247,38 @@ export default function ArticleList() {
                       {item.numeroNota ?? "—"}
                     </TableCell>
                     <TableCell>
-                      <p className="font-serif text-sm font-semibold leading-snug">
+                      <p className="clc-title text-sm  leading-snug">
                         {item.title}
                       </p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
                         {new Date(item.createdAt).toLocaleDateString("es-CR")} ·{" "}
                         {item.origin === "auto" ? "IA" : "Manual"}
                       </p>
+                    </TableCell>
+                    {/* Origin link, so every story can be verified against the
+                        outlet that actually reported it. */}
+                    <TableCell className="align-top">
+                      {item.sourceUrl ? (
+                        <a
+                          href={item.sourceUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          title={item.sourceUrl}
+                          className="group inline-flex max-w-[220px] flex-col gap-0.5">
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-primary underline decoration-dotted underline-offset-2 group-hover:decoration-solid">
+                            {item.sourceName ?? "Ver origen"}
+                            <ExternalLink className="h-3 w-3 shrink-0" />
+                          </span>
+                          <span className="truncate text-[0.65rem] text-muted-foreground">
+                            {item.sourceUrl.replace(/^https?:\/\//, "")}
+                          </span>
+                        </a>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-[0.7rem] text-muted-foreground">
+                          <Link2Off className="h-3 w-3" />
+                          Sin enlace
+                        </span>
+                      )}
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline" className="text-[0.65rem]">

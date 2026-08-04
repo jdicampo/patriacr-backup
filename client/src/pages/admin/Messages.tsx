@@ -55,11 +55,11 @@ export default function Messages() {
           {items.map(item => (
             <article
               key={item.id}
-              className="border border-border bg-background p-5">
+              className="clc-panel p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="font-serif text-lg font-bold">
+                    <h2 className="clc-title text-lg">
                       {item.subject}
                     </h2>
                     {!item.readAt && (

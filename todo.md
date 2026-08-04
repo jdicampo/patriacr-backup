@@ -293,3 +293,87 @@ automatico en cuanto se guarden los IDs de bloque en Ajustes.
 - [x] Creatividad movil dedicada del banner superior: el formato 5:1 quedaba
       ilegible a 375 px, asi que por debajo de `sm` se usa una pieza 4:3
 - [x] Tipos limpios y 79 pruebas vitest pasando
+- [x] Creatividad movil dedicada del banner superior: el formato 5:1 quedaba
+      ilegible a 375 px, asi que por debajo de `sm` se usa una pieza 4:3
+- [x] Tipos limpios y 79 pruebas vitest pasando
+
+## Ronda 12: noticias reales y de ultimo momento
+
+Reporte del usuario: las noticias salen desactualizadas. Causa raiz: el motor
+nunca lee noticias reales, le pide al modelo que redacte "de memoria" y el
+campo sourceName es inventado por el propio modelo. Ver notas-ronda12.md.
+
+- [x] Modulo de ingesta que lea feeds RSS reales de medios de la lista blanca
+      (server/newsFeeds.ts, 24 feeds verificados uno por uno con curl)
+- [x] Ventana de frescura configurable (default 24 h) que descarte lo viejo
+      (ajuste `newsFreshnessHours`, entre 2 y 168 horas)
+- [x] Los titulares reales son el UNICO material permitido en el prompt
+- [x] sourceName tomado del feed de origen, nunca inventado por el modelo
+- [x] Guardar la URL y la fecha del articulo de origen en la base de datos
+      (columnas `sourceUrl` y `sourcePublishedAt`, migracion aplicada)
+- [x] Si no hay material fresco para una seccion, no se publica nada
+      (la corrida devuelve `skipped` para distinguirlo de un fallo)
+- [x] factCheck exige que la nota corresponda a un item real de la ingesta
+      y que ese item este dentro de la ventana de frescura
+- [x] Deduplicacion de titulares repetidos entre medios antes de redactar
+- [x] Clasificacion por puntuacion tematica (titular pesa el triple que el
+      resumen) para que cada seccion reciba material pertinente
+- [x] aa.com.tr e hipertextual.com agregados a la lista blanca: son feeds en
+      espaniol con fechas fiables y la prueba exige que todo feed sea confiable
+- [x] Pruebas vitest del parseo de feeds, la ventana de frescura y el rechazo
+      de notas sin respaldo (26 + 9 pruebas nuevas, 114 en total)
+- [ ] Corrida real verificada: notas nuevas con fecha y fuente comprobables
+- [ ] Revisar y despublicar las notas viejas ya publicadas
+
+## Ronda 13: fuentes prioritarias del usuario y saneamiento de fechas
+
+Decision del usuario: NO despublicar las 74 notas sin origen verificable, sino
+corregirles la fecha de publicacion a la real del hecho. Ademas agregar 74 notas
+nuevas y usar de aqui en adelante una lista de medios prioritarios por seccion,
+con respaldo en otras fuentes confiables cuando no haya material nuevo relevante.
+
+- [x] Verificar cual de los medios prioritarios expone RSS utilizable
+      (21 de 22 medios utilizables; presidencia.go.cr sin RSS ni Google News)
+- [x] Agregar a la lista blanca los dominios prioritarios que falten
+- [x] Reestructurar los feeds por seccion en dos niveles: prioritario y respaldo
+- [x] La ingesta agota los feeds prioritarios antes de recurrir al respaldo
+- [x] Puente Google News (server/googleNews.ts) para los 10 medios sin RSS
+- [~] Corregir la fecha de las 74 notas: SUPERADO por la Ronda 14. No tienen
+      fecha real que consultar porque no corresponden a articulos reales
+- [~] Publicar 74 notas nuevas: se replantea como repoblado verificado
+
+## Ronda 14: eliminar el contenido inventado (instruccion del usuario)
+
+El propietario detecto una nota atribuida a crhoy.com que ese medio nunca
+publico ("Kenyel Mitchel regresa a Alajuelense", id 1290002, sourceUrl NULL).
+Se confirmo que todas las notas sin sourceUrl fueron escritas por el modelo de
+memoria, con el nombre del medio inventado por el propio modelo.
+Instruccion recibida: "No invente noticias, solo usa noticias reales de los
+medios que te pase, elimina las q no son reales".
+
+- [ ] Respaldar a JSON las notas sin sourceUrl antes de borrarlas
+- [ ] Eliminar de la base todas las notas sin sourceUrl verificable
+- [ ] Eliminar sus registros dependientes si existen (portada, relaciones)
+- [ ] factCheck: sin sourceUrl la nota NO se publica, ni siquiera como pendiente
+- [ ] El modelo no puede escribir el nombre de la fuente: se toma del feed
+- [ ] Prueba que garantice que un borrador sin sourceUrl nunca llega a published
+- [ ] Repoblar las ocho secciones con notas verificadas de los medios prioritarios
+- [ ] Verificar en el sitio que cada nota publicada enlaza a un articulo real
+- [ ] Mostrar el enlace al articulo original en la nota (trazabilidad publica)
+
+## Ronda 15 — Imagenes reales, captacion y panel
+
+- [x] Politica de imagenes: si la nota menciona a una persona identificable, NUNCA
+      generar un rostro sintetico. Prioridad 1: foto real de uso libre de esa
+      persona. Prioridad 2: imagen del contexto de la nota sin rostros
+- [x] Buscar foto libre real (Wikimedia Commons / dominio publico) para personas
+      mencionadas, guardando la atribucion de licencia
+- [x] Regenerar las portadas ya creadas que muestren rostros sinteticos
+- [x] Diagnosticar por que el motor omite notas relevantes visibles en los medios
+      indicados por el usuario (feeds, ventana de frescura, descartes)
+- [x] Ampliar la captacion para no dejar fuera titulares relevantes
+- [x] Panel: mostrar el enlace de origen (sourceUrl) clicable en cada nota
+- [x] Panel: filtro por fecha en el listado de noticias
+- [x] Panel: aplicar estilo CSS similar al dashboard de cloudlearningcenter.lat
+      (solo el panel, no el sitio publico)
+- [x] Reembolso de creditos: se solicita en help.manus.im, no se procesa desde aqui

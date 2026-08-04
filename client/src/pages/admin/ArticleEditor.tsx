@@ -207,7 +207,7 @@ export default function ArticleEditor() {
         </div>
       ) : (
         <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-          <div className="space-y-5 border border-border bg-background p-5">
+          <div className="space-y-5 clc-panel p-5">
             <div className="space-y-1.5">
               <Label htmlFor="title">Título</Label>
               <Input
@@ -242,7 +242,7 @@ export default function ArticleEditor() {
           </div>
 
           <div className="space-y-5">
-            <section className="space-y-4 border border-border bg-background p-5">
+            <section className="space-y-4 clc-panel p-5">
               <div className="space-y-1.5">
                 <Label>Sección</Label>
                 <Select
@@ -328,7 +328,7 @@ export default function ArticleEditor() {
               </div>
             </section>
 
-            <section className="space-y-3 border border-border bg-background p-5">
+            <section className="space-y-3 clc-panel p-5">
               <Label htmlFor="imageUrl">Imagen destacada</Label>
               <div className="aspect-[16/10] w-full overflow-hidden bg-muted">
                 {form.imageUrl ? (

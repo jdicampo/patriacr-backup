@@ -71,6 +71,20 @@ export const articles = mysqlTable(
     body: text("body").notNull(),
     imageUrl: text("imageUrl"),
     imagePrompt: text("imagePrompt"),
+    /**
+     * Provenance of the cover image. `free-photo` means a genuine freely
+     * licensed photograph of the person the story is about; `generated` means an
+     * AI illustration of the context with no identifiable faces. Named people
+     * must never get a synthetic portrait, so this column records which path was
+     * taken and lets an editor audit it.
+     */
+    imageSource: mysqlEnum("imageSource", ["free-photo", "generated"]),
+    /** Attribution line required by the photo license, rendered under the image. */
+    imageCredit: varchar("imageCredit", { length: 400 }),
+    /** License id of the photograph, e.g. "CC BY-SA 4.0" or "Public domain". */
+    imageLicense: varchar("imageLicense", { length: 120 }),
+    /** Commons file page, so the license can be verified by hand. */
+    imageSourceUrl: text("imageSourceUrl"),
     section: mysqlEnum("section", SECTION_VALUES).notNull(),
     /** Internal editorial score 1-5 driving homepage placement. */
     rating: int("rating").default(3).notNull(),
@@ -86,6 +100,19 @@ export const articles = mysqlTable(
      * end of the article. Never rendered as a hyperlink.
      */
     sourceName: varchar("sourceName", { length: 160 }),
+    /**
+     * Canonical URL of the real feed item the article was written from. Stored
+     * for auditing only — it is never rendered as an outbound link — so an
+     * editor can always trace a published story back to the reporting it
+     * summarises.
+     */
+    sourceUrl: text("sourceUrl"),
+    /**
+     * Publication instant of that original item. This is what makes staleness
+     * auditable: the newsroom refuses to write from anything older than the
+     * configured freshness window, and this column proves it.
+     */
+    sourcePublishedAt: timestamp("sourcePublishedAt"),
     /** Comma separated tags for future filtering. */
     tags: varchar("tags", { length: 300 }),
     views: int("views").default(0).notNull(),

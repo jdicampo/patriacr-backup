@@ -31,6 +31,12 @@ const COSTA_RICA = [
   "elfinancierocr.com",
   "elobservador.cr",
   "crhoy.net",
+  // Outlets added at the owner's request as priority sources (Round 13).
+  "trivisioncr.com",
+  "digital506.com",
+  // SINART is Costa Rica's public broadcaster; its digital arm sits on a .com.
+  "sinartdigital.com",
+  "hoyeneldeportecr.com",
   "ticotimes.net",
   "qcostarica.com",
   "vozdeguanacaste.com",
@@ -73,6 +79,9 @@ const INTERNATIONAL = [
   "apnews.com",
   "afp.com",
   "efe.com",
+  // Anadolu Ajansı: Turkish state news agency. Included because it publishes one
+  // of the few Spanish-language wire feeds with reliable per-item timestamps.
+  "aa.com.tr",
   "bloomberg.com",
   "ft.com",
   "wsj.com",
@@ -113,6 +122,7 @@ const INTERNATIONAL = [
   "abcnews.go.com",
   "cnbc.com",
   "forbes.com",
+  "foxnews.com",
   "time.com",
   "theatlantic.com",
   "apnews.org",
@@ -185,10 +195,15 @@ const SPORTS = [
 const TECHNOLOGY = [
   "techcrunch.com",
   "theverge.com",
+  // Spanish-language technology outlet with a working, well-dated RSS feed.
+  "hipertextual.com",
   "arstechnica.com",
   "wired.com",
   "engadget.com",
   "zdnet.com",
+  "pcmag.com",
+  // The Hacker News: cybersecurity trade press, requested as a priority source.
+  "thehackernews.com",
   "tomshardware.com",
   "techradar.com",
   "anandtech.com",

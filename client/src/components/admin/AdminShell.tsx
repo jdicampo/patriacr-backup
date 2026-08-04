@@ -77,7 +77,7 @@ export function AdminShell({
           Ingrese con su cuenta de Google para administrar las noticias,
           aprobarlas y calificarlas.
         </p>
-        <Button className="mt-6 w-full" onClick={() => startLogin()}>
+        <Button className="clc-cta mt-6 w-full" onClick={() => startLogin()}>
           Continuar con Google
         </Button>
         <Link
@@ -115,15 +115,15 @@ export function AdminShell({
   }
 
   return (
-    <div className="flex min-h-screen bg-muted/30">
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-border bg-background lg:flex">
-        <div className="border-b border-border px-5 py-4">
+    <div className="clc-dash flex min-h-screen">
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-[var(--clc-line)] bg-[var(--clc-surface)] lg:flex">
+        <div className="border-b border-[var(--clc-line)] px-5 py-4">
           <Link href="/dashboard">
             <img src={LOGO_URL} alt="PatriaCR" className="h-12 w-auto" />
           </Link>
-          <p className="kicker mt-2 text-muted-foreground">Panel de redacción</p>
+          <p className="clc-kicker mt-2">Panel de redacción</p>
         </div>
-        <nav className="flex-1 space-y-0.5 p-3">
+        <nav className="flex-1 space-y-1 p-3">
           {NAV.map(item => {
             const active =
               item.href === "/dashboard"
@@ -134,37 +134,33 @@ export function AdminShell({
               <Link
                 key={item.href}
                 href={item.href}
-                className={cn(
-                  "flex items-center gap-2.5 px-3 py-2 text-sm font-medium transition-colors",
-                  active
-                    ? "bg-foreground text-background"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                )}>
+                data-active={active}
+                className="clc-nav-item flex items-center gap-2.5 px-3 py-2 text-sm">
                 <Icon className="h-4 w-4" />
                 {item.label}
               </Link>
             );
           })}
         </nav>
-        <div className="border-t border-border p-3">
+        <div className="border-t border-[var(--clc-line)] p-3">
           <a
             href="/"
             target="_blank"
             rel="noreferrer"
-            className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
+            className="clc-nav-item flex items-center gap-2 px-3 py-2 text-sm">
             <ExternalLink className="h-4 w-4" />
             Ver el sitio
           </a>
           <div className="mt-1 px-3 py-2">
             <p className="truncate text-sm font-medium">{user?.name}</p>
-            <p className="truncate text-xs text-muted-foreground">
+            <p className="truncate text-xs text-[var(--clc-muted)]">
               {user?.email}
             </p>
           </div>
           <Button
             variant="ghost"
             size="sm"
-            className="w-full justify-start px-3 text-muted-foreground"
+            className="w-full justify-start px-3 text-[var(--clc-muted)]"
             onClick={() => logout()}>
             <LogOut />
             Cerrar sesion
@@ -174,7 +170,7 @@ export function AdminShell({
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobile nav */}
-        <div className="flex items-center gap-3 overflow-x-auto border-b border-border bg-background px-4 py-2.5 lg:hidden">
+        <div className="flex items-center gap-3 overflow-x-auto border-b border-[var(--clc-line)] bg-[var(--clc-surface)] px-4 py-2.5 lg:hidden">
           <img src={LOGO_URL} alt="PatriaCR" className="h-10 w-auto shrink-0" />
           {NAV.map(item => (
             <Link
@@ -183,22 +179,20 @@ export function AdminShell({
               className={cn(
                 "shrink-0 whitespace-nowrap px-2 py-1 text-xs font-semibold uppercase tracking-wide",
                 location === item.href
-                  ? "text-primary"
-                  : "text-muted-foreground"
+                  ? "clc-gradient-text"
+                  : "text-[var(--clc-muted)]"
               )}>
               {item.label}
             </Link>
           ))}
         </div>
 
-        <header className="border-b border-border bg-background px-5 py-5 md:px-8">
+        <header className="border-b border-[var(--clc-line)] bg-[var(--clc-surface)] px-5 py-5 md:px-8">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h1 className="font-serif text-2xl font-bold md:text-3xl">
-                {title}
-              </h1>
+              <h1 className="clc-title text-2xl md:text-3xl">{title}</h1>
               {description && (
-                <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+                <p className="mt-1 max-w-2xl text-sm text-[var(--clc-muted)]">
                   {description}
                 </p>
               )}

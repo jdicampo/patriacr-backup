@@ -221,8 +221,8 @@ export default function Settings() {
         {FIELD_GROUPS.map(group => (
           <section
             key={group.title}
-            className="border border-border bg-background p-5">
-            <h2 className="font-serif text-lg font-bold">{group.title}</h2>
+            className="clc-panel p-5">
+            <h2 className="clc-title text-lg">{group.title}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               {group.description}
             </p>

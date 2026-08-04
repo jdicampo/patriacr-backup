@@ -14,16 +14,21 @@ afterEach(() => {
 describe("renderCoverImage", () => {
   it("uses the draft prompt when the first attempt succeeds", async () => {
     generateImage.mockResolvedValueOnce({ url: "/manus-storage/a.png" });
-    const url = await renderCoverImage(
+    const cover = await renderCoverImage(
       { imagePrompt: "Container port at dusk", title: "Puertos" },
       "negocios"
     );
-    expect(url).toBe("/manus-storage/a.png");
+    expect(cover?.url).toBe("/manus-storage/a.png");
+    // A generated image is always labelled as such, never passed off as a photo.
+    expect(cover?.provenance).toBe("generated");
     expect(generateImage).toHaveBeenCalledTimes(1);
     const prompt = generateImage.mock.calls[0][0].prompt as string;
     expect(prompt).toContain("Container port at dusk");
     // Guardrails against text/watermarks must always travel with the prompt.
     expect(prompt).toContain("no watermarks");
+    // Never invent a recognisable human face for a real news story.
+    expect(prompt.toLowerCase()).toContain("no identifiable people");
+    expect(prompt.toLowerCase()).toContain("no faces");
   });
 
   it("retries with a generic section prompt when the first attempt fails", async () => {
@@ -31,12 +36,12 @@ describe("renderCoverImage", () => {
       .mockRejectedValueOnce(new Error("content rejected"))
       .mockResolvedValueOnce({ url: "/manus-storage/fallback.png" });
 
-    const url = await renderCoverImage(
+    const cover = await renderCoverImage(
       { imagePrompt: "something the model refused", title: "Nota" },
       "sucesos"
     );
 
-    expect(url).toBe("/manus-storage/fallback.png");
+    expect(cover?.url).toBe("/manus-storage/fallback.png");
     expect(generateImage).toHaveBeenCalledTimes(2);
     const retryPrompt = generateImage.mock.calls[1][0].prompt as string;
     expect(retryPrompt).toContain("Sucesos");
@@ -59,13 +64,13 @@ describe("renderCoverImage", () => {
       .mockRejectedValueOnce(new Error("boom"))
       .mockRejectedValueOnce(new Error("boom again"));
 
-    const url = await renderCoverImage(
+    const cover = await renderCoverImage(
       { imagePrompt: "x", title: "y" },
       "tecnologia"
     );
 
     // The UI then renders the section placeholder card, never a broken image.
-    expect(url).toBeUndefined();
+    expect(cover).toBeUndefined();
     expect(generateImage).toHaveBeenCalledTimes(2);
   });
 });

@@ -144,6 +144,7 @@ export const CONFIG_KEYS = {
   automationEnabled: "automationEnabled",
   automationPerSection: "automationPerSection",
   autoPublish: "autoPublish",
+  newsFreshnessHours: "newsFreshnessHours",
   homeExpiryDays: "homeExpiryDays",
   sectionExpiryDays: "sectionExpiryDays",
 } as const;
@@ -176,8 +177,37 @@ export const CONFIG_DEFAULTS: Record<ConfigKey, string> = {
   automationEnabled: "true",
   automationPerSection: "3",
   autoPublish: "true",
+  newsFreshnessHours: "24",
   homeExpiryDays: "2",
   sectionExpiryDays: "7",
+};
+
+/**
+ * Bounds for the ingestion freshness window, in hours.
+ *
+ * This is the setting that keeps the newsroom current: the automated rounds
+ * refuse to write from any source item published longer ago than this. Two
+ * hours is the tightest useful value (a slow news morning would yield nothing);
+ * seventy-two is the loosest before "news" stops being news.
+ */
+export const FRESHNESS_MIN_HOURS = 2;
+export const FRESHNESS_MAX_HOURS = 72;
+export const FRESHNESS_DEFAULT_HOURS = 24;
+
+/** Normalises a stored freshness value into a usable hour count. */
+export const parseFreshnessHours = (
+  raw: string | undefined | null,
+  fallback: number = FRESHNESS_DEFAULT_HOURS
+): number => {
+  if (raw === null || raw === undefined || String(raw).trim() === "") {
+    return fallback;
+  }
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed <= 0) return fallback;
+  const rounded = Math.round(parsed);
+  if (rounded < FRESHNESS_MIN_HOURS) return FRESHNESS_MIN_HOURS;
+  if (rounded > FRESHNESS_MAX_HOURS) return FRESHNESS_MAX_HOURS;
+  return rounded;
 };
 
 /**

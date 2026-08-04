@@ -30,7 +30,7 @@ function StatCard({
   return (
     <Link
       href={href}
-      className="group border border-border bg-background p-5 transition-colors hover:border-foreground">
+      className="group clc-panel p-5 transition-colors hover:border-foreground">
       <div className="flex items-start justify-between">
         <p className="kicker text-muted-foreground">{label}</p>
         <Icon
@@ -40,7 +40,7 @@ function StatCard({
               : "h-4 w-4 text-muted-foreground/60"
           } />
       </div>
-      <p className="mt-3 font-serif text-3xl font-bold">{value}</p>
+      <p className="mt-3 clc-title text-3xl ">{value}</p>
     </Link>
   );
 }
@@ -116,9 +116,9 @@ export default function AdminOverview() {
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <section className="border border-border bg-background">
+            <section className="clc-panel">
               <header className="flex items-center justify-between border-b border-border px-5 py-3">
-                <h2 className="font-serif text-lg font-bold">
+                <h2 className="clc-title text-lg">
                   Últimas notas pendientes
                 </h2>
                 <Button asChild variant="ghost" size="sm">
@@ -145,7 +145,7 @@ export default function AdminOverview() {
                           {item.origin === "auto" ? "Automática" : "Manual"}
                         </span>
                       </div>
-                      <p className="mt-1.5 font-serif text-base font-semibold leading-snug">
+                      <p className="mt-1.5 clc-title text-base  leading-snug">
                         {item.title}
                       </p>
                     </Link>
@@ -154,9 +154,9 @@ export default function AdminOverview() {
               </div>
             </section>
 
-            <section className="border border-border bg-background">
+            <section className="clc-panel">
               <header className="flex items-center justify-between border-b border-border px-5 py-3">
-                <h2 className="font-serif text-lg font-bold">
+                <h2 className="clc-title text-lg">
                   Corridas de automatización
                 </h2>
                 <Button asChild variant="ghost" size="sm">

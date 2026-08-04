@@ -83,7 +83,7 @@ export default function Subscribers() {
           <p className="text-sm text-muted-foreground">
             {total} {total === 1 ? "suscriptor" : "suscriptores"} en total
           </p>
-          <div className="border border-border bg-background">
+          <div className="clc-panel">
             <Table>
               <TableHeader>
                 <TableRow>

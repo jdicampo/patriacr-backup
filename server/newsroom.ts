@@ -6,6 +6,7 @@ import {
   type SectionKey,
 } from "../shared/sections";
 import { generateImage } from "./_core/imageGeneration";
+import { findFreePhoto } from "./freeImages";
 import { invokeLLM } from "./_core/llm";
 import { verifyDraft, type FactCheckVerdict } from "./factCheck";
 import {
@@ -20,6 +21,11 @@ import {
   insertArticle,
   listRecentTitles,
 } from "./newsroomDb";
+import {
+  collectFreshItems,
+  DEFAULT_FRESHNESS_HOURS,
+  type FeedItem,
+} from "./newsFeeds";
 
 /** The model is fixed by product requirement — do not substitute. */
 export const NEWSROOM_MODEL = "gpt-5-mini";
@@ -56,8 +62,18 @@ type DraftPayload = {
   tags: string[];
   imagePrompt: string;
   suggestedRating: number;
+  /**
+   * Real people the story is about. Used to look for a freely licensed
+   * photograph of them; never to synthesise a face.
+   */
+  people?: string[];
   /** Bare domain of the outlet that reported the underlying facts. */
   sourceName?: string;
+  /**
+   * 1-based index of the ingested headline this draft is based on. The model
+   * must state which real item it used; drafts that cite none are discarded.
+   */
+  sourceIndex?: number;
 };
 
 const DRAFT_SCHEMA = {
@@ -82,7 +98,9 @@ const DRAFT_SCHEMA = {
             "tags",
             "imagePrompt",
             "suggestedRating",
+            "people",
             "sourceName",
+            "sourceIndex",
           ],
           properties: {
             title: {
@@ -109,7 +127,14 @@ const DRAFT_SCHEMA = {
             imagePrompt: {
               type: "string",
               description:
-                "Descripción en ingles para generar una fotografia editorial que ilustre la nota, sin texto ni logos.",
+                "Descripción en ingles de una fotografia editorial del CONTEXTO de la nota (lugar, objetos, ambiente, actividad), sin texto ni logos y SIN PERSONAS IDENTIFICABLES ni rostros en primer plano. Nunca describas la cara de una persona concreta.",
+            },
+            people: {
+              type: "array",
+              maxItems: 3,
+              items: { type: "string" },
+              description:
+                "Nombres propios completos de las personas reales protagonistas de la nota, en orden de importancia. Lista vacia si la nota no trata sobre personas identificables. Solo nombres de personas, nunca equipos, instituciones ni lugares.",
             },
             suggestedRating: {
               type: "integer",
@@ -120,6 +145,11 @@ const DRAFT_SCHEMA = {
               type: "string",
               description:
                 "Solo el dominio simple del medio que reporto los hechos, por ejemplo 'nacion.com' o 'reuters.com'. Sin http, sin www, sin ruta, sin corchetes.",
+            },
+            sourceIndex: {
+              type: "integer",
+              description:
+                "Numero del titular de la lista MATERIAL DISPONIBLE en el que se basa esta nota. Obligatorio. Nunca inventes un numero que no este en la lista.",
             },
           },
         },
@@ -144,9 +174,15 @@ const buildSystemPrompt = () =>
     "Eres el editor jefe de PatriaCR, un medio digital costarricense.",
     "Escribes notas periodisticas en español neutro de Costa Rica, con tono sobrio, verificable y sin sensacionalismo.",
     buildEditorialGuidelines(),
+    "REGLA CRITICA DE ACTUALIDAD: solo puedes redactar sobre los hechos que aparecen en la lista MATERIAL DISPONIBLE que recibes en cada encargo.",
+    "Ese material son titulares reales publicados por medios en las ultimas horas. Es tu unica fuente de hechos.",
+    "PROHIBIDO aportar noticias, hechos, cifras, fechas o declaraciones que recuerdes de tu entrenamiento: tu conocimiento interno esta desactualizado y produciria noticias viejas.",
+    "Si el material disponible no alcanza para la cantidad de notas solicitada, entregas menos notas. Nunca rellenas con hechos recordados.",
+    "Si la lista viene vacia, devuelves un arreglo vacio.",
     "REGLA CRITICA DE ORIGINALIDAD: nunca copias ni parafraseas de cerca el texto de otro medio.",
-    "Partes de los hechos conocidos y los reescribes por completo con estructura, orden y vocabulario propios de PatriaCR.",
+    "Partes de los hechos del material disponible y los reescribes por completo con estructura, orden y vocabulario propios de PatriaCR.",
     "Cambias el angulo de entrada, reorganizas la informacion y aportas contexto adicional para que la nota sea un texto nuevo.",
+    "El contexto que agregas es explicativo (como funciona una institucion, que significa un termino), nunca hechos nuevos inventados.",
     "REGLA CRITICA DE ENLACES: el cuerpo de la nota NUNCA contiene enlaces, URLs, dominios ni sintaxis markdown de enlace.",
     "No escribes frases como 'lea la nota original', 'segun investing.com' ni ninguna mencion promocional de otro sitio dentro del cuerpo.",
     "La atribucion al medio de origen va exclusivamente en el campo sourceName y PatriaCR la muestra como un credito discreto al final.",
@@ -159,7 +195,8 @@ const buildUserPrompt = (
   section: SectionKey,
   slot: NewsroomSlot,
   count: number,
-  recentTitles: string[]
+  recentTitles: string[],
+  items: FeedItem[]
 ) => {
   const definition = SECTIONS[section];
   const geo =
@@ -192,17 +229,40 @@ const buildUserPrompt = (
         ].join("\n")
       : "";
 
+  // The ingested headlines are the only permitted source of facts.
+  const material = [
+    "MATERIAL DISPONIBLE (titulares reales publicados en las ultimas horas).",
+    "Esta es tu UNICA fuente de hechos. Cada nota debe basarse en uno de estos numeros y declararlo en sourceIndex.",
+    ...items.map((item, index) => {
+      const hours = Math.max(
+        0,
+        Math.round((Date.now() - item.publishedAt) / 3600000)
+      );
+      const age = hours === 0 ? "hace menos de 1 hora" : `hace ${hours} horas`;
+      return [
+        `${index + 1}. [${item.domain} · ${age}] ${item.title}`,
+        item.summary ? `   Resumen: ${item.summary.slice(0, 400)}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n");
+    }),
+  ].join("\n");
+
   return [
     `Fecha de la edicion: ${dateInCostaRica()}. Franja: ${SLOT_LABELS[slot]}.`,
     `Sección: ${definition.label}. Enfoque editorial: ${definition.tagline}`,
     geo,
     sectionNote,
     executiveBrief,
-    `Redacta ${count} notas distintas y relevantes para esta franja horaria.`,
+    material,
+    `Selecciona los ${count} hechos mas relevantes del material disponible y redacta una nota por cada uno.`,
+    "Prioriza los hechos mas recientes y de mayor impacto para la audiencia costarricense.",
+    "Si el material no alcanza para esa cantidad, entrega menos notas. Nunca agregues hechos que no esten en la lista.",
     "Cada nota debe ser autonoma, con un angulo propio y sin duplicar el contenido de las otras.",
-    "El cuerpo debe incluir contexto, antecedentes y las implicaciones para la audiencia.",
+    "El cuerpo debe incluir contexto explicativo y las implicaciones para la audiencia, sin inventar hechos adicionales.",
     "Redacta con voz propia de PatriaCR: no reproduzcas el fraseo de la fuente original, reescribe la informacion desde cero.",
     "No incluyas ningun enlace ni nombre de dominio dentro del cuerpo ni en la bajada. La atribucion va solo en sourceName.",
+    "En sourceName escribe el dominio del medio del item que usaste, exactamente como aparece en el material.",
     "La calificación sugerida refleja la relevancia editorial: 5 solo para hechos de gran impacto nacional o mundial.",
     avoid,
   ]
@@ -294,20 +354,29 @@ export const sanitizeBody = (raw: string): string => {
     .trim();
 };
 
-/** Asks gpt-5-mini for `count` drafts for one section. */
+/**
+ * Asks gpt-5-mini to rewrite `count` of the supplied real headlines.
+ *
+ * `items` is mandatory: it carries the only facts the model is allowed to use.
+ * An empty list short-circuits without spending a model call, because there is
+ * nothing recent to report.
+ */
 export async function generateDraftsForSection(
   section: SectionKey,
   slot: NewsroomSlot,
   count: number,
-  recentTitles: string[] = []
+  recentTitles: string[] = [],
+  items: FeedItem[] = []
 ): Promise<DraftPayload[]> {
+  if (items.length === 0) return [];
+
   const result = await invokeLLM({
     model: NEWSROOM_MODEL,
     messages: [
       { role: "system", content: buildSystemPrompt() },
       {
         role: "user",
-        content: buildUserPrompt(section, slot, count, recentTitles),
+        content: buildUserPrompt(section, slot, count, recentTitles, items),
       },
     ],
     responseFormat: { type: "json_schema", json_schema: DRAFT_SCHEMA as never },
@@ -333,29 +402,63 @@ export async function generateDraftsForSection(
   }
 }
 
+/** Cover image plus, when it is a real photograph, its provenance. */
+export type CoverImage = {
+  url: string;
+  /** "free-photo" for a real licensed photograph, "generated" for artwork. */
+  provenance: "free-photo" | "generated";
+  credit?: string;
+  license?: string;
+  sourcePage?: string;
+};
+
 /**
- * Builds the editorial illustration for a draft. Retries once with a simpler,
- * section-level prompt when the first attempt fails, so transient rejections do
- * not leave the article without artwork.
+ * Resolves the cover image for a draft.
+ *
+ * Order matters and is an editorial rule, not an optimisation: when the story is
+ * about real people we first look for a freely licensed photograph of them on
+ * Wikipedia/Wikimedia Commons. Only if none exists do we fall back to generated
+ * artwork, and that artwork illustrates the *context* of the story with no
+ * identifiable faces. We never synthesise a face for a named person, because a
+ * plausible-looking invented face attached to a real name is a fabrication.
  */
 export async function renderCoverImage(
-  draft: Pick<DraftPayload, "imagePrompt" | "title">,
+  draft: Pick<DraftPayload, "imagePrompt" | "title" | "people">,
   section: SectionKey
-): Promise<string | undefined> {
+): Promise<CoverImage | undefined> {
   const definition = SECTIONS[section];
+
+  // 1. Real, freely licensed photograph of the people involved.
+  for (const name of (draft.people ?? []).slice(0, 3)) {
+    const photo = await findFreePhoto(name);
+    if (photo) {
+      console.log(
+        `[newsroom] Portada: foto libre de ${photo.subject} (${photo.license}).`
+      );
+      return {
+        url: photo.url,
+        provenance: "free-photo",
+        credit: photo.credit,
+        license: photo.license,
+        sourcePage: photo.descriptionUrl,
+      };
+    }
+  }
+
+  // 2. Generated context artwork, explicitly faceless.
   const scenery =
     definition.scope === "costa-rica"
       ? "Costa Rican setting with authentic Central American architecture, vegetation and light."
       : "International setting appropriate to the story.";
 
   const quality =
-    "Editorial photojournalism style, natural lighting, realistic depth of field, documentary framing, 16:9 composition. Absolutely no text, no captions, no watermarks, no logos, no readable signage, no distorted faces.";
+    "Editorial photojournalism style, natural lighting, realistic depth of field, documentary framing, 16:9 composition. Absolutely no text, no captions, no watermarks, no logos, no readable signage. Critically: no identifiable people, no faces, no portraits, no close-ups of human features — show only places, objects, environments, or distant anonymous silhouettes seen from behind.";
 
   const attempts = [
     [draft.imagePrompt, scenery, quality].filter(Boolean).join(" "),
     // Fallback: a safe, generic illustration for the section's subject matter.
     [
-      `A tasteful editorial establishing photograph illustrating a ${definition.label} news story.`,
+      `A tasteful editorial establishing photograph of an empty scene illustrating a ${definition.label} news story, with no people in frame.`,
       scenery,
       quality,
     ].join(" "),
@@ -365,7 +468,7 @@ export async function renderCoverImage(
     const prompt = attempts[index];
     try {
       const { url } = await generateImage({ prompt });
-      if (url) return url;
+      if (url) return { url, provenance: "generated" };
     } catch (error) {
       console.error(
         `[newsroom] Image generation attempt ${index + 1} failed:`,
@@ -384,6 +487,8 @@ export type SectionRunResult = {
   published?: number;
   /** Drafts held back for human review because verification failed. */
   held?: number;
+  /** Set when the section was skipped because no fresh material existed. */
+  skipped?: string;
   error?: string;
 };
 
@@ -403,14 +508,29 @@ export async function runNewsroomForSection(
   perSection: number,
   recentTitles: string[] = [],
   withImages = true,
-  autoPublish = true
+  autoPublish = true,
+  freshnessHours = DEFAULT_FRESHNESS_HOURS
 ): Promise<SectionRunResult> {
   try {
+    // Real headlines first. Without fresh material nothing is written at all,
+    // which is the guarantee that the site never publishes stale news.
+    const items = await collectFreshItems(section, freshnessHours);
+    if (items.length === 0) {
+      return {
+        section,
+        created: 0,
+        published: 0,
+        held: 0,
+        skipped: "Sin noticias frescas en las fuentes para esta seccion.",
+      };
+    }
+
     const drafts = await generateDraftsForSection(
       section,
       slot,
       perSection,
-      recentTitles
+      recentTitles,
+      items
     );
     if (drafts.length === 0) {
       // In the executive round an empty result is the intended outcome when no
@@ -426,11 +546,41 @@ export async function runNewsroomForSection(
     let held = 0;
     for (const draft of drafts.slice(0, perSection)) {
       if (!draft.title?.trim() || !draft.body?.trim()) continue;
+
+      // Every draft must point at a real ingested item. A draft citing nothing
+      // (or an index outside the list) was written from the model's memory,
+      // which is exactly what this round exists to stop.
+      const citedIndex = Number(draft.sourceIndex);
+      const origin =
+        Number.isFinite(citedIndex) &&
+        citedIndex >= 1 &&
+        citedIndex <= items.length
+          ? items[citedIndex - 1]
+          : undefined;
+      if (!origin) {
+        console.error(
+          `[newsroom] ${section}: "${draft.title.slice(0, 60)}" no cito un item real; descartada.`
+        );
+        continue;
+      }
+
+      // An item without a usable link cannot be checked by a reader, so the
+      // draft is dropped rather than stored without provenance.
+      const originUrl = (origin.link ?? "").trim();
+      if (!originUrl) {
+        console.error(
+          `[newsroom] ${section}: "${draft.title.slice(0, 60)}" cito un item sin enlace; descartada.`
+        );
+        continue;
+      }
+
       const body = sanitizeBody(draft.body);
       if (!body) continue;
       const title = draft.title.trim().slice(0, 290);
       const description = sanitizeBody(draft.description ?? "").slice(0, 800);
-      const sourceName = normalizeSourceName(draft.sourceName) || null;
+      // Attribution comes from the ingested item, never from the model, which
+      // used to invent plausible-looking domains it had never actually read.
+      const sourceName = normalizeSourceName(origin.domain) || null;
 
       // Verification gate. Only runs when publishing unattended; in review mode
       // the human is the gate and the extra model call would be wasted.
@@ -442,6 +592,9 @@ export async function runNewsroomForSection(
           body,
           section: SECTIONS[section].label,
           sourceName,
+          sourceUrl: originUrl,
+          sourcePublishedAt: origin.publishedAt,
+          freshnessHours,
         });
       }
 
@@ -451,17 +604,19 @@ export async function runNewsroomForSection(
         else held += 1;
       }
 
-      const imageUrl = withImages
-        ? await renderCoverImage(draft, section)
-        : undefined;
+      const cover = withImages ? await renderCoverImage(draft, section) : undefined;
       const slug = await buildUniqueSlug(title);
       await insertArticle({
         slug,
         title,
         description,
         body,
-        imageUrl,
+        imageUrl: cover?.url,
         imagePrompt: draft.imagePrompt,
+        imageSource: cover?.provenance ?? null,
+        imageCredit: cover?.credit ?? null,
+        imageLicense: cover?.license ?? null,
+        imageSourceUrl: cover?.sourcePage ?? null,
         section,
         rating: ratingForSlot(draft.suggestedRating, slot),
         status: goLive ? "published" : "pending",
@@ -481,6 +636,8 @@ export async function runNewsroomForSection(
         origin: "auto",
         author: "Redacción PatriaCR",
         sourceName,
+        sourceUrl: originUrl,
+        sourcePublishedAt: new Date(origin.publishedAt),
         tags: Array.isArray(draft.tags) ? draft.tags.join(",").slice(0, 290) : null,
       });
       created += 1;
@@ -506,11 +663,15 @@ export async function runNewsroom(options: {
   withImages?: boolean;
   /** Overrides the stored `autoPublish` preference (used by manual runs). */
   autoPublish?: boolean;
+  /** Overrides the stored freshness window, in hours. */
+  freshnessHours?: number;
 }): Promise<{
   results: SectionRunResult[];
   created: number;
   published: number;
   held: number;
+  /** Sections that produced nothing because no recent material existed. */
+  skipped: number;
 }> {
   const config = await getConfigMap();
   const configuredPerSection = Number(config.automationPerSection ?? 3);
@@ -522,6 +683,14 @@ export async function runNewsroom(options: {
   const autoPublish =
     options.autoPublish ??
     (config[CONFIG_KEYS.autoPublish] ?? "true") === "true";
+  const configuredFreshness = Number(
+    config[CONFIG_KEYS.newsFreshnessHours] ?? DEFAULT_FRESHNESS_HOURS
+  );
+  const freshnessHours =
+    options.freshnessHours ??
+    (Number.isFinite(configuredFreshness) && configuredFreshness > 0
+      ? configuredFreshness
+      : DEFAULT_FRESHNESS_HOURS);
   const sections = options.sections ?? [...SECTION_KEYS];
   const recent = await listRecentTitles(10);
 
@@ -533,7 +702,8 @@ export async function runNewsroom(options: {
       perSection,
       recent[section] ?? [],
       options.withImages ?? true,
-      autoPublish
+      autoPublish,
+      freshnessHours
     );
     results.push(result);
   }
@@ -543,5 +713,8 @@ export async function runNewsroom(options: {
     created: results.reduce((sum, item) => sum + item.created, 0),
     published: results.reduce((sum, item) => sum + (item.published ?? 0), 0),
     held: results.reduce((sum, item) => sum + (item.held ?? 0), 0),
+    // Sections that wrote nothing because no source item was recent enough.
+    // Surfaced so an editor can tell "no fresh news" apart from a failure.
+    skipped: results.filter(item => item.skipped).length,
   };
 }

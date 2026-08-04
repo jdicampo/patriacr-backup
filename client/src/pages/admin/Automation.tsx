@@ -94,10 +94,10 @@ export default function Automation() {
       }>
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <div className="space-y-6">
-          <section className="border border-border bg-background p-5">
+          <section className="clc-panel p-5">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 className="font-serif text-lg font-bold">
+                <h2 className="clc-title text-lg">
                   Ejecución programada
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -128,10 +128,10 @@ export default function Automation() {
             </p>
           </section>
 
-          <section className="border border-border bg-background p-5">
+          <section className="clc-panel p-5">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 className="font-serif text-lg font-bold">
+                <h2 className="clc-title text-lg">
                   Publicación inmediata
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -161,11 +161,11 @@ export default function Automation() {
             </div>
           </section>
 
-          <section className="border border-border bg-background p-5">
+          <section className="clc-panel p-5">
             <div className="flex items-start gap-2">
               <ScrollText className="mt-0.5 h-4 w-4 text-primary" />
               <div>
-                <h2 className="font-serif text-lg font-bold">
+                <h2 className="clc-title text-lg">
                   Línea editorial vigente
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -245,9 +245,9 @@ export default function Automation() {
             </div>
           </section>
 
-          <section className="border border-border bg-background">
+          <section className="clc-panel">
             <header className="border-b border-border px-5 py-3">
-              <h2 className="font-serif text-lg font-bold">
+              <h2 className="clc-title text-lg">
                 Historial de corridas
               </h2>
             </header>
@@ -302,10 +302,10 @@ export default function Automation() {
           </section>
         </div>
 
-        <section className="space-y-4 self-start border border-border bg-background p-5">
+        <section className="space-y-4 self-start clc-panel p-5">
           <div className="flex items-center gap-2">
             <Bot className="h-4 w-4 text-primary" />
-            <h2 className="font-serif text-lg font-bold">Ejecución manual</h2>
+            <h2 className="clc-title text-lg">Ejecución manual</h2>
           </div>
           <p className="text-sm text-muted-foreground">
             Genere notas ahora mismo para las secciones que elija. Recomendado:
@@ -351,7 +351,7 @@ export default function Automation() {
           </label>
 
           <Button
-            className="w-full"
+            className="clc-cta w-full"
             disabled={runAutomation.isPending || selected.length === 0}
             onClick={() =>
               runAutomation.mutate({

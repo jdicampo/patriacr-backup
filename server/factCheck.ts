@@ -1,4 +1,5 @@
 import { isTrustedSource, TRUSTED_SOURCE_COUNT } from "../shared/trustedSources";
+import { FRESHNESS_DEFAULT_HOURS } from "../shared/sections";
 
 /**
  * Editorial gate for unattended publishing.
@@ -17,6 +18,19 @@ import { isTrustedSource, TRUSTED_SOURCE_COUNT } from "../shared/trustedSources"
  *
  * Failure mode is always conservative: no source, an unrecognised domain, or a
  * suspiciously thin draft stays `pending` for a human to review.
+ *
+ * Since the newsroom rewrites real ingested headlines, the gate also enforces
+ * recency: a draft whose underlying report is older than the freshness window
+ * is held back, because publishing it would make the site look out of date even
+ * when every other rule passes.
+ *
+ * Hard requirement added after the owner caught a fabricated article: a draft
+ * MUST carry the URL of the report it rewrites. Before the ingestion pipeline
+ * existed, the model was asked to write "from memory" and to sign the piece with
+ * a plausible outlet name, which produced articles crediting Teletica, AP News
+ * or CR Hoy for stories those outlets never published. A credit line without a
+ * resolvable link is unverifiable by definition, so it is now rejected outright
+ * rather than held for review.
  */
 
 /** Minimum body length (characters) expected from a complete article. */
@@ -39,6 +53,36 @@ export type DraftForCheck = {
   body: string;
   section: string;
   sourceName?: string | null;
+  /**
+   * Canonical URL of the original report. Required for machine-written drafts:
+   * without it there is no way to confirm the story exists.
+   */
+  sourceUrl?: string | null;
+  /**
+   * Publication instant (epoch ms) of the original report this draft rewrites.
+   * Omitted for editor-authored articles, which are not subject to the window.
+   */
+  sourcePublishedAt?: number | null;
+  /** Freshness window in hours. Defaults to the shared editorial setting. */
+  freshnessHours?: number;
+  /**
+   * Set for drafts typed by a human in the dashboard. Those are the editor's own
+   * responsibility, so the origin-link requirement does not apply to them.
+   */
+  authoredByEditor?: boolean;
+};
+
+/** True when the value looks like an absolute http(s) URL. */
+const isResolvableUrl = (value: string): boolean => {
+  try {
+    const parsed = new URL(value);
+    return (
+      (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+      parsed.hostname.includes(".")
+    );
+  } catch {
+    return false;
+  }
 };
 
 /**
@@ -48,6 +92,7 @@ export type DraftForCheck = {
 export const checkDraft = (draft: DraftForCheck): FactCheckVerdict => {
   const problems: string[] = [];
   const source = (draft.sourceName ?? "").trim().toLowerCase();
+  const originUrl = (draft.sourceUrl ?? "").trim();
 
   if (!source) {
     problems.push("La nota no cita ningun medio de origen.");
@@ -55,6 +100,23 @@ export const checkDraft = (draft: DraftForCheck): FactCheckVerdict => {
     problems.push(
       `El medio citado (${source}) no esta en la lista de fuentes confiables.`
     );
+  }
+
+  // The origin link is what separates a real story from one the model invented.
+  if (!draft.authoredByEditor) {
+    if (!originUrl) {
+      problems.push(
+        "La nota no tiene enlace al articulo original, asi que no se puede verificar que la noticia exista."
+      );
+    } else if (!isResolvableUrl(originUrl)) {
+      problems.push(
+        `El enlace de origen (${originUrl}) no es una direccion valida.`
+      );
+    } else if (source && !isTrustedSource(new URL(originUrl).hostname)) {
+      problems.push(
+        `El dominio del enlace de origen (${new URL(originUrl).hostname}) no esta en la lista de fuentes confiables.`
+      );
+    }
   }
 
   if (!draft.title.trim()) {
@@ -73,13 +135,29 @@ export const checkDraft = (draft: DraftForCheck): FactCheckVerdict => {
     problems.push("El cuerpo de la nota contiene enlaces sin procesar.");
   }
 
+  // Recency gate. Only applies when an origin timestamp is known.
+  const originStamp = draft.sourcePublishedAt;
+  if (originStamp !== null && originStamp !== undefined) {
+    const windowHours = draft.freshnessHours ?? FRESHNESS_DEFAULT_HOURS;
+    const ageHours = (Date.now() - originStamp) / 3_600_000;
+    if (!Number.isFinite(ageHours)) {
+      problems.push("La fecha de la informacion de origen no es valida.");
+    } else if (ageHours > windowHours) {
+      problems.push(
+        `La informacion de origen tiene ${Math.round(ageHours)} horas y excede la ventana de ${windowHours} horas.`
+      );
+    }
+  }
+
   const verified = problems.length === 0;
 
   return {
     verified,
     confidence: verified ? 100 : 0,
     reason: verified
-      ? `Fuente confiable verificada: ${source}.`
+      ? draft.authoredByEditor
+        ? `Nota de redaccion propia con fuente ${source}.`
+        : `Origen verificado: ${source} (${originUrl}).`
       : problems[0],
     problems,
   };
