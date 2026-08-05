@@ -8,6 +8,7 @@ import {
 import { generateImage } from "./_core/imageGeneration";
 import { findFreePhoto } from "./freeImages";
 import { stripOutletVoice } from "./outletVoice";
+import { reviewReadability } from "./readability";
 import { invokeLLM } from "./_core/llm";
 import { verifyDraft, type FactCheckVerdict } from "./factCheck";
 import {
@@ -296,6 +297,7 @@ export const buildUserPrompt = (
     "La nota debe quedar de la misma extension que el material del que parte: si el material es largo, la nota es larga. No la acortes ni la resumas.",
     "Cambia solo el fraseo para que el texto sea propio; no cambies el enfoque, el orden ni el alcance de la nota original.",
     "El medio de origen se refiere a si mismo dentro de su nota (por ejemplo 'una grabacion a la que UNIVERSIDAD tuvo acceso' o 'CRHoy consulto'). NUNCA copies el nombre del medio ni escribas como si PatriaCR hubiera hecho esas gestiones: conserva el hecho y atribuyelo en tercera persona, por ejemplo 'una grabacion a la que tuvo acceso el medio que revelo el caso'.",
+    "LENGUAJE LLANO: la nota la tiene que entender cualquier persona sin estudios en la materia. La primera vez que uses un termino juridico, medico, financiero o tecnico, explicalo ahi mismo con una aposicion breve. Ejemplos: 'pidio el sobreseimiento definitivo, es decir, el cierre del caso sin llegar a juicio'; 'quedo en prision preventiva, una medida temporal mientras se investiga'; 'presentaron una querella, la acusacion que hace directamente el ofendido'. No elimines el termino tecnico: conservalo y aclara que significa. Si el titular incluye el termino, la explicacion va en el primer parrafo. Evita el lenguaje de expediente ('de conformidad con lo dispuesto', 'la causa sub judice'): escribe como se habla.",
     "Termina siempre la nota con una frase y un parrafo completos. Si el material se corta a media frase, cierras tu nota con el ultimo hecho completo que si tengas y nunca reproduces el corte.",
     "No incluyas ningun enlace ni nombre de dominio dentro del cuerpo ni en la bajada. La atribucion va solo en sourceName.",
     "En sourceName escribe el dominio del medio del item que usaste, exactamente como aparece en el material.",
@@ -716,13 +718,31 @@ export async function runNewsroomForSection(
       // must be rewritten before the body is stored: the writer is told not to
       // copy them, but the instruction alone is not a guarantee.
       const sourceDomain = normalizeSourceName(origin.domain);
-      const body = stripOutletVoice(sanitizeBody(draft.body), sourceDomain);
-      if (!body) continue;
-      const title = draft.title.trim().slice(0, 290);
-      const description = stripOutletVoice(
+      const cleanBody = stripOutletVoice(sanitizeBody(draft.body), sourceDomain);
+      if (!cleanBody) continue;
+      const cleanTitle = draft.title.trim().slice(0, 290);
+      const cleanDescription = stripOutletVoice(
         sanitizeBody(draft.description ?? ""),
         sourceDomain
       ).slice(0, 800);
+
+      // Readability pass: the finished note is read the way a reader would read
+      // it, and technical terms left unexplained are explained in place. Runs
+      // after the cleanup steps so the reviewer sees the text that would publish.
+      const review = await reviewReadability({
+        title: cleanTitle,
+        description: cleanDescription,
+        body: cleanBody,
+      });
+      const title = review.rewritten?.title.trim().slice(0, 290) ?? cleanTitle;
+      const description =
+        review.rewritten?.description.slice(0, 800) ?? cleanDescription;
+      const body = review.rewritten?.body ?? cleanBody;
+      if (!review.clear) {
+        console.log(
+          `[newsroom] ${section}: claridad -> ${review.note} (${review.jargon.length} terminos)`
+        );
+      }
       // Attribution comes from the ingested item, never from the model, which
       // used to invent plausible-looking domains it had never actually read.
       const sourceName = normalizeSourceName(origin.domain) || null;
@@ -789,6 +809,7 @@ export async function runNewsroomForSection(
             verdict && verdict.problems.length > 0
               ? `Observaciones: ${verdict.problems.join(" | ")}`
               : "",
+            review.clear ? "" : review.note,
           ]
             .filter(Boolean)
             .join(" ") || null,

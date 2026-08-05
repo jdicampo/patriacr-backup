@@ -632,3 +632,39 @@ ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
 - [x] Cuando el sujeto de la frase ya es la fuente oficial, se elimina la
       mencion en vez de sustituirla ("confirmo a La Nacion el Ministerio" ->
       "confirmo el Ministerio")
+
+## Ronda 29 — token nuevo y tanda de publicaciones cada 15 minutos
+
+- [x] Guardar el token de Pagina derivado del token de usuario nuevo
+      (canjeado desde /me/accounts; hereda la caducidad del token de usuario:
+      vence hoy 05-ago 14:00 CST)
+- [ ] Verificar que Facebook vuelve a publicar con ese token
+- [ ] Configurar la separacion en 15 minutos para la tanda
+- [ ] Lanzar la tanda y verificar las publicaciones en la Pagina
+
+## Ronda 30 — legibilidad: notas entendibles para cualquier lector
+
+- [x] Los redactores explican en la misma frase todo termino juridico o tecnico
+      la primera vez que aparece (nota 228 usa "sobreseimiento" cinco veces sin
+      explicarlo nunca)
+- [x] Revisor de legibilidad que LEE cada nota terminada antes de publicarla y
+      la devuelve reescrita si no la entiende un lector promedio
+      (server/readability.ts, dos pasos: inventario de terminos y reescritura)
+- [x] El revisor corre en el flujo automatico y en el de enlaces del panel
+- [x] El revisor nunca bloquea la publicacion: si falla, la nota sale como se
+      escribio; si la reescritura pierde cifras o acorta la nota, se descarta
+- [x] Repasar las notas ya publicadas con jerga sin explicar, empezando por 228
+      (el dueno pidio detener el barrido retroactivo: la revision aplica de aqui
+       en adelante. Quedaron revisadas 233 a 173; las anteriores se dejan como
+       estan)
+- [x] Guarda que impide dejar una explicacion encajada antes de un nombre propio
+      (hasDanglingApposition / unwedgeAppositions, con clases Unicode porque las
+       tildes rompian la deteccion)
+- [x] Filtro de palabras corrientes que nunca se explican (penal, deuda, credito,
+      expediente, bonos, podio, sencillo) y tope de 4 terminos por nota
+- [x] Limpieza de las explicaciones innecesarias que dejo el primer barrido
+      (13 notas) y correccion de puntuacion en 208, 214 y 227
+- [x] El limpiador determinista de palabras corrientes queda integrado en la
+      revision (server/needlessExplanations.ts), no solo como script de barrido
+- [x] Pruebas vitest del revisor y del criterio de lenguaje llano
+      (server/readability.test.ts, 22 pruebas)

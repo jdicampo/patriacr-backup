@@ -34,6 +34,7 @@ import { inspectPublishableImage } from "../screenshotDetector";
 import { writeManualDraft } from "../manualWriter";
 import { renderCoverImage, sanitizeBody } from "../newsroom";
 import { stripOutletVoice } from "../outletVoice";
+import { reviewReadability } from "../readability";
 import { assessScene, buildScenePrompt } from "../scenePrompt";
 import { buildUniqueSlug, insertArticle } from "../newsroomDb";
 
@@ -306,19 +307,31 @@ export const crearNoticiaRouter = router({
       // The editor's draft comes from the source article, so the outlet's own
       // byline references ("UNIVERSIDAD tuvo acceso") are rewritten here too.
       const sourceDomain = normalizeSourceName(input.sourceName ?? "");
-      const body = stripOutletVoice(sanitizeBody(input.body), sourceDomain);
-      const description = stripOutletVoice(
+      const cleanBody = stripOutletVoice(sanitizeBody(input.body), sourceDomain);
+      const cleanDescription = stripOutletVoice(
         sanitizeBody(input.description),
         sourceDomain
       ).slice(0, 800);
-      const title = input.title.trim().slice(0, 290);
+      const cleanTitle = input.title.trim().slice(0, 290);
 
-      if (body.length < 40) {
+      if (cleanBody.length < 40) {
         throw new TRPCError({
           code: "BAD_REQUEST",
           message: "El cuerpo de la nota quedo vacio tras limpiar los enlaces.",
         });
       }
+
+      // Same readability pass as the automated flow: a note created from a link
+      // is written from a specialist source and needs its jargon explained too.
+      const review = await reviewReadability({
+        title: cleanTitle,
+        description: cleanDescription,
+        body: cleanBody,
+      });
+      const title = review.rewritten?.title.trim().slice(0, 290) ?? cleanTitle;
+      const description =
+        review.rewritten?.description.slice(0, 800) ?? cleanDescription;
+      const body = review.rewritten?.body ?? cleanBody;
 
       let imageUrl = input.imageUrl?.trim() || "";
       let imageSource: "free-photo" | "generated" | null = null;
