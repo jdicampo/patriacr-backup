@@ -493,13 +493,17 @@ La fuente (forbes.com) tiene muro de pago, asi que lo unico legible al leer la
 pagina fue el pie de foto; el redactor lo trato como si fuera el articulo. De ahi
 los 603 caracteres. Quedo en `pending`, no llego al publico.
 
-- [ ] Descartar pies de foto de agencia del material extraido (AFP, Getty, Reuters,
-      EFE, AP y el patron "(Foto de ...)")
-- [ ] Rechazar material insuficiente en vez de redactar sobre el: si tras limpiar
-      queda menos de un minimo razonable, no se genera nota
-- [ ] Evitar titulares que sean la descripcion de una imagen ("Imagen:", "Foto:")
-- [ ] Resolver la nota 230 (reescribir desde una fuente accesible o descartarla)
-- [ ] Cubrir todo con vitest
+- [x] Descartados los pies de foto de agencia del material extraido (AFP, Getty,
+      Reuters, EFE, AP, Bloomberg y el patron "(Foto de ...)")
+- [x] Descartado tambien el carril promocional de encabezado, que en Forbes ocupaba
+      21 lineas antes del articulo
+- [x] Material insuficiente: si tras limpiar queda menos de 900 caracteres de
+      articulo real, el item no se usa; si toda la seccion queda sin material, la
+      corrida no escribe nada en vez de inventar
+- [x] Titulares tipo pie de foto rechazados antes de guardar la nota
+- [x] Nota 230 descartada (status=rejected): no habia nota real que rescatar,
+      la fuente estaba tras muro de pago
+- [x] 9 pruebas vitest, incluido el titular exacto que se publico
 
 ## Ronda 34: Facebook publicaba la misma nota una y otra vez (GRAVE)
 
@@ -536,6 +540,29 @@ La puerta de separacion tampoco frenaba porque `getLastPostedAt` solo mira
 - [x] Borradas las filas `failed` sin post id que trancaban notas
 - [x] Reactivar el reparto y verificar: dos publicaciones reales seguidas,
       politica -> nacionales, con la separacion respetandose
+
+## Ronda 36: la nota 233 salio dos veces (culpa mia)
+
+Reportado: "Manus no puede ser, volviste a publicar las mismas". Confirmado: el
+post de 21:36 y el de 22:37 son la MISMA nota #233 (puente de 308 metros), con
+captions distintos, por lo que un chequeo por texto no los ve.
+
+Causa: al reconciliar borre las filas `failed` sin remotePostId, pero una de ellas
+SI correspondia a un post publicado (el bug del insertId habia impedido guardar el
+id). Al borrar la fila, el articulo volvio a quedar libre y el tick lo publico otra
+vez. Mi limpieza fue el detonante.
+
+- [x] UNIQUE(articleId, network) en socialPosts (migracion 0008), verificado
+      intentando un segundo registro real: la base lo rechaza
+- [x] Manejar el choque con `claimSocialPostOnce` + `AlreadyClaimedError`:
+      la nota se salta limpiamente en vez de contar como fallo y reintentarse
+- [x] Borrado de la Pagina el post duplicado de las 22:37; quedan 7 posts, ninguno
+      repetido
+- [x] Fila de la nota #233 apuntando al post que sigue vivo (21:36)
+- [x] 5 pruebas vitest de la proteccion de unicidad
+- [x] Reconciliadas las 4 publicaciones que estaban en la Pagina sin fila (#190,
+      #189, #178, #232). Ahora las 7 publicaciones de la Pagina tienen fila, asi
+      que la restriccion unica las protege a todas
 
 ## Ronda 35: el reparto solo cubre 3 o 4 notas
 

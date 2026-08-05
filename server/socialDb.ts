@@ -332,6 +332,50 @@ export async function claimSocialPost(
 }
 
 /**
+ * Thrown when the unique constraint rejects a second claim for the same story on
+ * the same network. Not an error condition: it means the protection worked, so
+ * callers should skip the story rather than report a failure.
+ */
+export class AlreadyClaimedError extends Error {
+  constructor(articleId: number, network: string) {
+    super(
+      `La nota ${articleId} ya tiene una publicación registrada en ${network}.`
+    );
+    this.name = "AlreadyClaimedError";
+  }
+}
+
+/** True when a driver error is a duplicate-key rejection. */
+export const isDuplicateKeyError = (error: unknown): boolean => {
+  const candidate = error as { code?: string; errno?: number } | null;
+  if (candidate?.code === "ER_DUP_ENTRY" || candidate?.errno === 1062) {
+    return true;
+  }
+  const message = error instanceof Error ? error.message : String(error ?? "");
+  return /duplicate entry|ER_DUP_ENTRY|1062/i.test(message);
+};
+
+/**
+ * Claims a story, turning the unique-constraint rejection into a typed signal.
+ *
+ * The publish path must never treat "already published" as a transient failure:
+ * doing so is what fed stories back into the queue and put the same note on the
+ * Page twice.
+ */
+export async function claimSocialPostOnce(
+  values: InsertSocialPost
+): Promise<number | null> {
+  try {
+    return await claimSocialPost(values);
+  } catch (error) {
+    if (isDuplicateKeyError(error)) {
+      throw new AlreadyClaimedError(values.articleId, String(values.network));
+    }
+    throw error;
+  }
+}
+
+/**
  * Pulls the auto-increment id out of a Drizzle/mysql2 insert result, accepting
  * either shape: the header itself or the `[header, null]` tuple it actually
  * resolves to. Also tolerates the string form some drivers use for big ids.

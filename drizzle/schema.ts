@@ -6,6 +6,7 @@ import {
   mysqlTable,
   text,
   timestamp,
+  unique,
   varchar,
 } from "drizzle-orm/mysql-core";
 
@@ -271,7 +272,17 @@ export const socialPosts = mysqlTable(
     updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   },
   table => ({
-    articleNetworkIdx: index("social_posts_article_network_idx").on(
+    /**
+     * One row per story per network, enforced by the database rather than by
+     * application logic.
+     *
+     * Every duplicate the Page has ever received came from trusting the ledger:
+     * a lost insert id left rows without a post id, a cleanup deleted one of
+     * those rows, and the story became a candidate again — it went out twice with
+     * a freshly written caption, so no text comparison could catch it. With this
+     * constraint the second insert fails outright, whatever the bug.
+     */
+    articleNetworkUnique: unique("social_posts_article_network_unique").on(
       table.articleId,
       table.network
     ),

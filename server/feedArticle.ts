@@ -426,6 +426,28 @@ export async function enrichItem(item: FeedItem): Promise<EnrichedFeedItem> {
 }
 
 /**
+ * Minimum characters of real article text before a story may be written.
+ *
+ * Paywalled pages leak just enough to look like an article: Forbes handed over a
+ * photo caption, and a note went out titled "Imagen: componentes de Nvidia en una
+ * feria tecnologica (contexto)" with a 603-character body that was the caption
+ * itself, credit line included. Roughly two full paragraphs is the floor below
+ * which there is no story to tell.
+ */
+export const MIN_USABLE_ARTICLE_CHARS = 900;
+
+/**
+ * Whether an item carries enough material to be written about at all.
+ *
+ * Deliberately strict about the *source* of the text: a feed summary is a teaser,
+ * not an article, so an item whose only content is its summary never qualifies.
+ */
+export const hasUsableMaterial = (item: FeedItem): boolean => {
+  const full = (item as EnrichedFeedItem).fullText ?? "";
+  return full.trim().length >= MIN_USABLE_ARTICLE_CHARS;
+};
+
+/**
  * Reads the articles of the given items with bounded concurrency, preserving
  * input order so `sourceIndex` in the model's answer keeps pointing at the same
  * story.

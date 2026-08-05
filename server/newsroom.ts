@@ -33,10 +33,36 @@ import {
   ARTICLE_TEXT_LIMIT,
   enrichItemsWithFullText,
   type EnrichedFeedItem,
+  hasUsableMaterial,
 } from "./feedArticle";
 
 /** The model is fixed by product requirement — do not substitute. */
 export const NEWSROOM_MODEL = "gpt-5-mini";
+
+/**
+ * Openings that mark a line as image metadata rather than a headline, plus the
+ * wire-service credits that give a caption away even mid-sentence.
+ */
+const CAPTION_TITLE_PATTERNS = [
+  /^\s*(?:imagen|imágenes|imagenes|foto|fotografía|fotografia|video|vídeo|captura|ilustración|ilustracion|archivo)\s*[:\-–]/i,
+  /^\s*\(?\s*(?:foto|fotografía|fotografia|imagen)\s+(?:de|por|:)/i,
+  /\((?:foto|imagen|fotografía|fotografia)\s+de\s+[^)]+\)/i,
+  /\b(?:AFP|Getty Images|Reuters|EFE|AP Photo|Bloomberg|Shutterstock)\b/,
+];
+
+/**
+ * Whether a proposed headline is really a photo caption.
+ *
+ * Also catches the trailing "(contexto)" marker, which the pipeline itself adds
+ * to illustrative images: a headline should never carry it, so its presence means
+ * image metadata reached the title field.
+ */
+export const isCaptionLikeTitle = (title: string): boolean => {
+  const value = (title ?? "").trim();
+  if (!value) return false;
+  if (CAPTION_TITLE_PATTERNS.some(pattern => pattern.test(value))) return true;
+  return /\(\s*(?:contexto|ilustrativa|referencia|archivo)\s*\)\s*$/i.test(value);
+};
 
 /**
  * How many of a section's fresh items get their full article downloaded.
@@ -665,12 +691,33 @@ export async function runNewsroomForSection(
       Math.min(items.length, MATERIAL_READ_LIMIT)
     );
 
+    // Paywalled pages leak just enough text to look like an article. Forbes gave
+    // up a photo caption and the round produced a note titled "Imagen:
+    // componentes de Nvidia en una feria tecnologica (contexto)" whose body was
+    // that caption, credit line included. Items that were read but yielded almost
+    // nothing are dropped; items that were never read keep their summary, which
+    // is a legitimate (if thinner) basis for a note.
+    const usable = material.filter(item => {
+      const enriched = item as EnrichedFeedItem;
+      return enriched.fullText === undefined || hasUsableMaterial(item);
+    });
+    if (usable.length === 0) {
+      return {
+        section,
+        created: 0,
+        published: 0,
+        held: 0,
+        skipped:
+          "Las fuentes de esta seccion no entregaron texto suficiente para redactar.",
+      };
+    }
+
     const drafts = await generateDraftsForSection(
       section,
       slot,
       perSection,
       recentTitles,
-      material
+      usable
     );
     if (drafts.length === 0) {
       // In the executive round an empty result is the intended outcome when no
@@ -686,6 +733,18 @@ export async function runNewsroomForSection(
     let held = 0;
     for (const draft of drafts.slice(0, perSection)) {
       if (!draft.title?.trim() || !draft.body?.trim()) continue;
+
+      // A caption is not a headline. When a page is paywalled the only readable
+      // text can be the photo credit block, and the round once produced a note
+      // headlined "Imagen: componentes de Nvidia en una feria tecnologica
+      // (contexto)". Cheap to check, and the failure it prevents is visible on
+      // the front page.
+      if (isCaptionLikeTitle(draft.title)) {
+        console.error(
+          `[newsroom] ${section}: "${draft.title.slice(0, 60)}" parece un pie de foto, no un titular; descartada.`
+        );
+        continue;
+      }
 
       // Every draft must point at a real ingested item. A draft citing nothing
       // (or an index outside the list) was written from the model's memory,

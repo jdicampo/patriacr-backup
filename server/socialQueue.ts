@@ -28,7 +28,8 @@ import type { SocialNetwork } from "../drizzle/schema";
 import { getConfigMap, type ConfigMap } from "./newsroomDb";
 import { resolveModelMediaUrl } from "./mediaUrl";
 import {
-  claimSocialPost,
+  AlreadyClaimedError,
+  claimSocialPostOnce,
   countPostedInPhase,
   countPostedSince,
   findPublishableArticleByNumber,
@@ -344,16 +345,33 @@ export async function publishArticleToNetwork(options: {
     linkInComment: settings.linkInComment,
   });
 
-  const rowId = await claimSocialPost({
-    articleId: article.id,
-    network,
-    phase,
-    status: "pending",
-    hookText: caption,
-    linkUrl,
-    imageUrl: article.imageUrl,
-    attempts: 1,
-  });
+  // The database refuses a second claim for this story on this network, so this is
+  // the last line of defence against a repeat post — and the only one that holds
+  // even if the ledger is wrong or a row was deleted by mistake.
+  let rowId: number | null;
+  try {
+    rowId = await claimSocialPostOnce({
+      articleId: article.id,
+      network,
+      phase,
+      status: "pending",
+      hookText: caption,
+      linkUrl,
+      imageUrl: article.imageUrl,
+      attempts: 1,
+    });
+  } catch (error) {
+    if (error instanceof AlreadyClaimedError) {
+      return {
+        network,
+        status: "skipped",
+        articleId: article.id,
+        articleTitle: article.title,
+        reason: "Esta nota ya se publicó en esta red; no se repite.",
+      };
+    }
+    throw error;
+  }
 
   try {
     // Marks the row as published the moment Meta confirms the post. Everything
