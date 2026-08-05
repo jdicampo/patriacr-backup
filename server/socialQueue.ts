@@ -480,6 +480,10 @@ export async function publishArticleManually(options: {
 }): Promise<PublishResult> {
   const config = await getConfigMap();
   const settings = readSocialSettings(config);
+  // An interrupted run leaves a `pending` row that reserves its story forever.
+  // The tick reaps those, but the manual path did not, so a story could look
+  // permanently unavailable to the editor. Reap first, then resolve.
+  await reapStalePending(options.network);
   const article = await findPublishableArticleByNumber(options.articleId);
   if (!article) {
     return {

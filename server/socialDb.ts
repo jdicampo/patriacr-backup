@@ -7,7 +7,7 @@
  * cron callback, the manual button in the panel and the tests all obey the same
  * arithmetic.
  */
-import { and, desc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, like, or, sql } from "drizzle-orm";
 
 import {
   articles,
@@ -229,20 +229,46 @@ export async function findPublishableArticleByNumber(
  * Stories an editor can push right now: published, with an image, and not
  * already claimed on the given network. Powers the picker beside the manual
  * publish button so nobody has to guess a number.
+ *
+ * Ordered by publication date, newest first — deliberately *not* by rating like
+ * the automated queues. When an editor reaches for the manual button they are
+ * almost always pushing something that just went up; sorting by rating buried
+ * recent stories behind dozens of older five-star ones and made them look
+ * unpublishable. `search` accepts a consecutive number or words from the
+ * headline so any story in the archive is still reachable.
  */
 export async function listManualCandidates(options: {
   network: SocialNetwork;
   limit?: number;
+  search?: string;
 }): Promise<PublishableArticle[]> {
   const db = await getDb();
   if (!db) return [];
   const limit = Math.min(Math.max(options.limit ?? 25, 1), 100);
   const claimed = await getClaimedArticleIds(options.network);
+  const term = options.search?.trim() ?? "";
+  const asNumber = Number.parseInt(term, 10);
+  const numberFilter =
+    term.length > 0 && Number.isFinite(asNumber)
+      ? or(eq(articles.numeroNota, asNumber), eq(articles.id, asNumber))
+      : undefined;
+  const textFilter =
+    term.length > 1 ? like(articles.title, `%${term}%`) : undefined;
+  const searchFilter =
+    numberFilter && textFilter
+      ? or(numberFilter, textFilter)
+      : (numberFilter ?? textFilter);
   const rows = await db
     .select(PUBLISHABLE_COLUMNS)
     .from(articles)
-    .where(and(eq(articles.status, "published"), isNotNull(articles.imageUrl)))
-    .orderBy(desc(articles.rating), desc(articles.publishedAt))
+    .where(
+      and(
+        eq(articles.status, "published"),
+        isNotNull(articles.imageUrl),
+        ...(searchFilter ? [searchFilter] : [])
+      )
+    )
+    .orderBy(desc(articles.publishedAt), desc(articles.numeroNota))
     .limit(limit + claimed.size);
   return (rows as PublishableArticle[])
     .filter(row => !claimed.has(row.id))

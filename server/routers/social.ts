@@ -178,6 +178,7 @@ export const socialRouter = router({
         .object({
           network: networkSchema.default("facebook"),
           limit: z.number().int().min(1).max(50).default(20),
+          search: z.string().trim().max(120).optional(),
         })
         .default({ network: "facebook", limit: 20 })
     )
@@ -185,6 +186,7 @@ export const socialRouter = router({
       const candidates = await listManualCandidates({
         network: input.network,
         limit: input.limit,
+        search: input.search,
       });
       return candidates.map(article => ({
         id: article.id,

@@ -94,6 +94,7 @@ export default function Social() {
   const utils = trpc.useUtils();
   const [filter, setFilter] = useState<NetworkFilter>("todas");
   const [manualId, setManualId] = useState("");
+  const [manualSearch, setManualSearch] = useState("");
   const [manualNetwork, setManualNetwork] = useState<
     "facebook" | "instagram"
   >("facebook");
@@ -169,7 +170,11 @@ export default function Social() {
   // The picker beside the field: stories that are published, carry an image and
   // have not gone out on the chosen network yet.
   const candidates = trpc.social.manualCandidates.useQuery(
-    { network: manualNetwork, limit: 20 },
+    {
+      network: manualNetwork,
+      limit: 20,
+      search: manualSearch.trim() || undefined,
+    },
     { staleTime: 60_000 }
   );
 
@@ -632,6 +637,15 @@ export default function Social() {
                   Notas disponibles para{" "}
                   {manualNetwork === "facebook" ? "Facebook" : "Instagram"}
                 </p>
+                <p className="mt-1 text-[11px] text-[var(--clc-muted)]">
+                  Las más recientes primero. Si la que busca no aparece, escriba
+                  su número o parte del titular.
+                </p>
+                <Input
+                  value={manualSearch}
+                  onChange={event => setManualSearch(event.target.value)}
+                  placeholder="Buscar por número o titular"
+                  className="mt-2 h-8 text-xs" />
                 {candidates.isLoading ? (
                   <p className="mt-2 flex items-center gap-2 text-xs text-[var(--clc-muted)]">
                     <Loader2 className="h-3 w-3 animate-spin" />
@@ -639,8 +653,9 @@ export default function Social() {
                   </p>
                 ) : (candidates.data?.length ?? 0) === 0 ? (
                   <p className="mt-2 text-xs text-[var(--clc-muted)]">
-                    No hay notas pendientes: todas las publicadas con imagen ya
-                    salieron en esta red.
+                    {manualSearch.trim()
+                      ? "Ninguna nota disponible coincide con esa búsqueda."
+                      : "No hay notas pendientes: todas las publicadas con imagen ya salieron en esta red."}
                   </p>
                 ) : (
                   <ul className="mt-2 max-h-72 divide-y divide-[var(--clc-line)] overflow-y-auto">

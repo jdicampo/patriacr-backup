@@ -536,3 +536,31 @@ medios que te pase, elimina las q no son reales".
 - [x] Pruebas del calculo de dias restantes y de los estados del aviso
 ### Google Analytics (Ronda 23)
 - [x] Instalar el tag de Google Analytics G-1RV42TWQVY en client/index.html
+## Ronda 25: la nota 184 no aparecia para publicar
+- [x] Ordenar las notas disponibles por fecha de publicacion (mas recientes
+      primero) en vez de por calificacion, que es lo que un editor espera
+- [x] Buscador por numero o titular para llegar a cualquier nota, no solo a las
+      primeras 25
+- [x] Caducar las reservas "pending" viejas tambien en la ruta manual (#190,
+      #178, #183 llevan horas bloqueadas por intentos interrumpidos)
+- [x] Pruebas vitest del nuevo orden, del buscador y de la caducidad
+      (server/socialDb.manual.test.ts, 12 pruebas; 287 en total)
+
+## Ronda 26: las notas salen escuetas y no se parecen a la original
+
+El editor pide que la nota siga practicamente la nota original, cambiando solo
+ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
+
+- [ ] El extractor conserva el desarrollo completo del original (todos los
+      parrafos, datos, citas textuales y su orden), no un resumen en prosa
+- [ ] El redactor manual se cine a la estructura, el orden y la extension del
+      original, cambiando solo el fraseo
+- [ ] El redactor automatico deja de exigir "reescribe desde cero" y "cambia el
+      angulo de entrada"
+- [ ] La extension del cuerpo se ata al largo del original en vez de un rango
+      fijo de 4 a 6 parrafos
+- [ ] El flujo automatico lee el articulo completo del enlace del feed, no solo
+      el resumen de 400 caracteres
+- [ ] Se mantienen las reglas de no enlaces, no hechos inventados y atribucion
+      solo en sourceName
+- [ ] Pruebas vitest de los nuevos criterios de fidelidad y extension
