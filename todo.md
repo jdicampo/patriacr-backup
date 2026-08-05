@@ -458,10 +458,10 @@ medios que te pase, elimina las q no son reales".
 ### Credenciales y configuracion
 - [x] Guardar META_PAGE_ID (1626707244243538) como secreto del proyecto
 - [x] Guardar META_PAGE_TOKEN (token de Pagina validado, tipo PAGE)
-- [ ] Canjear META_PAGE_TOKEN por uno permanente (BLOQUEADO, URGENTE: el token
-      anterior caduco el 04-ago-2026 23:00 PDT y Facebook no publica. Requiere la clave
-      secreta de la app de Meta, que solo el dueno de la cuenta puede ver.
-      Instrucciones entregadas al usuario; el token actual funciona mientras no caduque)
+- [x] RESUELTO el 05-ago-2026: el dueno entrego META_APP_SECRET y con el se hizo la
+      cadena de canje (token de usuario -> token de 60 dias -> token de Pagina).
+      El token de Pagina resultante no tiene fecha de caducidad (expires_at=0),
+      asi que no hay que renovarlo mas. Ver server/metaTokenExchange.ts
 - [ ] Guardar META_IG_ID cuando @patriacr quede vinculada (BLOQUEADO: primero hay
       que crear la cuenta de Instagram y vincularla a la Pagina desde Meta.
       El reparto a Instagram queda apagado hasta entonces; Facebook opera igual)
@@ -638,9 +638,9 @@ ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
 - [x] Guardar el token de Pagina derivado del token de usuario nuevo
       (canjeado desde /me/accounts; hereda la caducidad del token de usuario:
       vence hoy 05-ago 14:00 CST)
-- [ ] Verificar que Facebook vuelve a publicar con ese token
-- [ ] Configurar la separacion en 15 minutos para la tanda
-- [ ] Lanzar la tanda y verificar las publicaciones en la Pagina
+- [x] Verificar que Facebook vuelve a publicar con ese token
+- [x] Configurar la separacion en 15 minutos para la tanda
+- [x] Lanzar la tanda y verificar las publicaciones en la Pagina
 
 ## Ronda 30 — legibilidad: notas entendibles para cualquier lector
 
@@ -676,7 +676,25 @@ ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
 - [x] Bajar el piso de separacion de 20 a 15 minutos (SOCIAL_MIN_GAP_MIN) y
       guardar socialMinGapMinutes=15 en la configuracion
 - [x] Explicar por que no se puede generar un token permanente sin el App Secret
-- [ ] Publicar la tanda: bloqueado por el token caduco, requiere token nuevo del
-      dueno
+- [x] Token de Pagina PERMANENTE obtenido: el dueno entrego el App Secret, con el
+      se canjeo el token de usuario por uno de 60 dias y de ahi por el token de
+      Pagina, que Meta reporta con expires_at=0 (sin caducidad). Pagina "Patria CR"
+      (1626707244243538). Validado con server/metaToken.live.test.ts
+- [x] Modulo de canje reutilizable: server/metaTokenExchange.ts
+- [x] El cron social-reparto ya corre cada 10 minutos (`0 */10 * * * *`), mas
+      seguido que la separacion de 15, asi que la puerta de separacion es la que
+      manda: cada intento dentro de los 15 min se salta y publica una nota cada
+      15 min exactos. No hace falta cambiar el cron
+- [x] Primera publicacion de la tanda SALIO en Facebook: post
+      1626707244243538_1587281236523606 ("Salvador Padilla presenta amparo contra
+      el MEP"), con el enlace en el primer comentario. Separacion 15 min, tope
+      diario 18, fase historial
+- [x] Post verificado en la Pagina: texto, imagen y el enlace en el primer
+      comentario. permalink facebook.com/1586655103252886/posts/1587281236523606
+- [x] Falso positivo del detector de capturas corregido: el bisel, el teclado, el
+      reflejo y el desenfoque del fondo ahora cuentan como prueba de FOTOGRAFIA
+      (una captura no puede contener el aparato que la muestra). La foto del rack
+      pasa de rechazada a publicable; se conserva el rechazo cuando la pantalla es
+      el tema (celular con una conversacion, monitor con la nota de otro medio)
 - [x] Pruebas vitest del revisor y del criterio de lenguaje llano
       (server/readability.test.ts, 22 pruebas)

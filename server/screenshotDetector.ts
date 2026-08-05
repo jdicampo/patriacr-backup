@@ -95,11 +95,15 @@ const VISION_SCHEMA = {
   },
 } as const;
 
-const DETECTOR_SYSTEM = [
+export const DETECTOR_SYSTEM = [
   "Eres un verificador de imagenes de una redaccion.",
   "Tu unica tarea es decidir si la imagen que recibes es una CAPTURA DE PANTALLA (o la foto de una pantalla) en lugar de una fotografia o ilustracion publicable.",
   "Señales de captura: barra de direcciones o de busqueda, pestañas del navegador, barra de estado del telefono con hora y bateria, botones de me gusta, compartir o comentar, encabezados o logos de otro medio, bloques densos de texto plano, marcos de ventana, cursores, barras de desplazamiento.",
   "Una fotografia periodistica normal, un retrato, un plano de un lugar, un grafico limpio o una ilustracion NO son capturas.",
+  "IMPORTANTE: una fotografia tomada en un lugar real donde ADEMAS aparece una pantalla NO es una captura. Ejemplos publicables: una sala de servidores con monitores encendidos, un escritorio con una portatil abierta, una persona frente a su computadora, un centro de control con tableros.",
+  "La prueba es esta: si la imagen fuera un archivo generado por el sistema al capturar la pantalla, ocuparia todo el encuadre con la interfaz, sin profundidad ni entorno. Si en cambio se ve el mundo alrededor de la pantalla (mobiliario, cables, manos, iluminacion de la sala, desenfoque de fondo, perspectiva en angulo), es una fotografia.",
+  "El marco o bisel del equipo, el teclado visible, el reflejo en la pantalla y el desenfoque del fondo son pruebas de FOTOGRAFIA, no de captura: una captura real no incluye el aparato que la muestra.",
+  "Solo trata como captura la foto de una pantalla cuando el contenido de esa pantalla sea el tema de la imagen y sea legible: por ejemplo la foto de un celular mostrando una conversacion, o de un monitor mostrando la nota de otro medio.",
   "Responde solo con el JSON solicitado.",
 ].join(" ");
 
