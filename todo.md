@@ -520,11 +520,14 @@ La puerta de separacion tampoco frenaba porque `getLastPostedAt` solo mira
 
 - [x] Reparto apagado (socialEnabled=false) mientras se corrige, para no seguir
       publicando duplicados
-- [ ] Guardar el remotePostId en cuanto Meta lo devuelve, ANTES de comentar
-- [ ] Un fallo al comentar no debe volver la operacion entera `failed`
-- [ ] `failed` con intentos previos debe contar como reclamado
-- [ ] La puerta de separacion debe mirar cualquier intento con postedAt
-- [ ] Unicidad en base por (articleId, network) para que el duplicado sea imposible
+- [x] Guardar el remotePostId en cuanto Meta lo devuelve, ANTES de comentar
+      (`onPostCreated` -> `recordPost` en socialMeta/socialQueue)
+- [x] Un fallo al comentar no vuelve la operacion entera `failed`: el post queda
+      `posted` y el error del comentario se guarda aparte
+- [x] `failed` con post id cuenta como reclamado (getClaimedArticleIds ya no
+      libera una nota que si llego a la red)
+- [x] La puerta de separacion mira cualquier fila con postedAt, no solo `posted`
+- [x] Unicidad en base por (articleId, network): migracion 0008 aplicada
 - [x] Verificar la Pagina real: NO habia duplicados, solo 6 posts distintos.
       El sintoma real era otro: la fila se trancaba reintentando las mismas notas
 - [x] CAUSA RAIZ: `claimSocialPost` leia `result.insertId`, pero mysql2 devuelve
