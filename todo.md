@@ -572,6 +572,6 @@ ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
 - [x] Pruebas vitest de los nuevos criterios de redaccion y del enriquecedor
       (server/feedArticle.test.ts y server/writerFidelity.test.ts, 35 pruebas;
       total 322)
-- [ ] Se mantienen las reglas de no enlaces, no hechos inventados y atribucion
+- [x] Se mantienen las reglas de no enlaces, no hechos inventados y atribucion
       solo en sourceName
-- [ ] Pruebas vitest de los nuevos criterios de fidelidad y extension
+- [x] Pruebas vitest de los nuevos criterios de fidelidad y extension
