@@ -31,9 +31,9 @@ import {
   claimSocialPost,
   countPostedInPhase,
   countPostedSince,
+  findPublishableArticleByNumber,
   getClaimedArticleIds,
   getLastPostedAt,
-  getPublishableArticle,
   listBacklogCandidates,
   listDailyCandidates,
   reapStalePending,
@@ -468,19 +468,25 @@ export async function runSocialTick(options: {
   return { results, settings };
 }
 
-/** Publishes a specific story on demand from the panel. */
+/**
+ * Publishes a specific story on demand from the panel.
+ *
+ * `articleId` is whatever the editor typed: normally the consecutive number
+ * shown on screen (#190), and the internal database id as a fallback.
+ */
 export async function publishArticleManually(options: {
   articleId: number;
   network: SocialNetwork;
 }): Promise<PublishResult> {
   const config = await getConfigMap();
   const settings = readSocialSettings(config);
-  const article = await getPublishableArticle(options.articleId);
+  const article = await findPublishableArticleByNumber(options.articleId);
   if (!article) {
     return {
       network: options.network,
       status: "failed",
-      error: "La nota no existe.",
+      error:
+        "No se encontró ninguna nota con ese número. Use el número consecutivo que aparece en el panel, por ejemplo 190.",
     };
   }
   // A manual push deliberately bypasses the gap and the cap — an editor asked

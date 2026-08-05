@@ -19,7 +19,11 @@ import {
 } from "../../shared/sections";
 import { adminProcedure, router } from "../_core/trpc";
 import { getConfigMap, setConfigValues } from "../newsroomDb";
-import { getSocialStats, listSocialPosts } from "../socialDb";
+import {
+  getSocialStats,
+  listManualCandidates,
+  listSocialPosts,
+} from "../socialDb";
 import {
   publishArticleManually,
   readSocialSettings,
@@ -163,4 +167,32 @@ export const socialRouter = router({
         network: input.network,
       })
     ),
+
+  /**
+   * Stories the editor can push right now, so the panel can show the numbers
+   * instead of asking anyone to remember them.
+   */
+  manualCandidates: adminProcedure
+    .input(
+      z
+        .object({
+          network: networkSchema.default("facebook"),
+          limit: z.number().int().min(1).max(50).default(20),
+        })
+        .default({ network: "facebook", limit: 20 })
+    )
+    .query(async ({ input }) => {
+      const candidates = await listManualCandidates({
+        network: input.network,
+        limit: input.limit,
+      });
+      return candidates.map(article => ({
+        id: article.id,
+        numero: article.numeroNota,
+        title: article.title,
+        section: article.section,
+        rating: article.rating,
+        publishedAt: article.publishedAt,
+      }));
+    }),
 });

@@ -28,6 +28,7 @@ export type SocialPhase = "backlog" | "daily" | "manual";
 /** Article fields the publisher needs. Deliberately narrow. */
 export type PublishableArticle = {
   id: number;
+  numeroNota: number | null;
   slug: string;
   title: string;
   description: string;
@@ -40,6 +41,7 @@ export type PublishableArticle = {
 
 const PUBLISHABLE_COLUMNS = {
   id: articles.id,
+  numeroNota: articles.numeroNota,
   slug: articles.slug,
   title: articles.title,
   description: articles.description,
@@ -199,6 +201,52 @@ export async function getPublishableArticle(
     .where(eq(articles.id, id))
     .limit(1);
   return (rows[0] as PublishableArticle | undefined) ?? null;
+}
+
+/**
+ * Resolves the number an editor actually sees on screen.
+ *
+ * The panel lists stories by `numeroNota` (1, 2, 3...) because TiDB's
+ * autoincrement `id` jumps in blocks per node (1, 30001, 60001...). Editors
+ * therefore type the consecutive number, so the manual publish button has to
+ * accept it, falling back to `id` so internal links keep working.
+ */
+export async function findPublishableArticleByNumber(
+  value: number
+): Promise<PublishableArticle | null> {
+  const db = await getDb();
+  if (!db) return null;
+  const byNumero = await db
+    .select(PUBLISHABLE_COLUMNS)
+    .from(articles)
+    .where(eq(articles.numeroNota, value))
+    .limit(1);
+  if (byNumero[0]) return byNumero[0] as PublishableArticle;
+  return getPublishableArticle(value);
+}
+
+/**
+ * Stories an editor can push right now: published, with an image, and not
+ * already claimed on the given network. Powers the picker beside the manual
+ * publish button so nobody has to guess a number.
+ */
+export async function listManualCandidates(options: {
+  network: SocialNetwork;
+  limit?: number;
+}): Promise<PublishableArticle[]> {
+  const db = await getDb();
+  if (!db) return [];
+  const limit = Math.min(Math.max(options.limit ?? 25, 1), 100);
+  const claimed = await getClaimedArticleIds(options.network);
+  const rows = await db
+    .select(PUBLISHABLE_COLUMNS)
+    .from(articles)
+    .where(and(eq(articles.status, "published"), isNotNull(articles.imageUrl)))
+    .orderBy(desc(articles.rating), desc(articles.publishedAt))
+    .limit(limit + claimed.size);
+  return (rows as PublishableArticle[])
+    .filter(row => !claimed.has(row.id))
+    .slice(0, limit);
 }
 
 /**

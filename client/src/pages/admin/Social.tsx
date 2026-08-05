@@ -161,9 +161,17 @@ export default function Social() {
         toast.error(result.error ?? result.reason ?? "No se pudo publicar");
       }
       utils.social.overview.invalidate();
+      utils.social.manualCandidates.invalidate();
     },
     onError: error => toast.error(error.message || "No se pudo publicar"),
   });
+
+  // The picker beside the field: stories that are published, carry an image and
+  // have not gone out on the chosen network yet.
+  const candidates = trpc.social.manualCandidates.useQuery(
+    { network: manualNetwork, limit: 20 },
+    { staleTime: 60_000 }
+  );
 
   const fb = overview.data?.stats.facebook;
   const ig = overview.data?.stats.instagram;
@@ -574,10 +582,15 @@ export default function Social() {
             <div className="mt-4 space-y-3">
               <div>
                 <Label htmlFor="manualId">Número de la nota</Label>
+                <p className="mt-1 text-xs text-[var(--clc-muted)]">
+                  Escriba el número consecutivo que aparece junto al titular en
+                  el panel de noticias, por ejemplo 190. También puede tocarlo en
+                  la lista de abajo.
+                </p>
                 <Input
                   id="manualId"
                   inputMode="numeric"
-                  placeholder="por ejemplo 2820001"
+                  placeholder="por ejemplo 190"
                   value={manualId}
                   onChange={event => setManualId(event.target.value)}
                   className="mt-1.5" />
@@ -613,6 +626,54 @@ export default function Social() {
                 )}
                 Publicar esta nota
               </Button>
+
+              <div className="border-t border-[var(--clc-line)] pt-3">
+                <p className="clc-kicker">
+                  Notas disponibles para{" "}
+                  {manualNetwork === "facebook" ? "Facebook" : "Instagram"}
+                </p>
+                {candidates.isLoading ? (
+                  <p className="mt-2 flex items-center gap-2 text-xs text-[var(--clc-muted)]">
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                    Cargando la lista...
+                  </p>
+                ) : (candidates.data?.length ?? 0) === 0 ? (
+                  <p className="mt-2 text-xs text-[var(--clc-muted)]">
+                    No hay notas pendientes: todas las publicadas con imagen ya
+                    salieron en esta red.
+                  </p>
+                ) : (
+                  <ul className="mt-2 max-h-72 divide-y divide-[var(--clc-line)] overflow-y-auto">
+                    {candidates.data?.map(item => {
+                      const numero = item.numero ?? item.id;
+                      const selected = manualId.trim() === String(numero);
+                      return (
+                        <li key={item.id}>
+                          <button
+                            type="button"
+                            onClick={() => setManualId(String(numero))}
+                            className={`flex w-full items-start gap-2 px-1 py-2 text-left transition-colors duration-150 hover:bg-[var(--clc-line)]/40 ${
+                              selected ? "bg-[var(--clc-line)]/60" : ""
+                            }`}>
+                            <span className="mt-0.5 font-mono text-xs font-semibold tabular-nums">
+                              #{numero}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-xs font-medium">
+                                {item.title}
+                              </span>
+                              <span className="block text-[11px] text-[var(--clc-muted)]">
+                                {item.section} · calificación {item.rating} ·{" "}
+                                {fmtDate(item.publishedAt)}
+                              </span>
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
             </div>
           </section>
         </div>

@@ -1,5 +1,15 @@
 # PatriaCR - TODO
 
+## Ronda 24: publicacion manual en el panel de redes
+- [x] El campo "Numero de la nota" debe aceptar el numero consecutivo visible (#190), no el id interno
+      (findPublishableArticleByNumber busca primero por numeroNota y deja el id
+      interno como respaldo; el mensaje de error ahora explica que numero usar)
+- [x] Mostrar en el panel una lista de notas elegibles con su numero para no tener que adivinarlo
+      (social.manualCandidates: notas publicadas, con imagen y que no han salido
+      aun en la red elegida; al tocar una se llena el campo)
+- [x] Pruebas vitest de la resolucion por numero y del filtrado de candidatas
+      (server/socialDb.manual.test.ts, 7 pruebas; 282 en total)
+
 ## Base de datos y backend
 - [x] Tabla `articles` (title, slug unico, description, body, imageUrl, section, rating 1-5, status draft/pending/published, publishedAt, source)
 - [x] Tabla `subscribers` (email unico, createdAt, status)
