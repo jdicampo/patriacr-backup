@@ -462,9 +462,14 @@ medios que te pase, elimina las q no son reales".
       cadena de canje (token de usuario -> token de 60 dias -> token de Pagina).
       El token de Pagina resultante no tiene fecha de caducidad (expires_at=0),
       asi que no hay que renovarlo mas. Ver server/metaTokenExchange.ts
-- [ ] Guardar META_IG_ID cuando @patriacr quede vinculada (BLOQUEADO: primero hay
-      que crear la cuenta de Instagram y vincularla a la Pagina desde Meta.
-      El reparto a Instagram queda apagado hasta entonces; Facebook opera igual)
+- [ ] Guardar META_IG_ID cuando @patriacr quede vinculada. Verificado el 05-ago-2026
+      con el token permanente: la Pagina no reporta instagram_business_account ni
+      connected_instagram_account, o sea que el vinculo aun no existe del lado de
+      Meta. No es un problema de permisos ni de token: hay que convertir @patriacr
+      en cuenta profesional y vincularla a la Pagina desde la app de Instagram
+      (Configuracion > Cuenta > Compartir en otras apps > Facebook) o desde el
+      Business Suite. Facebook opera con normalidad mientras tanto; el reparto a
+      Instagram esta apagado (socialToInstagram=false)
 - [x] Exponer los tres valores en server/_core/env.ts
 - [x] Nuevas claves en CONFIG_KEYS: socialEnabled, socialMaxPerDay,
       socialMinGapMinutes, socialLinkInComment, socialToFacebook, socialToInstagram
