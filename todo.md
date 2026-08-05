@@ -666,5 +666,17 @@ ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
       (13 notas) y correccion de puntuacion en 208, 214 y 227
 - [x] El limpiador determinista de palabras corrientes queda integrado en la
       revision (server/needlessExplanations.ts), no solo como script de barrido
+
+## Ronda 31: tanda de publicaciones en Facebook cada 15 minutos
+
+- [x] Guardar el token de Pagina derivado del token de usuario entregado
+- [x] Verificar el token contra la Graph API (CADUCO a las 13:00 PDT del 5 de
+      agosto, minutos antes de la prueba; el token de usuario entregado era de
+      corta duracion y su token de Pagina heredo la caducidad)
+- [x] Bajar el piso de separacion de 20 a 15 minutos (SOCIAL_MIN_GAP_MIN) y
+      guardar socialMinGapMinutes=15 en la configuracion
+- [x] Explicar por que no se puede generar un token permanente sin el App Secret
+- [ ] Publicar la tanda: bloqueado por el token caduco, requiere token nuevo del
+      dueno
 - [x] Pruebas vitest del revisor y del criterio de lenguaje llano
       (server/readability.test.ts, 22 pruebas)

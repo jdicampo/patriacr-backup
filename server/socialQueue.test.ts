@@ -40,10 +40,29 @@ describe("readSocialSettings", () => {
     expect(readSocialSettings({ socialMaxPerDay: "40" }).maxPerDay).toBe(20);
   });
 
-  it("nunca permite una separación menor a 20 minutos", () => {
+  it("nunca permite una separación menor a 15 minutos", () => {
+    // Floor lowered from 20 to 15 at the owner's request; anything below is clamped.
     expect(
       readSocialSettings({ socialMinGapMinutes: "5" }).minGapMinutes
-    ).toBe(20);
+    ).toBe(15);
+    expect(
+      readSocialSettings({ socialMinGapMinutes: "15" }).minGapMinutes
+    ).toBe(15);
+  });
+
+  it("acepta la tanda de 15 minutos pedida por el dueño", () => {
+    const settings = readSocialSettings({ socialMinGapMinutes: "15" });
+    const decision = evaluateGate({
+      // `readSocialSettings` defaults `enabled` to false, so the flag comes from
+      // baseSettings; only the gap is taken from the parsed config.
+      settings: { ...baseSettings, minGapMinutes: settings.minGapMinutes, backlogTarget: 0 },
+      network: "facebook",
+      backlogPosted: 0,
+      postedLast24h: 2,
+      lastPostedAt: new Date(Date.now() - 15 * 60_000),
+      now: new Date(),
+    });
+    expect(decision.allowed).toBe(true);
   });
 });
 

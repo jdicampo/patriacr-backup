@@ -221,7 +221,10 @@ export const SOCIAL_MAX_PER_DAY_MIN = 10;
 export const SOCIAL_MAX_PER_DAY_MAX = 20;
 
 /** Editable bounds for the spacing between two social posts, in minutes. */
-export const SOCIAL_MIN_GAP_MIN = 20;
+// Lowered from 20 to 15 at the owner's request ("una tanda cada 15 minutos").
+// Facebook does not rate-limit Page posts at this pace; Instagram's own 25-per-day
+// ceiling still applies and is enforced separately by INSTAGRAM_DAILY_HARD_LIMIT.
+export const SOCIAL_MIN_GAP_MIN = 15;
 export const SOCIAL_MIN_GAP_MAX = 240;
 
 /**
