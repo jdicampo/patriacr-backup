@@ -39,6 +39,19 @@ export type SourceBrief = {
   publishedAt?: number;
   /** Real people the story is about, for free-photo lookup. */
   people: string[];
+  /**
+   * Prose description of the scene visible in the screenshot or video — place,
+   * time of day, weather, objects, framing. Used to render a cover image that
+   * matches what the source showed, without ever copying the capture itself.
+   * Empty when the material carried no usable visual information.
+   */
+  scene?: string;
+  /**
+   * Set when the material was read but the model had reservations, or when a
+   * link failed and an upload rescued the extraction. Unlike `problem`, this
+   * does not stop the flow — the editor is simply told to double-check.
+   */
+  warning?: string;
   /** Set when the input could not be read; the caller must not invent content. */
   problem?: string;
 };
@@ -172,7 +185,15 @@ const BRIEF_SCHEMA = {
   schema: {
     type: "object",
     additionalProperties: false,
-    required: ["headline", "facts", "outlet", "people", "readable", "problem"],
+    required: [
+      "headline",
+      "facts",
+      "outlet",
+      "people",
+      "readable",
+      "problem",
+      "scene",
+    ],
     properties: {
       headline: {
         type: "string",
@@ -206,6 +227,11 @@ const BRIEF_SCHEMA = {
         description:
           "Cuando readable es false, explica en español que falto: pantalla de inicio de sesion, imagen ilegible, sin texto, etc.",
       },
+      scene: {
+        type: "string",
+        description:
+          "Solo para pantallazos y videos: describe en prosa la ESCENA FOTOGRAFICA visible (lugar, tipo de sitio, hora del dia, clima, vehiculos, objetos, cantidad de personas, tipo de plano). No describas la interfaz de la aplicacion, ni botones, ni barras, ni texto en pantalla. No describas rasgos faciales ni identifiques a nadie. Cadena vacia si la imagen no muestra una escena fotografica.",
+      },
     },
   },
 } as const;
@@ -217,6 +243,7 @@ type BriefPayload = {
   people?: string[];
   readable?: boolean;
   problem?: string;
+  scene?: string;
 };
 
 const parseBrief = (raw: string): BriefPayload => {
@@ -283,8 +310,35 @@ async function briefFromText(
   return parseBrief(textOf(result));
 }
 
-/** Reads the facts out of a screenshot with the vision model. */
-async function briefFromImage(imageUrl: string): Promise<BriefPayload> {
+/**
+ * Reads the facts out of a screenshot with the vision model.
+ *
+ * Two passes, because a single cautious refusal used to sink the whole flow. The
+ * first pass asks normally; the second insists that partial text still counts,
+ * which is the common case with cropped social posts.
+ */
+async function briefFromImage(
+  imageUrl: string,
+  insist = false
+): Promise<BriefPayload> {
+  const instructions = insist
+    ? [
+        "Esta imagen es un pantallazo de una noticia o de una publicacion en redes.",
+        "Un intento anterior la descarto. Vuelve a mirarla con cuidado.",
+        "Transcribe TODO texto que alcances a leer, aunque este recortado, en baja resolucion o mezclado con elementos de la aplicacion.",
+        "Un titular con dos o tres frases YA ES SUFICIENTE: marca readable en true y ponlo en facts.",
+        "Solo marca readable en false si de verdad no hay ni una palabra legible, o si la imagen unicamente muestra una pantalla de inicio de sesion o un error.",
+        "En scene describe la fotografia que acompana la publicacion, si hay alguna.",
+      ]
+    : [
+        "Esta imagen es un pantallazo de una noticia o de una publicacion en redes.",
+        "Transcribe y organiza los hechos que se leen en la imagen, incluido el titular y la bajada.",
+        "Cuenta como hechos utiles incluso un titular corto con su bajada: en ese caso readable es true.",
+        "Si aparece el nombre del medio o de la cuenta, reportalo en outlet.",
+        "Ademas, en scene describe la fotografia que acompana la publicacion: lugar, hora del dia, clima, vehiculos u objetos y tipo de plano. Nada de interfaz ni de rostros.",
+        "Marca readable en false solo si no hay texto legible o si la imagen solo muestra una pantalla de inicio de sesion.",
+      ];
+
   const result = await invokeLLM({
     model: INGEST_MODEL,
     messages: [
@@ -292,15 +346,7 @@ async function briefFromImage(imageUrl: string): Promise<BriefPayload> {
       {
         role: "user",
         content: [
-          {
-            type: "text",
-            text: [
-              "Esta imagen es un pantallazo de una noticia o de una publicacion en redes.",
-              "Transcribe y organiza los hechos que se leen en la imagen.",
-              "Si aparece el nombre del medio o de la cuenta, reportalo en outlet.",
-              "Si la imagen no tiene texto legible o solo muestra una pantalla de inicio de sesion, marca readable en false.",
-            ].join(" "),
-          },
+          { type: "text", text: instructions.join(" ") },
           { type: "image_url", image_url: { url: imageUrl, detail: "high" } },
         ],
       },
@@ -325,6 +371,7 @@ async function briefFromVideo(videoUrl: string): Promise<BriefPayload> {
             text: [
               "Este video es material periodistico.",
               "Escucha la narracion y lee los rotulos en pantalla para extraer los hechos.",
+              "Ademas, en scene describe la escena que se ve: lugar, hora del dia, clima, vehiculos u objetos y tipo de plano. Nada de interfaz ni de rostros.",
               "Si no se distingue informacion noticiosa concreta, marca readable en false.",
             ].join(" "),
           },
@@ -405,7 +452,25 @@ export async function ingestSource(
       : "No se pudo leer el contenido del enlace (el sitio lo bloquea o no devolvio texto).";
 
     const fallback = await ingestUploads(input, link);
-    if (fallback) return fallback;
+    if (fallback) {
+      // The link failed but the uploaded evidence rescued the extraction. Keep
+      // the reason visible so the editor knows the note came from the capture.
+      if (fallback.facts) {
+        return {
+          ...fallback,
+          warning: fallback.warning
+            ? `${linkProblem} ${fallback.warning}`
+            : linkProblem,
+        };
+      }
+      // The uploads failed too: report the more specific of the two problems.
+      return {
+        ...fallback,
+        problem: fallback.problem
+          ? `${linkProblem} Ademas, el material subido no pudo leerse: ${fallback.problem}`
+          : linkProblem,
+      };
+    }
 
     return { ...empty, problem: linkProblem };
   }
@@ -414,6 +479,15 @@ export async function ingestSource(
   const fromUploads = await ingestUploads(input, "");
   if (fromUploads) return fromUploads;
 
+  if (input.screenshotUrl || input.videoUrl) {
+    return {
+      ...empty,
+      kind: input.screenshotUrl ? "screenshot" : "video",
+      problem:
+        "No se pudo leer texto noticioso en el material subido. Verifique que el pantallazo incluya el titular y el cuerpo de la nota, o pegue el texto a mano en el campo de texto pegado.",
+    };
+  }
+
   return {
     ...empty,
     problem:
@@ -421,18 +495,51 @@ export async function ingestSource(
   };
 }
 
-/** Tries the screenshot, then the video, then hand-pasted text. */
+/**
+ * Minimum amount of prose that counts as a usable account of the facts.
+ *
+ * Uploads get a lower bar than fetched pages on purpose. A screenshot of a
+ * social post often carries only a headline plus one or two sentences — around
+ * 40-70 characters of real facts — and rejecting that was the reason a perfectly
+ * legible capture produced no note at all. The writer downstream is forbidden
+ * from inventing anything, so a short brief yields a short note rather than a
+ * fabricated one.
+ */
+export const MIN_UPLOAD_FACTS = 40;
+
+/** Whether a brief carries enough substance to write from. */
+export const briefIsUsable = (
+  brief: { facts?: string; readable?: boolean },
+  minLength = MIN_UPLOAD_FACTS
+): boolean => {
+  const facts = (brief.facts ?? "").trim();
+  if (facts.length < minLength) return false;
+  // `readable: false` stops being a veto once there is substantial prose: the
+  // model sometimes hedges on a cropped capture while still transcribing the
+  // story correctly. Below double the threshold we still trust its judgement.
+  if (brief.readable === false && facts.length < minLength * 2) return false;
+  return true;
+};
+
+/** Tries the screenshot (twice), then the video, then hand-pasted text. */
 async function ingestUploads(
   input: IngestInput,
   link: string
 ): Promise<SourceBrief | undefined> {
-  const attempts: Array<{ kind: SourceKind; run: () => Promise<BriefPayload> }> =
-    [];
+  const attempts: Array<{
+    kind: SourceKind;
+    run: () => Promise<BriefPayload>;
+  }> = [];
 
   if (input.screenshotUrl) {
     attempts.push({
       kind: "screenshot",
       run: () => briefFromImage(input.screenshotUrl as string),
+    });
+    // Second, more insistent pass over the same capture.
+    attempts.push({
+      kind: "screenshot",
+      run: () => briefFromImage(input.screenshotUrl as string, true),
     });
   }
   if (input.videoUrl) {
@@ -442,21 +549,32 @@ async function ingestUploads(
     });
   }
 
+  let lastProblem = "";
+
   for (const attempt of attempts) {
     try {
       const brief = await attempt.run();
-      if (brief.readable && (brief.facts ?? "").trim().length > 80) {
+      if (briefIsUsable(brief)) {
+        const facts = (brief.facts ?? "").trim();
         return {
           kind: attempt.kind,
           headline: (brief.headline ?? "").trim(),
-          facts: (brief.facts ?? "").trim(),
+          facts,
           sourceName:
             normalizeSourceName(brief.outlet || domainOf(link)) ||
             domainOf(link),
           sourceUrl: link,
           people: Array.isArray(brief.people) ? brief.people.slice(0, 5) : [],
+          scene: (brief.scene ?? "").trim() || undefined,
+          warning:
+            brief.readable === false
+              ? "El material se leyo con dificultad. Revise el borrador con cuidado antes de publicar."
+              : facts.length < MIN_UPLOAD_FACTS * 2
+                ? "El material aportaba pocos hechos. La nota es breve a proposito: no se agrego nada que no estuviera en la fuente."
+                : undefined,
         };
       }
+      if ((brief.problem ?? "").trim()) lastProblem = brief.problem as string;
     } catch (error) {
       console.error(
         `[ingest] ${attempt.kind} fallo:`,
@@ -465,8 +583,10 @@ async function ingestUploads(
     }
   }
 
+  // Hand-pasted text is the last resort. Its bar is also lowered, since the
+  // editor typed it deliberately and is accountable for it.
   const pasted = (input.pastedText ?? "").trim();
-  if (pasted.length > 120) {
+  if (pasted.length >= MIN_UPLOAD_FACTS) {
     return {
       kind: "screenshot",
       headline: "",
@@ -474,6 +594,20 @@ async function ingestUploads(
       sourceName: normalizeSourceName(domainOf(link)) || domainOf(link),
       sourceUrl: link,
       people: [],
+    };
+  }
+
+  // Nothing usable. Hand back the model's own explanation when it gave one, so
+  // the editor learns whether the capture was unreadable or merely empty.
+  if (lastProblem) {
+    return {
+      kind: input.videoUrl && !input.screenshotUrl ? "video" : "screenshot",
+      headline: "",
+      facts: "",
+      sourceName: "",
+      sourceUrl: link,
+      people: [],
+      problem: lastProblem,
     };
   }
 

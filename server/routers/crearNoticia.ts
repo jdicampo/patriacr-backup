@@ -33,6 +33,7 @@ import {
 import { inspectPublishableImage } from "../screenshotDetector";
 import { writeManualDraft } from "../manualWriter";
 import { renderCoverImage, sanitizeBody } from "../newsroom";
+import { assessScene, buildScenePrompt } from "../scenePrompt";
 import { buildUniqueSlug, insertArticle } from "../newsroomDb";
 
 const sectionSchema = z.enum(SECTION_KEYS);
@@ -233,6 +234,11 @@ export const crearNoticiaRouter = router({
         section: input.section,
       });
 
+      // The scene is offered to the editor so the "generate cover" checkbox can
+      // show what it would be drawing, and be disabled when it would only be
+      // guessing.
+      const sceneCheck = assessScene(brief.scene ?? "");
+
       return {
         draft,
         fuente: {
@@ -244,7 +250,18 @@ export const crearNoticiaRouter = router({
           /** Facts kept so the editor can audit what the note was built from. */
           facts: brief.facts,
         },
-        aviso: metaLink && brief.kind !== "link" ? META_BLOCKED_MESSAGE : null,
+        /**
+         * What the source material looked like, and whether that is enough to
+         * recreate as a cover image.
+         */
+        escena: {
+          descripcion: sceneCheck.cleaned,
+          disponible: sceneCheck.usable,
+          motivo: sceneCheck.reason,
+        },
+        aviso:
+          brief.warning ??
+          (metaLink && brief.kind !== "link" ? META_BLOCKED_MESSAGE : null),
       };
     }),
 
@@ -273,6 +290,13 @@ export const crearNoticiaRouter = router({
         videoUrl: z.string().max(1000).optional(),
         /** Prompt for the fallback artwork when no image is supplied. */
         imagePrompt: z.string().max(1200).optional(),
+        /**
+         * Editor asked for the cover to be generated from the scene the source
+         * material showed. Ignored when an own image is supplied.
+         */
+        generarDesdeEscena: z.boolean().default(false),
+        /** Scene description returned by `extraer`, echoed back by the UI. */
+        escena: z.string().max(1200).optional(),
         people: z.array(z.string().max(120)).max(5).default([]),
         publicar: z.boolean().default(true),
       })
@@ -313,13 +337,21 @@ export const crearNoticiaRouter = router({
 
       // No editor image: fall back to the newsroom's own cover policy.
       if (!imageUrl) {
+        // When the editor ticked the box, the cover recreates the scene the
+        // source showed instead of illustrating the headline in the abstract.
+        // `people` is deliberately dropped in that mode: pulling a free
+        // portrait would abandon the scene the editor asked for.
+        const scene = input.escena?.trim() ?? "";
+        const useScene = input.generarDesdeEscena && assessScene(scene).usable;
+
         const cover = await renderCoverImage(
           {
-            imagePrompt:
-              input.imagePrompt?.trim() ||
-              `Editorial establishing shot illustrating the context of this news story: ${title}`,
+            imagePrompt: useScene
+              ? buildScenePrompt(scene, title)
+              : input.imagePrompt?.trim() ||
+                `Editorial establishing shot illustrating the context of this news story: ${title}`,
             title,
-            people: input.people,
+            people: useScene ? [] : input.people,
           },
           input.section
         );
@@ -341,7 +373,10 @@ export const crearNoticiaRouter = router({
         description,
         body,
         imageUrl: imageUrl || null,
-        imagePrompt: input.imagePrompt?.trim() || null,
+        imagePrompt:
+          input.generarDesdeEscena && input.escena?.trim()
+            ? input.escena.trim().slice(0, 1000)
+            : input.imagePrompt?.trim() || null,
         imageSource,
         imageCredit,
         imageLicense,

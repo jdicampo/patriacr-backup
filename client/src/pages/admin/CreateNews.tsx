@@ -54,6 +54,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { trpc } from "@/lib/trpc";
+import { Checkbox } from "@/components/ui/checkbox";
 
 type Verdict = {
   isScreenshot: boolean;
@@ -80,6 +81,13 @@ type DraftState = {
   sourceUrl: string;
   imagePrompt: string;
   people: string[];
+};
+
+/** What the source material showed, and whether it can seed a cover image. */
+type SceneState = {
+  descripcion: string;
+  disponible: boolean;
+  motivo: string;
 };
 
 const readAsBase64 = (file: File): Promise<string> =>
@@ -258,6 +266,10 @@ export default function CreateNews() {
   );
   const [factsUsed, setFactsUsed] = useState("");
   const [sourceKind, setSourceKind] = useState<string>("");
+  /** Scene the source material showed, offered as a basis for the cover. */
+  const [scene, setScene] = useState<SceneState | null>(null);
+  /** Editor asked for the cover to recreate that scene. */
+  const [generateFromScene, setGenerateFromScene] = useState(false);
 
   const upload = trpc.crearNoticia.subirArchivo.useMutation();
   const extract = trpc.crearNoticia.extraer.useMutation();
@@ -327,6 +339,10 @@ export default function CreateNews() {
       });
       setFactsUsed(result.fuente.facts);
       setSourceKind(result.fuente.kind);
+      setScene(result.escena);
+      // Offer the scene cover by default when the source showed something
+      // recreatable and the editor has not supplied an image of their own.
+      setGenerateFromScene(result.escena.disponible && !coverImage);
       if (result.aviso) toast.warning(result.aviso);
       toast.success("Borrador listo. Revíselo antes de publicar.");
     } catch (error) {
@@ -342,6 +358,16 @@ export default function CreateNews() {
     setDraft(prev => (prev ? { ...prev, ...value } : prev));
 
   const coverBlocked = Boolean(coverImage && !coverImage.aceptada);
+
+  /**
+   * The scene cover only applies when there is no usable image of the editor's
+   * own: an uploaded photograph always outranks a generated recreation.
+   */
+  const useSceneCover = Boolean(
+    generateFromScene &&
+      scene?.disponible &&
+      !(coverImage && coverImage.aceptada)
+  );
 
   const submit = async (goLive: boolean) => {
     if (!draft) return;
@@ -365,6 +391,8 @@ export default function CreateNews() {
         imageFileName: coverImage?.fileName,
         videoUrl: publishVideo?.url,
         imagePrompt: draft.imagePrompt || undefined,
+        generarDesdeEscena: useSceneCover,
+        escena: scene?.descripcion || undefined,
         people: draft.people,
         publicar: goLive,
       });
@@ -536,6 +564,66 @@ export default function CreateNews() {
             </p>
           )}
 
+          {/*
+            Scene-based cover. Offered right below the upload slot because it is
+            the alternative to uploading: recreate what the source showed instead
+            of illustrating the headline in the abstract. Never a copy of the
+            capture — the prompt forbids interface chrome and faces.
+          */}
+          <div
+            className={`border p-3 ${
+              useSceneCover
+                ? "border-emerald-600/50 bg-emerald-950/10"
+                : "border-border bg-muted/20"
+            }`}
+          >
+            <label className="flex cursor-pointer items-start gap-3">
+              <Checkbox
+                className="mt-0.5"
+                checked={generateFromScene}
+                disabled={!scene?.disponible || Boolean(coverImage?.aceptada)}
+                onCheckedChange={value => setGenerateFromScene(value === true)}
+              />
+              <span className="text-sm">
+                <span className="flex items-center gap-2 font-medium">
+                  <Sparkles className="h-4 w-4" />
+                  Crear imagen parecida a la del pantallazo
+                </span>
+                <span className="mt-1 block text-xs text-muted-foreground">
+                  Genera una fotografía original que recrea el lugar, la hora y
+                  el clima que mostraba la fuente. No copia la captura: sin
+                  interfaz, sin rótulos y sin rostros identificables.
+                </span>
+              </span>
+            </label>
+
+            {!draft ? (
+              <p className="mt-2 pl-7 text-xs text-muted-foreground">
+                Disponible después de leer la fuente.
+              </p>
+            ) : !scene?.disponible ? (
+              <p className="mt-2 flex items-start gap-2 pl-7 text-xs text-muted-foreground">
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                {scene?.motivo ??
+                  "El material no aportó una escena que se pueda recrear."}
+              </p>
+            ) : coverImage?.aceptada ? (
+              <p className="mt-2 pl-7 text-xs text-muted-foreground">
+                Su imagen verificada tiene prioridad. Quítela si prefiere la
+                imagen generada.
+              </p>
+            ) : (
+              <details className="mt-2 pl-7">
+                <summary className="cursor-pointer text-xs text-muted-foreground">
+                  Ver la escena que se recreará
+                </summary>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {scene.descripcion}
+                </p>
+              </details>
+            )}
+          </div>
+
           <FileRow
             label="Video a publicar (opcional)"
             hint="Se muestra dentro de la nota publicada."
@@ -677,7 +765,9 @@ export default function CreateNews() {
                     ? "Su imagen verificada."
                     : coverBlocked
                       ? "Ninguna: la imagen cargada fue rechazada por parecer un pantallazo."
-                      : "Foto de licencia libre o ilustración de contexto sin rostros."}
+                      : useSceneCover
+                        ? "Imagen generada que recrea la escena del pantallazo, sin interfaz ni rostros."
+                        : "Foto de licencia libre o ilustración de contexto sin rostros."}
                 </p>
               </div>
             </aside>

@@ -410,3 +410,12 @@ medios que te pase, elimina las q no son reales".
 - [x] Promocion automatica a admin al iniciar sesion con un correo autorizado (upsertUser)
 - [x] Mensaje de "cuenta sin permisos" explica la lista de editores
 - [x] Pruebas vitest de la lista de correos autorizados (165 pruebas pasando)
+
+## Ronda 19 - Nota desde el pantallazo y portada por escena
+
+- [x] El pantallazo solo debe producir la nota cuando el enlace no se puede leer
+- [x] La lectura del pantallazo describe tambien la escena visible (para la portada)
+- [x] Casilla "Crear imagen parecida a la del pantallazo"
+- [x] La imagen generada recrea la escena sin copiar la captura ni mostrar interfaz
+- [x] Mensajes de error claros cuando el pantallazo no tiene texto legible
+- [x] Pruebas vitest del flujo solo-pantallazo y del prompt de escena (180 pasando)
