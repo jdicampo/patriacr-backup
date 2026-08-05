@@ -430,6 +430,36 @@ export default function Social() {
                 {probe?.error && (
                   <p className="text-xs text-destructive">{probe.error}</p>
                 )}
+                {probe?.tokenStatus && (
+                  <div
+                    className={
+                      probe.tokenStatus.level === "expired"
+                        ? "rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+                        : probe.tokenStatus.level === "warning"
+                          ? "rounded-md border border-amber-400/50 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+                          : "rounded-md border border-[var(--clc-border)] px-3 py-2 text-xs text-[var(--clc-muted)]"
+                    }>
+                    <p className="flex items-start gap-2">
+                      {probe.tokenStatus.level === "expired" ? (
+                        <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      ) : probe.tokenStatus.level === "warning" ? (
+                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      ) : probe.tokenStatus.level === "permanent" ? (
+                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                      ) : (
+                        <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      )}
+                      <span>{probe.tokenStatus.message}</span>
+                    </p>
+                    {(probe.tokenStatus.level === "warning" ||
+                      probe.tokenStatus.level === "expired") && (
+                      <p className="mt-1.5 pl-5.5">
+                        Los pasos para generar el token permanente están en la
+                        guía GUIA-REDES.md del proyecto.
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </section>

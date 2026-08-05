@@ -273,6 +273,36 @@ export type CredentialProbe = {
 };
 
 /**
+ * Asks Meta when the stored Page token stops working.
+ *
+ * `debug_token` answers `expires_at: 0` for tokens that never expire, which is
+ * exactly the state the newsroom wants; anything else is a countdown the panel
+ * must surface before a scheduled post discovers it the hard way.
+ *
+ * Returns `null` when the answer cannot be trusted (network error, missing
+ * field), so callers can tell "no expiry" apart from "unknown".
+ */
+export async function fetchTokenExpiry(): Promise<
+  { neverExpires: true } | { neverExpires: false; expiresAt: Date } | null
+> {
+  const credentials = getMetaCredentials();
+  if (!hasFacebookCredentials(credentials)) return null;
+  try {
+    const payload = await graphGet("debug_token", {
+      input_token: credentials.pageToken,
+      access_token: credentials.pageToken,
+    });
+    const data = payload.data as { expires_at?: unknown } | undefined;
+    const raw = Number(data?.expires_at ?? Number.NaN);
+    if (!Number.isFinite(raw)) return null;
+    if (raw === 0) return { neverExpires: true };
+    return { neverExpires: false, expiresAt: new Date(raw * 1000) };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Checks the stored credentials without publishing anything, so the panel can
  * tell an editor "the token expires on such a date" instead of only finding out
  * when a scheduled post fails.
@@ -294,17 +324,24 @@ export async function probeMetaCredentials(): Promise<CredentialProbe> {
     const ig = page.instagram_business_account as
       | { username?: string }
       | undefined;
+    const expiry = await fetchTokenExpiry();
     return {
       facebookReady: true,
       instagramReady: hasInstagramCredentials(credentials),
       pageName: typeof page.name === "string" ? page.name : undefined,
       instagramUsername: ig?.username,
+      expiresAt:
+        expiry && expiry.neverExpires === false ? expiry.expiresAt : undefined,
     };
   } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const expiry = await fetchTokenExpiry();
     return {
       facebookReady: false,
       instagramReady: false,
-      error: error instanceof Error ? error.message : String(error),
+      error: message,
+      expiresAt:
+        expiry && expiry.neverExpires === false ? expiry.expiresAt : undefined,
     };
   }
 }

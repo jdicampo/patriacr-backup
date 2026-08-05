@@ -25,7 +25,8 @@ import {
   readSocialSettings,
   runSocialTick,
 } from "../socialQueue";
-import { probeMetaCredentials } from "../socialMeta";
+import { fetchTokenExpiry, probeMetaCredentials } from "../socialMeta";
+import { describeTokenExpiry } from "../../shared/tokenExpiry";
 
 const networkSchema = z.enum(["facebook", "instagram"]);
 
@@ -90,7 +91,20 @@ export const socialRouter = router({
    * Live check against the Graph API. Separated from `overview` so a Meta
    * outage or an expired token slows down one card instead of the whole page.
    */
-  credentials: adminProcedure.query(() => probeMetaCredentials()),
+  credentials: adminProcedure.query(async () => {
+    const [probe, expiry] = await Promise.all([
+      probeMetaCredentials(),
+      fetchTokenExpiry(),
+    ]);
+    const tokenStatus = describeTokenExpiry({
+      expiresAt:
+        expiry && expiry.neverExpires === false
+          ? expiry.expiresAt.getTime()
+          : null,
+      neverExpires: expiry?.neverExpires === true,
+    });
+    return { ...probe, tokenStatus };
+  }),
 
   updateSettings: adminProcedure
     .input(settingsSchema)

@@ -156,6 +156,8 @@ export const CONFIG_KEYS = {
   socialBacklogTarget: "socialBacklogTarget",
   socialMinRating: "socialMinRating",
   socialSiteUrl: "socialSiteUrl",
+  /** Last token-expiry notice sent to the owner, as `level:daysLeft`. */
+  socialTokenNotice: "socialTokenNotice",
 } as const;
 
 export type ConfigKey = (typeof CONFIG_KEYS)[keyof typeof CONFIG_KEYS];
@@ -201,6 +203,7 @@ export const CONFIG_DEFAULTS: Record<ConfigKey, string> = {
   socialBacklogTarget: "10",
   socialMinRating: "4",
   socialSiteUrl: "https://patriacr.com",
+  socialTokenNotice: "",
 };
 
 /**

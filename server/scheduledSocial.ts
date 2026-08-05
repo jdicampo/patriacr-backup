@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { sdk } from "./_core/sdk";
 import { runSocialTick } from "./socialQueue";
+import { checkTokenExpiryAndNotify } from "./tokenWatch";
 import type { SocialNetwork } from "../drizzle/schema";
 
 const isNetwork = (value: unknown): value is SocialNetwork =>
@@ -38,11 +39,21 @@ export async function handleScheduledSocial(req: Request, res: Response) {
       networks: networks && networks.length > 0 ? networks : undefined,
     });
 
+    // Piggy-backs on the existing cadence instead of adding a second cron.
+    // Never allowed to fail the tick: `checkTokenExpiryAndNotify` swallows its
+    // own errors and only reports what happened.
+    const token = await checkTokenExpiryAndNotify();
+
     res.json({
       ok: true,
       enabled: settings.enabled,
       posted: results.filter(result => result.status === "posted").length,
       results,
+      token: {
+        level: token.status.level,
+        daysLeft: token.status.daysLeft,
+        notified: token.notified,
+      },
     });
   } catch (error) {
     // Surfaced verbatim by the platform's Investigate flow.
