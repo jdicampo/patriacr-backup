@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useParams } from "wouter";
 import {
   ArrowLeft,
@@ -7,6 +7,7 @@ import {
   Save,
   Sparkles,
   Trash2,
+  Upload,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -66,6 +67,8 @@ export default function ArticleEditor() {
   const utils = trpc.useUtils();
   const [form, setForm] = useState<FormState>(EMPTY);
   const [loadedId, setLoadedId] = useState<number | null>(null);
+  // Held so the hidden file input can be opened from a styled button.
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const existing = trpc.admin.article.useQuery(
     { id: articleId as number },
@@ -131,6 +134,35 @@ export default function ArticleEditor() {
     },
     onError: () => toast.error("No se pudo generar la imagen"),
   });
+
+  const uploadImage = trpc.admin.uploadArticleImage.useMutation({
+    onSuccess: result => {
+      update({ imageUrl: result.url });
+      toast.success("Imagen subida");
+    },
+    // The server explains each refusal (format, size, not an image), so show it
+    // rather than a generic failure the editor cannot act on.
+    onError: error => toast.error(error.message || "No se pudo subir la imagen"),
+  });
+
+  const handleFilePicked = (file: File | undefined) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onerror = () => toast.error("No se pudo leer el archivo");
+    reader.onload = () => {
+      const value = typeof reader.result === "string" ? reader.result : "";
+      if (!value) {
+        toast.error("No se pudo leer el archivo");
+        return;
+      }
+      uploadImage.mutate({
+        data: value,
+        contentType: file.type,
+        articleId: isEdit ? (articleId as number) : undefined,
+      });
+    };
+    reader.readAsDataURL(file);
+  };
 
   const saving = createArticle.isPending || updateArticle.isPending;
 
@@ -348,6 +380,28 @@ export default function ArticleEditor() {
                 value={form.imageUrl}
                 placeholder="https://..."
                 onChange={event => update({ imageUrl: event.target.value })} />
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                className="hidden"
+                onChange={event => {
+                  handleFilePicked(event.target.files?.[0]);
+                  // Cleared so picking the same file twice fires onChange again.
+                  event.target.value = "";
+                }} />
+              <Button
+                variant="outline"
+                className="w-full"
+                disabled={uploadImage.isPending}
+                onClick={() => fileInputRef.current?.click()}>
+                {uploadImage.isPending ? (
+                  <Loader2 className="animate-spin" />
+                ) : (
+                  <Upload />
+                )}
+                Subir una imagen
+              </Button>
               <Button
                 variant="outline"
                 className="w-full"
@@ -368,8 +422,9 @@ export default function ArticleEditor() {
                 Generar imagen con IA
               </Button>
               <p className="text-xs text-muted-foreground">
-                Requiere un título de al menos 10 caracteres. Puede pegar
-                cualquier URL de imagen.
+                Puede subir una imagen propia (JPG, PNG, WEBP o GIF, hasta 8 MB),
+                pegar cualquier URL, o generarla con IA. Generar con IA requiere un
+                título de al menos 10 caracteres.
               </p>
             </section>
           </div>

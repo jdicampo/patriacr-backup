@@ -462,6 +462,24 @@ medios que te pase, elimina las q no son reales".
       cadena de canje (token de usuario -> token de 60 dias -> token de Pagina).
       El token de Pagina resultante no tiene fecha de caducidad (expires_at=0),
       asi que no hay que renovarlo mas. Ver server/metaTokenExchange.ts
+## Ronda 37 — subir una imagen propia al editar una nota (05-ago-2026)
+
+Reportado: "Al editar la nota, en la imagen, da la opcion de subir un archivo...
+es decir una imagen". Hoy el editor solo permite generar con IA o pegar una URL,
+asi que una foto del celular o del archivo propio no se puede usar.
+
+- [x] `admin.uploadArticleImage`: recibe la imagen en base64, la valida y la guarda
+      en el almacenamiento del proyecto; si la nota ya existe, fija la portada
+- [x] Validacion por los bytes del archivo (firma real), no por el tipo que declara
+      el navegador: un ejecutable renombrado se rechaza. JPG, PNG, WEBP y GIF,
+      hasta 8 MB
+- [x] Boton "Subir una imagen" en el editor, junto a "Generar imagen con IA", con
+      vista previa inmediata y mensaje de error accionable
+- [x] 17 pruebas vitest; verificada la subida real de extremo a extremo (guardado
+      en S3 y descarga por /manus-storage con content-type correcto)
+
+## Pendientes que dependen del usuario
+
 - [ ] Guardar META_IG_ID cuando @patriacr quede vinculada. Verificado el 05-ago-2026
       con el token permanente: la Pagina no reporta instagram_business_account ni
       connected_instagram_account, o sea que el vinculo aun no existe del lado de

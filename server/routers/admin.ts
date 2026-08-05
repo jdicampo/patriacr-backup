@@ -11,6 +11,12 @@ import { applySourceCeiling } from "../../shared/sourceRatings";
 import { adminProcedure, router } from "../_core/trpc";
 import { generateImage } from "../_core/imageGeneration";
 import {
+  buildImageKey,
+  IMAGE_ERROR_MESSAGES,
+  validateImagePayload,
+} from "../imageUpload";
+import { storagePut } from "../storage";
+import {
   buildUniqueSlug,
   deleteArticle,
   deleteContactMessage,
@@ -284,6 +290,43 @@ export const adminRouter = router({
           message: "No se pudo generar la imagen",
         });
       }
+      if (input.articleId) {
+        await updateArticle(input.articleId, { imageUrl: url });
+      }
+      return { url };
+    }),
+
+  /**
+   * Stores a cover image the editor picked from their own device.
+   *
+   * Base64 over tRPC rather than a separate multipart endpoint: the payload is
+   * capped at a few megabytes, and this keeps the call type-safe and authorised
+   * like every other admin procedure. When an articleId is supplied the cover is
+   * saved right away, matching how the AI generation path already behaves.
+   */
+  uploadArticleImage: adminProcedure
+    .input(
+      z.object({
+        /** Base64, with or without the `data:` prefix a FileReader produces. */
+        data: z.string().min(1).max(12_000_000),
+        contentType: z.string().max(100).default(""),
+        articleId: z.number().int().positive().optional(),
+      })
+    )
+    .mutation(async ({ input }) => {
+      const result = validateImagePayload(input.data, input.contentType);
+      if (!result.ok) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: IMAGE_ERROR_MESSAGES[result.error],
+        });
+      }
+
+      const { url } = await storagePut(
+        buildImageKey(result.type, input.articleId),
+        result.bytes,
+        result.type
+      );
       if (input.articleId) {
         await updateArticle(input.articleId, { imageUrl: url });
       }
