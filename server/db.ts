@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { InsertUser, users } from "../drizzle/schema";
 import { ENV } from './_core/env';
+import { isEditorEmail } from "../shared/editorAccess";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -56,6 +57,11 @@ export async function upsertUser(user: InsertUser): Promise<void> {
       values.role = user.role;
       updateSet.role = user.role;
     } else if (user.openId === ENV.ownerOpenId) {
+      values.role = 'admin';
+      updateSet.role = 'admin';
+    } else if (isEditorEmail(user.email)) {
+      // Correo en la lista de editores autorizados: se le abre el panel de
+      // redaccion desde su primer ingreso, sin trabajo manual en la base.
       values.role = 'admin';
       updateSet.role = 'admin';
     }

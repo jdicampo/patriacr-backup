@@ -403,3 +403,10 @@ medios que te pase, elimina las q no son reales".
 - [x] Enlace "Crear noticia" en el menu lateral del panel
 - [x] Pruebas vitest: extractor, detector de pantallazos y politica de medios (159 pruebas pasando)
 - [x] Verificacion visual en escritorio (1280) y movil (375)
+
+## Ronda 18 - Acceso de editores al panel
+
+- [x] Lista de correos autorizados como editores (shared/editorAccess.ts, incluye ntpa0218@gmail.com)
+- [x] Promocion automatica a admin al iniciar sesion con un correo autorizado (upsertUser)
+- [x] Mensaje de "cuenta sin permisos" explica la lista de editores
+- [x] Pruebas vitest de la lista de correos autorizados (165 pruebas pasando)

@@ -100,8 +100,9 @@ export function AdminShell({
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           La cuenta <span className="font-medium">{user?.email}</span> no tiene
-          rol de administrador. Pida al propietario del sitio que la habilite
-          desde la sección de ajustes.
+          acceso a la redacción. Pida al propietario del sitio que agregue este
+          correo a la lista de editores autorizados; el permiso queda activo en
+          el siguiente inicio de sesión.
         </p>
         <div className="mt-6 flex justify-center gap-2">
           <Button variant="outline" onClick={() => logout()}>
