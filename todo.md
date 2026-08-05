@@ -382,3 +382,24 @@ medios que te pase, elimina las q no son reales".
 - [x] Quitar el hipervinculo de la fuente en la nota publica (solo nombre del medio, sin enlace)
 - [x] Dejar de exponer sourceUrl e imageSourceUrl en la API publica
 - [x] Mantener el enlace verificable solo en el panel de administracion
+
+## Ronda 17 - Panel /crearnoticia
+- [x] Seccion 1 FUENTE: enlace de la noticia (prioridad 1) con extraccion de contenido real
+- [x] Seccion 1 FUENTE: pantallazo de la noticia leido por vision (OCR) para obtener los hechos
+- [x] Seccion 1 FUENTE: video de la noticia transcrito para obtener los hechos
+- [x] El material de la seccion 1 NUNCA se publica ni se guarda como portada
+      (se guarda en crearnoticia/fuente, el paso publicar no lee esos campos)
+- [x] Detector anti-pantallazo (nombre de archivo + revision visual) en server/screenshotDetector.ts
+- [x] Seccion 2 MEDIOS: imagen a publicar con verificacion anti-pantallazo obligatoria
+      (revision al subir y de nuevo al publicar; el boton se bloquea si fue rechazada)
+- [x] Seccion 2 MEDIOS: video a publicar mostrado en la nota publica
+- [x] Campo videoUrl en el esquema de articulos (migracion 0006 aplicada y verificada)
+- [x] Portada por defecto cuando no hay medio propio: foto libre real o arte sin rostros
+      (reutiliza renderCoverImage del motor automatico)
+- [x] Redaccion con las reglas editoriales y verificacion de la nota (server/manualWriter.ts)
+- [x] Pagina /crearnoticia protegida con la autenticacion existente del sitio (AdminShell + adminProcedure)
+- [x] Vista previa editable antes de publicar (titular, bajada, cuerpo, seccion, rating, fuente, etiquetas)
+- [x] Auditoria: los hechos extraidos quedan visibles en un desplegable de la vista previa
+- [x] Enlace "Crear noticia" en el menu lateral del panel
+- [x] Pruebas vitest: extractor, detector de pantallazos y politica de medios (159 pruebas pasando)
+- [x] Verificacion visual en escritorio (1280) y movil (375)

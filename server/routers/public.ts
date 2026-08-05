@@ -52,6 +52,7 @@ const toPublicArticle = (row: {
   description: string;
   body: string;
   imageUrl: string | null;
+  videoUrl?: string | null;
   section: string;
   author: string | null;
   tags: string | null;
@@ -71,6 +72,7 @@ const toPublicArticle = (row: {
   description: row.description,
   body: row.body,
   imageUrl: row.imageUrl,
+  videoUrl: row.videoUrl ?? null,
   section: row.section as SectionKey,
   author: row.author,
   tags: row.tags ? row.tags.split(",").filter(Boolean) : [],

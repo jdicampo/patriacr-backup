@@ -15,6 +15,7 @@ import Overview from "./pages/admin/Overview";
 import ReviewQueue from "./pages/admin/ReviewQueue";
 import ArticleList from "./pages/admin/ArticleList";
 import ArticleEditor from "./pages/admin/ArticleEditor";
+import CreateNews from "./pages/admin/CreateNews";
 import Automation from "./pages/admin/Automation";
 import Subscribers from "./pages/admin/Subscribers";
 import Messages from "./pages/admin/Messages";
@@ -34,6 +35,8 @@ function Router() {
       <Route path="/dashboard/noticias" component={ArticleList} />
       <Route path="/dashboard/noticias/nueva" component={ArticleEditor} />
       <Route path="/dashboard/noticias/:id" component={ArticleEditor} />
+      <Route path="/crearnoticia" component={CreateNews} />
+      <Route path="/dashboard/crearnoticia" component={CreateNews} />
       <Route path="/dashboard/automatizacion" component={Automation} />
       <Route path="/dashboard/suscriptores" component={Subscribers} />
       <Route path="/dashboard/mensajes" component={Messages} />

@@ -128,6 +128,20 @@ export default function Article() {
               </figure>
             )}
 
+            {article.videoUrl && (
+              <figure className="mt-6">
+                <video
+                  src={article.videoUrl}
+                  controls
+                  preload="metadata"
+                  className="w-full bg-black"
+                />
+                <figcaption className="mt-2 border-l-2 border-border pl-3 text-xs text-muted-foreground">
+                  Video aportado a la redaccion de PatriaCR.
+                </figcaption>
+              </figure>
+            )}
+
             <div className="article-prose mt-7">
               <Streamdown>{article.body}</Streamdown>
             </div>

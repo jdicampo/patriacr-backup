@@ -10,6 +10,7 @@ import {
   Mail,
   Newspaper,
   PenSquare,
+  Radio,
   Settings,
   ShieldAlert,
   Users,
@@ -22,6 +23,7 @@ import { cn } from "@/lib/utils";
 
 const NAV = [
   { href: "/dashboard", label: "Resumen", icon: BarChart3 },
+  { href: "/crearnoticia", label: "Crear noticia", icon: Radio },
   { href: "/dashboard/revision", label: "Cola de revisión", icon: Inbox },
   { href: "/dashboard/noticias", label: "Todas las notas", icon: Newspaper },
   { href: "/dashboard/noticias/nueva", label: "Nueva nota", icon: PenSquare },

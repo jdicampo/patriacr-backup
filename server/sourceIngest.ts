@@ -1,0 +1,481 @@
+/**
+ * Turns whatever an editor pastes into `/crearnoticia` into a factual brief the
+ * newsroom can write from.
+ *
+ * Three inputs are supported, in a fixed priority order that is an editorial
+ * rule rather than an implementation detail:
+ *
+ *   1. A link to the original reporting. Always preferred, because the outlet,
+ *      the publication date and the wording can all be audited later.
+ *   2. A screenshot of the story. Read with a vision model when the page cannot
+ *      be fetched (Meta walls Facebook/Instagram posts behind a login).
+ *   3. A video of the story. Its audio narration is transcribed.
+ *
+ * The material ingested here is *evidence*, never publishable media: the
+ * screenshot and the video are used to learn the facts and are then discarded
+ * from the article record. Publishable media travels through a separate path.
+ */
+
+import { invokeLLM } from "./_core/llm";
+import { normalizeSourceName } from "../shared/sections";
+
+/** Model used to read screenshots and video narration. */
+export const INGEST_MODEL = "gpt-5-mini";
+
+export type SourceKind = "link" | "screenshot" | "video";
+
+export type SourceBrief = {
+  /** Which input the facts came from. */
+  kind: SourceKind;
+  /** Headline as published by the original outlet, when discoverable. */
+  headline: string;
+  /** Plain-text account of the facts, used as the only permitted material. */
+  facts: string;
+  /** Bare domain of the outlet, e.g. "crhoy.com". Empty when unknown. */
+  sourceName: string;
+  /** Canonical link to the reporting, kept for auditing only. */
+  sourceUrl: string;
+  /** Publication instant of the original item when it could be determined. */
+  publishedAt?: number;
+  /** Real people the story is about, for free-photo lookup. */
+  people: string[];
+  /** Set when the input could not be read; the caller must not invent content. */
+  problem?: string;
+};
+
+/** Hosts whose post content Meta hides behind a login wall. */
+const META_HOSTS = [
+  "facebook.com",
+  "fb.com",
+  "fb.watch",
+  "m.facebook.com",
+  "web.facebook.com",
+  "instagram.com",
+  "instagr.am",
+];
+
+export const isMetaUrl = (raw: string): boolean => {
+  try {
+    const host = new URL(raw).hostname.replace(/^www\./, "").toLowerCase();
+    return META_HOSTS.some(meta => host === meta || host.endsWith(`.${meta}`));
+  } catch {
+    return false;
+  }
+};
+
+export const domainOf = (raw: string): string => {
+  try {
+    return new URL(raw).hostname.replace(/^www\./, "").toLowerCase();
+  } catch {
+    return "";
+  }
+};
+
+/** Strips tags, scripts and boilerplate so the model sees readable prose. */
+export const htmlToText = (html: string): string => {
+  let text = html;
+  text = text.replace(/<script[\s\S]*?<\/script>/gi, " ");
+  text = text.replace(/<style[\s\S]*?<\/style>/gi, " ");
+  text = text.replace(/<noscript[\s\S]*?<\/noscript>/gi, " ");
+  text = text.replace(/<!--[\s\S]*?-->/g, " ");
+  // Keep paragraph boundaries so the model can tell sentences apart.
+  text = text.replace(/<\/(p|div|h[1-6]|li|br|section|article)>/gi, "\n");
+  text = text.replace(/<[^>]+>/g, " ");
+  text = text
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">");
+  return text.replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+};
+
+const metaTag = (html: string, property: string): string => {
+  const patterns = [
+    new RegExp(
+      `<meta[^>]+(?:property|name)=["']${property}["'][^>]+content=["']([^"']+)["']`,
+      "i"
+    ),
+    new RegExp(
+      `<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']${property}["']`,
+      "i"
+    ),
+  ];
+  for (const pattern of patterns) {
+    const match = html.match(pattern);
+    if (match?.[1]) return match[1].trim();
+  }
+  return "";
+};
+
+export type FetchedPage = {
+  html: string;
+  title: string;
+  description: string;
+  text: string;
+  publishedAt?: number;
+};
+
+/** Downloads a page with a browser-like user agent and a hard timeout. */
+export async function fetchPage(
+  url: string,
+  timeoutMs = 15000
+): Promise<FetchedPage | undefined> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, {
+      signal: controller.signal,
+      redirect: "follow",
+      headers: {
+        "user-agent":
+          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+        "accept-language": "es-CR,es;q=0.9,en;q=0.8",
+        accept: "text/html,application/xhtml+xml",
+      },
+    });
+    if (!response.ok) return undefined;
+    const html = await response.text();
+    if (!html.trim()) return undefined;
+
+    const published =
+      metaTag(html, "article:published_time") ||
+      metaTag(html, "og:published_time") ||
+      metaTag(html, "datePublished") ||
+      metaTag(html, "date");
+    const publishedAt = published ? Date.parse(published) : NaN;
+
+    return {
+      html,
+      title:
+        metaTag(html, "og:title") ||
+        metaTag(html, "twitter:title") ||
+        (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "").trim(),
+      description:
+        metaTag(html, "og:description") ||
+        metaTag(html, "twitter:description") ||
+        metaTag(html, "description"),
+      text: htmlToText(html),
+      publishedAt: Number.isFinite(publishedAt) ? publishedAt : undefined,
+    };
+  } catch {
+    return undefined;
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+const BRIEF_SCHEMA = {
+  name: "source_brief",
+  strict: true,
+  schema: {
+    type: "object",
+    additionalProperties: false,
+    required: ["headline", "facts", "outlet", "people", "readable", "problem"],
+    properties: {
+      headline: {
+        type: "string",
+        description:
+          "Titular tal como aparece en el material. Cadena vacia si no se distingue.",
+      },
+      facts: {
+        type: "string",
+        description:
+          "Relato en prosa de los hechos que REALMENTE aparecen en el material: quien, que, cuando, donde, cifras y declaraciones textuales. Prohibido agregar contexto que no este en el material. Cadena vacia si el material no es legible.",
+      },
+      outlet: {
+        type: "string",
+        description:
+          "Medio o cuenta que publico la informacion, como dominio o nombre visible. Cadena vacia si no aparece.",
+      },
+      people: {
+        type: "array",
+        maxItems: 5,
+        items: { type: "string" },
+        description:
+          "Nombres completos de personas reales mencionadas como protagonistas.",
+      },
+      readable: {
+        type: "boolean",
+        description:
+          "true solo si el material contiene hechos noticiosos concretos y suficientes para redactar una nota.",
+      },
+      problem: {
+        type: "string",
+        description:
+          "Cuando readable es false, explica en español que falto: pantalla de inicio de sesion, imagen ilegible, sin texto, etc.",
+      },
+    },
+  },
+} as const;
+
+type BriefPayload = {
+  headline?: string;
+  facts?: string;
+  outlet?: string;
+  people?: string[];
+  readable?: boolean;
+  problem?: string;
+};
+
+const parseBrief = (raw: string): BriefPayload => {
+  const cleaned = raw
+    .trim()
+    .replace(/^```(?:json)?/i, "")
+    .replace(/```$/, "")
+    .trim();
+  try {
+    return JSON.parse(cleaned) as BriefPayload;
+  } catch {
+    return {};
+  }
+};
+
+const textOf = (result: Awaited<ReturnType<typeof invokeLLM>>): string => {
+  const content = result.choices?.[0]?.message?.content;
+  if (typeof content === "string") return content;
+  if (Array.isArray(content)) {
+    return content
+      .map(part => (part.type === "text" ? part.text : ""))
+      .join("\n");
+  }
+  return "";
+};
+
+const EXTRACTOR_SYSTEM = [
+  "Eres un asistente de redaccion que EXTRAE hechos de material periodistico.",
+  "Tu unica tarea es reportar lo que el material dice literalmente.",
+  "PROHIBIDO agregar hechos, cifras, fechas, nombres o declaraciones que no aparezcan en el material.",
+  "PROHIBIDO completar la informacion con lo que recuerdes de tu entrenamiento.",
+  "Si el material es ilegible, esta vacio, o solo muestra una pantalla de inicio de sesion, marcas readable en false y explicas el problema.",
+  "Nunca inventes un titular ni un medio que no aparezca.",
+].join(" ");
+
+/** Reads the facts out of an article page's text. */
+async function briefFromText(
+  page: FetchedPage,
+  url: string
+): Promise<BriefPayload> {
+  const body = page.text.slice(0, 12000);
+  const result = await invokeLLM({
+    model: INGEST_MODEL,
+    messages: [
+      { role: "system", content: EXTRACTOR_SYSTEM },
+      {
+        role: "user",
+        content: [
+          `Extrae los hechos de esta pagina de noticias.`,
+          `URL: ${url}`,
+          page.title ? `Titulo declarado: ${page.title}` : "",
+          page.description ? `Bajada declarada: ${page.description}` : "",
+          "",
+          "CONTENIDO DE LA PAGINA:",
+          body,
+        ]
+          .filter(Boolean)
+          .join("\n"),
+      },
+    ],
+    responseFormat: { type: "json_schema", json_schema: BRIEF_SCHEMA as never },
+    maxTokens: 4000,
+  });
+  return parseBrief(textOf(result));
+}
+
+/** Reads the facts out of a screenshot with the vision model. */
+async function briefFromImage(imageUrl: string): Promise<BriefPayload> {
+  const result = await invokeLLM({
+    model: INGEST_MODEL,
+    messages: [
+      { role: "system", content: EXTRACTOR_SYSTEM },
+      {
+        role: "user",
+        content: [
+          {
+            type: "text",
+            text: [
+              "Esta imagen es un pantallazo de una noticia o de una publicacion en redes.",
+              "Transcribe y organiza los hechos que se leen en la imagen.",
+              "Si aparece el nombre del medio o de la cuenta, reportalo en outlet.",
+              "Si la imagen no tiene texto legible o solo muestra una pantalla de inicio de sesion, marca readable en false.",
+            ].join(" "),
+          },
+          { type: "image_url", image_url: { url: imageUrl, detail: "high" } },
+        ],
+      },
+    ],
+    responseFormat: { type: "json_schema", json_schema: BRIEF_SCHEMA as never },
+    maxTokens: 4000,
+  });
+  return parseBrief(textOf(result));
+}
+
+/** Reads the facts out of a video's narration. */
+async function briefFromVideo(videoUrl: string): Promise<BriefPayload> {
+  const result = await invokeLLM({
+    model: INGEST_MODEL,
+    messages: [
+      { role: "system", content: EXTRACTOR_SYSTEM },
+      {
+        role: "user",
+        content: [
+          {
+            type: "text",
+            text: [
+              "Este video es material periodistico.",
+              "Escucha la narracion y lee los rotulos en pantalla para extraer los hechos.",
+              "Si no se distingue informacion noticiosa concreta, marca readable en false.",
+            ].join(" "),
+          },
+          {
+            type: "file_url",
+            file_url: { url: videoUrl, mime_type: "video/mp4" },
+          },
+        ],
+      },
+    ],
+    responseFormat: { type: "json_schema", json_schema: BRIEF_SCHEMA as never },
+    maxTokens: 4000,
+  });
+  return parseBrief(textOf(result));
+}
+
+/**
+ * Signals that a Meta post could not be read automatically. The caller surfaces
+ * this to the editor so they can paste a screenshot instead — we never fall back
+ * to writing from the model's memory.
+ */
+export const META_BLOCKED_MESSAGE =
+  "Facebook e Instagram bloquean la lectura automatica de publicaciones. Suba un pantallazo de la publicacion en la seccion de fuente para que la nota se redacte con el contenido real.";
+
+export type IngestInput = {
+  link?: string;
+  /** Public URL of the uploaded screenshot (evidence only, never published). */
+  screenshotUrl?: string;
+  /** Public URL of the uploaded source video (evidence only, never published). */
+  videoUrl?: string;
+  /** Text the editor pasted by hand as a last resort. */
+  pastedText?: string;
+};
+
+/**
+ * Builds the factual brief. The link is always attempted first; the screenshot
+ * and video are fallbacks for material that cannot be fetched.
+ */
+export async function ingestSource(
+  input: IngestInput
+): Promise<SourceBrief> {
+  const link = (input.link ?? "").trim();
+  const empty: SourceBrief = {
+    kind: "link",
+    headline: "",
+    facts: "",
+    sourceName: "",
+    sourceUrl: link,
+    people: [],
+  };
+
+  // --- 1. The link, always the preferred source of facts. -------------------
+  if (link) {
+    const meta = isMetaUrl(link);
+    const page = meta ? undefined : await fetchPage(link);
+
+    if (page && page.text.length > 400) {
+      const brief = await briefFromText(page, link);
+      if (brief.readable && (brief.facts ?? "").trim().length > 120) {
+        return {
+          kind: "link",
+          headline: (brief.headline || page.title || "").trim(),
+          facts: (brief.facts ?? "").trim(),
+          sourceName:
+            normalizeSourceName(brief.outlet || domainOf(link)) ||
+            domainOf(link),
+          sourceUrl: link,
+          publishedAt: page.publishedAt,
+          people: Array.isArray(brief.people) ? brief.people.slice(0, 5) : [],
+        };
+      }
+    }
+
+    // The link could not be read. Fall through to the uploaded evidence, and
+    // remember why, so the editor gets an honest explanation.
+    const linkProblem = meta
+      ? META_BLOCKED_MESSAGE
+      : "No se pudo leer el contenido del enlace (el sitio lo bloquea o no devolvio texto).";
+
+    const fallback = await ingestUploads(input, link);
+    if (fallback) return fallback;
+
+    return { ...empty, problem: linkProblem };
+  }
+
+  // --- 2/3. No link at all: read the uploaded evidence. ---------------------
+  const fromUploads = await ingestUploads(input, "");
+  if (fromUploads) return fromUploads;
+
+  return {
+    ...empty,
+    problem:
+      "Debe aportar al menos un enlace, un pantallazo o un video de la noticia.",
+  };
+}
+
+/** Tries the screenshot, then the video, then hand-pasted text. */
+async function ingestUploads(
+  input: IngestInput,
+  link: string
+): Promise<SourceBrief | undefined> {
+  const attempts: Array<{ kind: SourceKind; run: () => Promise<BriefPayload> }> =
+    [];
+
+  if (input.screenshotUrl) {
+    attempts.push({
+      kind: "screenshot",
+      run: () => briefFromImage(input.screenshotUrl as string),
+    });
+  }
+  if (input.videoUrl) {
+    attempts.push({
+      kind: "video",
+      run: () => briefFromVideo(input.videoUrl as string),
+    });
+  }
+
+  for (const attempt of attempts) {
+    try {
+      const brief = await attempt.run();
+      if (brief.readable && (brief.facts ?? "").trim().length > 80) {
+        return {
+          kind: attempt.kind,
+          headline: (brief.headline ?? "").trim(),
+          facts: (brief.facts ?? "").trim(),
+          sourceName:
+            normalizeSourceName(brief.outlet || domainOf(link)) ||
+            domainOf(link),
+          sourceUrl: link,
+          people: Array.isArray(brief.people) ? brief.people.slice(0, 5) : [],
+        };
+      }
+    } catch (error) {
+      console.error(
+        `[ingest] ${attempt.kind} fallo:`,
+        error instanceof Error ? error.message : error
+      );
+    }
+  }
+
+  const pasted = (input.pastedText ?? "").trim();
+  if (pasted.length > 120) {
+    return {
+      kind: "screenshot",
+      headline: "",
+      facts: pasted,
+      sourceName: normalizeSourceName(domainOf(link)) || domainOf(link),
+      sourceUrl: link,
+      people: [],
+    };
+  }
+
+  return undefined;
+}

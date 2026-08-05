@@ -10,6 +10,7 @@ export type PublicArticle = {
   description: string;
   body: string;
   imageUrl: string | null;
+  videoUrl?: string | null;
   section: SectionKey;
   author: string | null;
   tags: string[];

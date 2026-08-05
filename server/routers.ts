@@ -3,6 +3,7 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, router } from "./_core/trpc";
 import { adminRouter } from "./routers/admin";
+import { crearNoticiaRouter } from "./routers/crearNoticia";
 import { publicRouter } from "./routers/public";
 
 export const appRouter = router({
@@ -22,6 +23,8 @@ export const appRouter = router({
   site: publicRouter,
   /** Editorial dashboard, restricted to users with the admin role. */
   admin: adminRouter,
+  /** The /crearnoticia desk: ingest a source, draft the note, publish it. */
+  crearNoticia: crearNoticiaRouter,
 });
 
 export type AppRouter = typeof appRouter;

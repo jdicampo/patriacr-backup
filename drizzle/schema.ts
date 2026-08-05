@@ -85,6 +85,13 @@ export const articles = mysqlTable(
     imageLicense: varchar("imageLicense", { length: 120 }),
     /** Commons file page, so the license can be verified by hand. */
     imageSourceUrl: text("imageSourceUrl"),
+    /**
+     * Publishable video for the story, uploaded by an editor. Only media the
+     * editor explicitly marks as publishable ever lands here: the screenshots
+     * and videos ingested as *evidence* of the source are used to read the facts
+     * and are never written to this column or to `imageUrl`.
+     */
+    videoUrl: text("videoUrl"),
     section: mysqlEnum("section", SECTION_VALUES).notNull(),
     /** Internal editorial score 1-5 driving homepage placement. */
     rating: int("rating").default(3).notNull(),
