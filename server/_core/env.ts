@@ -7,4 +7,16 @@ export const ENV = {
   isProduction: process.env.NODE_ENV === "production",
   forgeApiUrl: process.env.BUILT_IN_FORGE_API_URL ?? "",
   forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? "",
+  /**
+   * Meta (Facebook / Instagram) publishing credentials.
+   *
+   * `metaPageToken` must be a long-lived *Page* access token, not a user token:
+   * posting a comment as the Page with a user token fails with error 1705.
+   * `metaIgId` stays empty until @patriacr is converted to a professional
+   * account and linked to the Page — Instagram publishing is skipped while it is
+   * missing instead of failing the whole run.
+   */
+  metaPageId: process.env.META_PAGE_ID ?? "",
+  metaPageToken: process.env.META_PAGE_TOKEN ?? "",
+  metaIgId: process.env.META_IG_ID ?? "",
 };

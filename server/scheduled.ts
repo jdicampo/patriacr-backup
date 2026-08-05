@@ -13,6 +13,7 @@ import {
 } from "./newsroomDb";
 import { runNewsroom, type NewsroomSlot } from "./newsroom";
 import { EXECUTIVE_SLOT_SECTIONS } from "./newsroom";
+import { handleScheduledSocial } from "./scheduledSocial";
 
 /**
  * Each daily edition is split into two callbacks so a single invocation stays
@@ -131,4 +132,5 @@ export async function handleScheduledNewsroom(req: Request, res: Response) {
 /** Mounts the scheduled callbacks. Paths must live under `/api/scheduled/`. */
 export function registerScheduledRoutes(app: Express) {
   app.post("/api/scheduled/newsroom", handleScheduledNewsroom);
+  app.post("/api/scheduled/social", handleScheduledSocial);
 }

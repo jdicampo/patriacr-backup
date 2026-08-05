@@ -21,6 +21,7 @@ import {
   insertArticle,
   listRecentTitles,
 } from "./newsroomDb";
+import { applySourceCeiling } from "../shared/sourceRatings";
 import {
   collectFreshItems,
   DEFAULT_FRESHNESS_HOURS,
@@ -292,9 +293,17 @@ const clampRating = (value: unknown): number => {
  * to lead the front page, so its stories are floored at the front-page rating
  * even when the model is modest about their relevance.
  */
-const ratingForSlot = (value: unknown, slot: NewsroomSlot): number => {
+const ratingForSlot = (
+  value: unknown,
+  slot: NewsroomSlot,
+  sourceName?: string | null
+): number => {
   const rating = clampRating(value);
-  return slot === "executive" ? Math.max(rating, EXECUTIVE_SLOT_RATING) : rating;
+  const floored =
+    slot === "executive" ? Math.max(rating, EXECUTIVE_SLOT_RATING) : rating;
+  // The source ceiling is applied last so it also overrides the executive floor:
+  // a capped outlet must never be promoted to the front page.
+  return applySourceCeiling(floored, sourceName);
 };
 
 /** Domains that must never be promoted inside the body copy. */
@@ -618,7 +627,7 @@ export async function runNewsroomForSection(
         imageLicense: cover?.license ?? null,
         imageSourceUrl: cover?.sourcePage ?? null,
         section,
-        rating: ratingForSlot(draft.suggestedRating, slot),
+        rating: ratingForSlot(draft.suggestedRating, slot, sourceName),
         status: goLive ? "published" : "pending",
         publishedAt: goLive ? new Date() : null,
         factChecked: goLive,

@@ -147,6 +147,15 @@ export const CONFIG_KEYS = {
   newsFreshnessHours: "newsFreshnessHours",
   homeExpiryDays: "homeExpiryDays",
   sectionExpiryDays: "sectionExpiryDays",
+  socialEnabled: "socialEnabled",
+  socialToFacebook: "socialToFacebook",
+  socialToInstagram: "socialToInstagram",
+  socialLinkInComment: "socialLinkInComment",
+  socialMaxPerDay: "socialMaxPerDay",
+  socialMinGapMinutes: "socialMinGapMinutes",
+  socialBacklogTarget: "socialBacklogTarget",
+  socialMinRating: "socialMinRating",
+  socialSiteUrl: "socialSiteUrl",
 } as const;
 
 export type ConfigKey = (typeof CONFIG_KEYS)[keyof typeof CONFIG_KEYS];
@@ -180,6 +189,84 @@ export const CONFIG_DEFAULTS: Record<ConfigKey, string> = {
   newsFreshnessHours: "24",
   homeExpiryDays: "2",
   sectionExpiryDays: "7",
+  // Distribution to social networks starts switched off: it only begins once an
+  // editor turns it on from the panel, so a freshly deployed build can never
+  // start posting to the real Page by accident.
+  socialEnabled: "false",
+  socialToFacebook: "true",
+  socialToInstagram: "true",
+  socialLinkInComment: "true",
+  socialMaxPerDay: "18",
+  socialMinGapMinutes: "20",
+  socialBacklogTarget: "10",
+  socialMinRating: "4",
+  socialSiteUrl: "https://patriacr.com",
+};
+
+/**
+ * Hard ceiling imposed by Instagram: 25 published items per account in any
+ * rolling 24 hour window, with Reels and Stories counting against the same
+ * quota. Exceeding it returns API error 9, so the scheduler treats this as a
+ * wall rather than a target.
+ */
+export const INSTAGRAM_DAILY_HARD_LIMIT = 25;
+
+/** Editable bounds for the daily volume of social posts. */
+// The floor is 10 rather than 1 because the agreed brief is "10 to 20 stories a
+// day": a lower cap would silently starve the daily phase.
+export const SOCIAL_MAX_PER_DAY_MIN = 10;
+export const SOCIAL_MAX_PER_DAY_MAX = 20;
+
+/** Editable bounds for the spacing between two social posts, in minutes. */
+export const SOCIAL_MIN_GAP_MIN = 20;
+export const SOCIAL_MIN_GAP_MAX = 240;
+
+/**
+ * Spacing used while loading the one-time backlog of already published stories.
+ * Deliberately wider than the daily gap: the backlog exists to give the Page a
+ * credible posting history, so it should look paced rather than dumped at once.
+ */
+export const SOCIAL_BACKLOG_GAP_MINUTES = 30;
+
+/** Total stories the one-time backlog load is allowed to publish. */
+export const SOCIAL_BACKLOG_MAX = 10;
+
+/** Stories the one-time backlog load aims to publish. */
+export const SOCIAL_BACKLOG_TARGET = 10;
+
+/** Floor for the daily volume, so "10 to 20 a day" is honoured as a range. */
+export const SOCIAL_DAILY_TARGET_MIN = 10;
+
+/** Clamps a stored numeric setting into an allowed range. */
+export const parseBoundedInt = (
+  raw: string | number | undefined | null,
+  fallback: number,
+  min: number,
+  max: number
+): number => {
+  if (raw === null || raw === undefined || String(raw).trim() === "") {
+    return fallback;
+  }
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed)) return fallback;
+  const rounded = Math.round(parsed);
+  if (rounded < min) return min;
+  if (rounded > max) return max;
+  return rounded;
+};
+
+/** Reads a stored boolean-ish config value. */
+export const parseConfigFlag = (
+  raw: string | undefined | null,
+  fallback: boolean
+): boolean => {
+  if (raw === null || raw === undefined || String(raw).trim() === "") {
+    return fallback;
+  }
+  const value = String(raw).trim().toLowerCase();
+  if (["true", "1", "yes", "si", "sí", "on"].includes(value)) return true;
+  if (["false", "0", "no", "off"].includes(value)) return false;
+  return fallback;
 };
 
 /**

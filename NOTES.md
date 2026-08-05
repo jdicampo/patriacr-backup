@@ -161,3 +161,56 @@ Se administran desde Ajustes > Schedules en el panel de Manus (historial y "Run 
 - Scripts: `scripts/clean-bodies.mts` (limpieza retroactiva, ya ejecutada) y
   `scripts/verify-content.mts` (auditoria de solo lectura).
   Ultima auditoria: 25 notas, 0 con enlaces o dominios, 0 sin imagen, 20 con fuente.
+
+## Ronda 22 - Publicacion automatica en Facebook e Instagram
+
+### Credenciales confirmadas contra la API (5 ago 2026)
+- META_PAGE_ID = 1626707244243538  (Pagina "Patria CR" / diariopatriacr)
+- Token de Pagina obtenido y verificado como tipo PAGE. CADUCA pronto:
+  hay que reemplazarlo por uno de larga duracion generado desde
+  "Configuracion de la API con inicio de sesion con Facebook" de la app.
+- La app del token es 2017002815872008 (el usuario tiene varias apps creadas;
+  la clave secreta que envio pertenecia a 1967077070623502, de ahi el error
+  "Error validating client secret" al intentar el canje).
+- META_IG_ID: PENDIENTE. `instagram_business_account` de la Pagina viene vacio.
+  Hay un id alterno 17841403036807935 pero no devuelve username/followers:
+  es una cuenta respaldada por la Pagina, no @patriacr. El usuario debe
+  (1) poner @patriacr como cuenta de empresa y (2) vincularla a la Pagina.
+  Senal de exito: la Pagina devuelve un id que empieza por 178414 y ese id
+  responde con username=patriacr.
+
+### Endpoint de comentarios (doc oficial, actualizada 16 abr 2026)
+https://developers.facebook.com/documentation/pages-api/comments-mentions
+- POST /{page_post_id}/comments  con parametro `message` -> {"id": comment_id}
+- El autor del comentario es la Pagina.
+- Permisos que exige el doc: pages_manage_engagement, pages_read_engagement,
+  pages_read_user_engagement. Tareas sobre la Pagina: MODERATE y CREATE_CONTENT.
+- Error 1705 "There was an error posting to this wall" = se comento con token
+  de usuario en vez de token de Pagina.
+- FALTAN por conceder: pages_manage_engagement y pages_read_user_engagement.
+
+### Instagram
+- Primer comentario requiere ademas instagram_manage_comments.
+  (https://zernio.com/blog/api-to-post-to-instagram)
+- LIMITE DURO: 25 publicaciones por cuenta en ventana movil de 24 h.
+  Reels y Stories cuentan en el mismo cupo. Excederlo devuelve Error 9.
+  https://developers.facebook.com/blog/post/2021/01/26/introducing-instagram-content-publishing-api/
+  https://www.ayrshare.com/solutions/instagram-graph-api-error-9-the-25-post-daily-limit-how-to-fix-it/
+- Limite general: 200 llamadas por usuario por hora.
+  https://www.getphyllo.com/post/instagram-api-rate-limits-explained----and-how-to-scale-beyond-them-2026
+- Los enlaces en el pie de foto de IG NO son clicables: por eso el enlace va
+  en el primer comentario.
+- Instagram solo acepta JPEG en el contenedor de imagen.
+
+### Decision del usuario sobre la cadencia
+- Fase 1 (carga inicial de historial): solo las 10 notas mas llamativas del
+  archivo existente, una cada 30 minutos.
+- Fase 2 (operacion diaria): entre 10 y 20 notas por dia, con separacion
+  minima de 20 minutos entre publicaciones.
+- Formato: imagen de la nota + texto gancho + "el enlace esta en el primer
+  comentario" + primer comentario con la URL de la nota.
+
+### Inventario de contenido (consultado en la BD)
+- 96 notas publicadas, TODAS con imagen (40 con rating 5, 34 con 4, 21 con 3, 1 con 2)
+- Las vistas son casi todas 0, asi que el ranking debe apoyarse en rating +
+  frescura, no en vistas.

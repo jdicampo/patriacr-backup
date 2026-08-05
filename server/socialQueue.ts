@@ -1,0 +1,478 @@
+/**
+ * The scheduler and orchestrator for social distribution.
+ *
+ * Split from the Meta client on purpose: this file owns *policy* (which story
+ * goes next, whether it is allowed to go now, what the caption and link look
+ * like) while `socialMeta.ts` owns *transport*. That separation is what makes
+ * the policy testable without touching the network.
+ *
+ * The operating rules come from the newsroom's own brief:
+ *   - a one-time backlog of the 10 strongest already-published stories, one
+ *     every 30 minutes, to give the Page a credible history;
+ *   - then daily operation: 10 to 20 of the day's best stories, never closer
+ *     together than 20 minutes.
+ */
+import {
+  CONFIG_KEYS,
+  INSTAGRAM_DAILY_HARD_LIMIT,
+  SOCIAL_BACKLOG_GAP_MINUTES,
+  SOCIAL_BACKLOG_MAX,
+  SOCIAL_MAX_PER_DAY_MAX,
+  SOCIAL_MAX_PER_DAY_MIN,
+  SOCIAL_MIN_GAP_MAX,
+  SOCIAL_MIN_GAP_MIN,
+  parseBoundedInt,
+  parseConfigFlag,
+} from "../shared/sections";
+import type { SocialNetwork } from "../drizzle/schema";
+import { getConfigMap, type ConfigMap } from "./newsroomDb";
+import { resolveModelMediaUrl } from "./mediaUrl";
+import {
+  claimSocialPost,
+  countPostedInPhase,
+  countPostedSince,
+  getClaimedArticleIds,
+  getLastPostedAt,
+  getPublishableArticle,
+  listBacklogCandidates,
+  listDailyCandidates,
+  reapStalePending,
+  updateSocialPost,
+  type PublishableArticle,
+  type SocialPhase,
+} from "./socialDb";
+import { generateCaption } from "./socialHook";
+import {
+  getMetaCredentials,
+  hasFacebookCredentials,
+  hasInstagramCredentials,
+  publishToFacebook,
+  publishToInstagram,
+} from "./socialMeta";
+
+/** How far back the daily queue is willing to look for material. */
+export const DAILY_LOOKBACK_HOURS = 48;
+
+export type SocialSettings = {
+  enabled: boolean;
+  toFacebook: boolean;
+  toInstagram: boolean;
+  linkInComment: boolean;
+  maxPerDay: number;
+  minGapMinutes: number;
+  backlogTarget: number;
+  minRating: number;
+  siteUrl: string;
+};
+
+/** Normalises the stored settings, clamping anything out of range. */
+export const readSocialSettings = (config: ConfigMap): SocialSettings => ({
+  enabled: parseConfigFlag(config[CONFIG_KEYS.socialEnabled], false),
+  toFacebook: parseConfigFlag(config[CONFIG_KEYS.socialToFacebook], true),
+  toInstagram: parseConfigFlag(config[CONFIG_KEYS.socialToInstagram], true),
+  linkInComment: parseConfigFlag(config[CONFIG_KEYS.socialLinkInComment], true),
+  maxPerDay: parseBoundedInt(
+    config[CONFIG_KEYS.socialMaxPerDay],
+    18,
+    SOCIAL_MAX_PER_DAY_MIN,
+    SOCIAL_MAX_PER_DAY_MAX
+  ),
+  minGapMinutes: parseBoundedInt(
+    config[CONFIG_KEYS.socialMinGapMinutes],
+    20,
+    SOCIAL_MIN_GAP_MIN,
+    SOCIAL_MIN_GAP_MAX
+  ),
+  backlogTarget: parseBoundedInt(
+    config[CONFIG_KEYS.socialBacklogTarget],
+    SOCIAL_BACKLOG_MAX,
+    0,
+    SOCIAL_BACKLOG_MAX
+  ),
+  minRating: parseBoundedInt(config[CONFIG_KEYS.socialMinRating], 4, 1, 5),
+  siteUrl: (config[CONFIG_KEYS.socialSiteUrl] ?? "https://patriacr.com").trim(),
+});
+
+/** Canonical public URL of a story. */
+export const buildArticleUrl = (siteUrl: string, slug: string): string => {
+  const base = siteUrl.replace(/\/+$/, "");
+  return `${base}/noticia/${slug}`;
+};
+
+export type GateDecision =
+  | { allowed: true; phase: SocialPhase; waitMinutes: 0 }
+  | { allowed: false; reason: string; waitMinutes: number };
+
+/**
+ * Decides whether a network may publish right now, and under which phase.
+ *
+ * Pure arithmetic over already-fetched counters so it can be unit tested; the
+ * caller does the I/O. The backlog phase runs until its target is met, and only
+ * then does the daily cap and lookback window apply.
+ */
+export const evaluateGate = (input: {
+  settings: SocialSettings;
+  network: SocialNetwork;
+  backlogPosted: number;
+  postedLast24h: number;
+  lastPostedAt: Date | null;
+  now?: Date;
+}): GateDecision => {
+  const { settings, network, backlogPosted, postedLast24h, lastPostedAt } = input;
+  const now = input.now ?? new Date();
+
+  if (!settings.enabled) {
+    return {
+      allowed: false,
+      reason: "La publicación en redes está apagada en la configuración.",
+      waitMinutes: 0,
+    };
+  }
+
+  const inBacklog = backlogPosted < settings.backlogTarget;
+  const phase: SocialPhase = inBacklog ? "backlog" : "daily";
+
+  // Meta's own ceiling is checked first: it is a platform rule that also applies
+  // during the backlog, whereas our own cap is a preference that does not.
+  if (network === "instagram" && postedLast24h >= INSTAGRAM_DAILY_HARD_LIMIT) {
+    return {
+      allowed: false,
+      reason: `Instagram no permite más de ${INSTAGRAM_DAILY_HARD_LIMIT} publicaciones en 24 horas.`,
+      waitMinutes: 60,
+    };
+  }
+
+  // The backlog is a fixed-size catch-up, so the daily cap does not apply to it;
+  // Instagram's hard 24h ceiling still does, because Meta enforces that.
+  if (!inBacklog && postedLast24h >= settings.maxPerDay) {
+    return {
+      allowed: false,
+      reason: `Se alcanzó el tope diario de ${settings.maxPerDay} publicaciones.`,
+      waitMinutes: 60,
+    };
+  }
+
+  const gapMinutes = inBacklog
+    ? Math.max(SOCIAL_BACKLOG_GAP_MINUTES, settings.minGapMinutes)
+    : settings.minGapMinutes;
+
+  if (lastPostedAt) {
+    const elapsedMinutes = (now.getTime() - lastPostedAt.getTime()) / 60000;
+    if (elapsedMinutes < gapMinutes) {
+      const waitMinutes = Math.ceil(gapMinutes - elapsedMinutes);
+      return {
+        allowed: false,
+        reason: `Faltan ${waitMinutes} minutos para respetar la separación de ${gapMinutes} minutos.`,
+        waitMinutes,
+      };
+    }
+  }
+
+  return { allowed: true, phase, waitMinutes: 0 };
+};
+
+/**
+ * Picks the next story for a network: strongest first, excluding anything
+ * already claimed on that network.
+ */
+export async function pickNextArticle(options: {
+  network: SocialNetwork;
+  phase: SocialPhase;
+  settings: SocialSettings;
+  now?: Date;
+}): Promise<PublishableArticle | null> {
+  const { network, phase, settings } = options;
+  const now = options.now ?? new Date();
+  const claimed = await getClaimedArticleIds(network);
+
+  // Over-fetch so the claimed rows can be filtered out in memory without a
+  // second round trip; the ledger is small relative to the article table.
+  const limit = Math.max(claimed.size + 10, 30);
+  const candidates =
+    phase === "backlog"
+      ? await listBacklogCandidates({ minRating: settings.minRating, limit })
+      : await listDailyCandidates({
+          minRating: settings.minRating,
+          since: new Date(now.getTime() - DAILY_LOOKBACK_HOURS * 3600_000),
+          limit,
+        });
+
+  return candidates.find(article => !claimed.has(article.id)) ?? null;
+}
+
+export type PublishResult = {
+  network: SocialNetwork;
+  status: "posted" | "skipped" | "failed";
+  articleId?: number;
+  articleTitle?: string;
+  phase?: SocialPhase;
+  postId?: string;
+  commentPosted?: boolean;
+  reason?: string;
+  error?: string;
+};
+
+/** Downloads the article image so the bytes can be uploaded to Meta. */
+async function fetchImageBytes(imageUrl: string): Promise<{
+  bytes: Buffer;
+  contentType: string;
+  signedUrl: string;
+}> {
+  const resolved = await resolveModelMediaUrl(imageUrl);
+  if (!resolved) {
+    throw new Error("No se pudo resolver la imagen de la nota.");
+  }
+  const response = await fetch(resolved);
+  if (!response.ok) {
+    throw new Error(`La imagen no se pudo descargar (HTTP ${response.status}).`);
+  }
+  const buffer = Buffer.from(await response.arrayBuffer());
+  if (buffer.byteLength === 0) {
+    throw new Error("La imagen descargada está vacía.");
+  }
+  const header = response.headers.get("content-type") ?? "";
+  // Storage serves generated images as application/octet-stream, so sniff the
+  // magic bytes instead of trusting the header.
+  const isPng =
+    buffer.length > 8 &&
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47;
+  const isJpeg =
+    buffer.length > 3 && buffer[0] === 0xff && buffer[1] === 0xd8;
+  const contentType = isPng
+    ? "image/png"
+    : isJpeg
+      ? "image/jpeg"
+      : header.startsWith("image/")
+        ? header
+        : "image/jpeg";
+  return { bytes: buffer, contentType, signedUrl: resolved };
+}
+
+/**
+ * Publishes one story to one network, writing the ledger row before the network
+ * call so an interrupted run is always visible afterwards.
+ */
+export async function publishArticleToNetwork(options: {
+  article: PublishableArticle;
+  network: SocialNetwork;
+  phase: SocialPhase;
+  settings: SocialSettings;
+}): Promise<PublishResult> {
+  const { article, network, phase, settings } = options;
+  const credentials = getMetaCredentials();
+  const linkUrl = buildArticleUrl(settings.siteUrl, article.slug);
+
+  if (!article.imageUrl) {
+    return {
+      network,
+      status: "skipped",
+      articleId: article.id,
+      reason: "La nota no tiene imagen.",
+    };
+  }
+
+  const { caption } = await generateCaption({
+    title: article.title,
+    description: article.description,
+    section: article.section,
+    linkInComment: settings.linkInComment,
+  });
+
+  const rowId = await claimSocialPost({
+    articleId: article.id,
+    network,
+    phase,
+    status: "pending",
+    hookText: caption,
+    linkUrl,
+    imageUrl: article.imageUrl,
+    attempts: 1,
+  });
+
+  try {
+    const outcome =
+      network === "facebook"
+        ? await (async () => {
+            const image = await fetchImageBytes(article.imageUrl as string);
+            return publishToFacebook({
+              credentials,
+              caption,
+              photo: {
+                bytes: image.bytes,
+                contentType: image.contentType,
+                filename: `${article.slug.slice(0, 60)}.jpg`,
+              },
+              linkUrl: settings.linkInComment ? linkUrl : undefined,
+            });
+          })()
+        : await (async () => {
+            // Instagram needs a public URL, so sign one moments before the call.
+            const image = await fetchImageBytes(article.imageUrl as string);
+            return publishToInstagram({
+              credentials,
+              caption,
+              imageUrl: image.signedUrl,
+              linkUrl: settings.linkInComment ? linkUrl : undefined,
+            });
+          })();
+
+    if (rowId) {
+      await updateSocialPost(rowId, {
+        status: "posted",
+        remotePostId: outcome.postId,
+        remoteCommentId: outcome.commentId ?? null,
+        commentPosted: outcome.commentPosted,
+        error: outcome.commentError ?? null,
+        postedAt: new Date(),
+      });
+    }
+
+    return {
+      network,
+      status: "posted",
+      articleId: article.id,
+      articleTitle: article.title,
+      phase,
+      postId: outcome.postId,
+      commentPosted: outcome.commentPosted,
+      error: outcome.commentError,
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (rowId) {
+      await updateSocialPost(rowId, { status: "failed", error: message });
+    }
+    return {
+      network,
+      status: "failed",
+      articleId: article.id,
+      articleTitle: article.title,
+      phase,
+      error: message,
+    };
+  }
+}
+
+/**
+ * One tick of the scheduler: publishes at most one story per enabled network.
+ *
+ * One per tick is intentional. The minimum gap is the point of the whole design,
+ * so a tick that published several stories at once would defeat it, and it keeps
+ * each invocation far inside the serverless request budget.
+ */
+export async function runSocialTick(options: {
+  networks?: SocialNetwork[];
+  now?: Date;
+} = {}): Promise<{ results: PublishResult[]; settings: SocialSettings }> {
+  const config = await getConfigMap();
+  const settings = readSocialSettings(config);
+  const now = options.now ?? new Date();
+
+  const requested =
+    options.networks ??
+    ([
+      settings.toFacebook ? "facebook" : null,
+      settings.toInstagram ? "instagram" : null,
+    ].filter(Boolean) as SocialNetwork[]);
+
+  const credentials = getMetaCredentials();
+  const results: PublishResult[] = [];
+
+  for (const network of requested) {
+    const ready =
+      network === "facebook"
+        ? hasFacebookCredentials(credentials)
+        : hasInstagramCredentials(credentials);
+    if (!ready) {
+      results.push({
+        network,
+        status: "skipped",
+        reason:
+          network === "instagram"
+            ? "Instagram no está vinculado todavía."
+            : "Faltan credenciales de Facebook.",
+      });
+      continue;
+    }
+
+    // Rows left behind by an interrupted run would block their stories forever.
+    await reapStalePending(network);
+
+    const [backlogPosted, postedLast24h, lastPostedAt] = await Promise.all([
+      countPostedInPhase(network, "backlog"),
+      countPostedSince(network, new Date(now.getTime() - 24 * 3600_000)),
+      getLastPostedAt(network),
+    ]);
+
+    const gate = evaluateGate({
+      settings,
+      network,
+      backlogPosted,
+      postedLast24h,
+      lastPostedAt,
+      now,
+    });
+    if (!gate.allowed) {
+      results.push({ network, status: "skipped", reason: gate.reason });
+      continue;
+    }
+
+    const article = await pickNextArticle({
+      network,
+      phase: gate.phase,
+      settings,
+      now,
+    });
+    if (!article) {
+      results.push({
+        network,
+        status: "skipped",
+        reason:
+          gate.phase === "backlog"
+            ? "No quedan notas del historial que cumplan el mínimo de calificación."
+            : "No hay notas nuevas pendientes de publicar.",
+      });
+      continue;
+    }
+
+    results.push(
+      await publishArticleToNetwork({
+        article,
+        network,
+        phase: gate.phase,
+        settings,
+      })
+    );
+  }
+
+  return { results, settings };
+}
+
+/** Publishes a specific story on demand from the panel. */
+export async function publishArticleManually(options: {
+  articleId: number;
+  network: SocialNetwork;
+}): Promise<PublishResult> {
+  const config = await getConfigMap();
+  const settings = readSocialSettings(config);
+  const article = await getPublishableArticle(options.articleId);
+  if (!article) {
+    return {
+      network: options.network,
+      status: "failed",
+      error: "La nota no existe.",
+    };
+  }
+  // A manual push deliberately bypasses the gap and the cap — an editor asked
+  // for it — but it is recorded under its own phase so it never eats into the
+  // backlog counter.
+  return publishArticleToNetwork({
+    article,
+    network: options.network,
+    phase: "manual",
+    settings,
+  });
+}

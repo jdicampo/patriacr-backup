@@ -7,6 +7,7 @@ import {
   RATING_MIN,
   SECTION_KEYS,
 } from "../../shared/sections";
+import { applySourceCeiling } from "../../shared/sourceRatings";
 import { adminProcedure, router } from "../_core/trpc";
 import { generateImage } from "../_core/imageGeneration";
 import {
@@ -127,19 +128,20 @@ export const adminRouter = router({
     )
     .mutation(async ({ input }) => {
       const slug = await buildUniqueSlug(input.title);
+      const sourceName = normalizeSourceName(input.sourceName) || null;
       const id = await insertArticle({
         slug,
         title: input.title.trim(),
         description: sanitizeBody(input.description).slice(0, 800),
         body: sanitizeBody(input.body),
         section: input.section,
-        rating: input.rating,
+        rating: applySourceCeiling(input.rating, sourceName),
         status: input.status,
         origin: "manual",
         imageUrl: input.imageUrl?.trim() || null,
         author: input.author?.trim() || "Redaccion PatriaCR",
         tags: input.tags?.trim() || null,
-        sourceName: normalizeSourceName(input.sourceName) || null,
+        sourceName,
         publishedAt: input.status === "published" ? new Date() : null,
       });
       return { id, slug };
@@ -176,7 +178,6 @@ export const adminRouter = router({
         values.description = sanitizeBody(input.description).slice(0, 800);
       if (input.body !== undefined) values.body = sanitizeBody(input.body);
       if (input.section !== undefined) values.section = input.section;
-      if (input.rating !== undefined) values.rating = input.rating;
       if (input.imageUrl !== undefined)
         values.imageUrl = input.imageUrl.trim() || null;
       if (input.author !== undefined)
@@ -185,6 +186,18 @@ export const adminRouter = router({
       if (input.sourceName !== undefined)
         values.sourceName = normalizeSourceName(input.sourceName) || null;
       if (input.featured !== undefined) values.featured = input.featured;
+
+      // The ceiling is evaluated against the source the row will END UP with, so
+      // editing the source of an existing story also re-caps its rating.
+      const effectiveSource =
+        input.sourceName !== undefined
+          ? (values.sourceName as string | null)
+          : existing.sourceName;
+      if (input.rating !== undefined) {
+        values.rating = applySourceCeiling(input.rating, effectiveSource);
+      } else if (input.sourceName !== undefined) {
+        values.rating = applySourceCeiling(existing.rating, effectiveSource);
+      }
 
       if (input.status !== undefined) {
         values.status = input.status;
@@ -221,7 +234,9 @@ export const adminRouter = router({
         throw new TRPCError({ code: "NOT_FOUND", message: "Nota no encontrada" });
       }
       const values: Record<string, unknown> = { status: input.status };
-      if (input.rating !== undefined) values.rating = input.rating;
+      if (input.rating !== undefined) {
+        values.rating = applySourceCeiling(input.rating, existing.sourceName);
+      }
       if (input.status === "published" && !existing.publishedAt) {
         values.publishedAt = new Date();
       }
@@ -234,7 +249,13 @@ export const adminRouter = router({
       z.object({ id: z.number().int().positive(), rating: ratingSchema })
     )
     .mutation(async ({ input }) => {
-      await updateArticle(input.id, { rating: input.rating });
+      const existing = await getArticleById(input.id);
+      if (!existing) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Nota no encontrada" });
+      }
+      await updateArticle(input.id, {
+        rating: applySourceCeiling(input.rating, existing.sourceName),
+      });
       return { success: true } as const;
     }),
 

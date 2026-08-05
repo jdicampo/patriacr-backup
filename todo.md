@@ -442,3 +442,69 @@ medios que te pase, elimina las q no son reales".
 
 - [x] Reemplazado "Ilustracion de contexto generada para PatriaCR, sin personas
       reales" por "Imagen creada por patriacr.com con fines ilustrativos"
+
+## Ronda 22 - Publicacion automatica en Facebook e Instagram
+
+### Credenciales y configuracion
+- [x] Guardar META_PAGE_ID (1626707244243538) como secreto del proyecto
+- [x] Guardar META_PAGE_TOKEN (token de Pagina validado, tipo PAGE)
+- [ ] Canjear META_PAGE_TOKEN por uno permanente (requiere clave secreta de la app)
+- [ ] Guardar META_IG_ID cuando @patriacr quede vinculada (opcional al inicio)
+- [x] Exponer los tres valores en server/_core/env.ts
+- [x] Nuevas claves en CONFIG_KEYS: socialEnabled, socialMaxPerDay,
+      socialMinGapMinutes, socialLinkInComment, socialToFacebook, socialToInstagram
+
+### Esquema de la cola de publicacion
+- [x] Tabla socialPosts: articleId, network, status, hookText, linkUrl,
+      imageUrl, remotePostId, remoteCommentId, error, scheduledFor, postedAt
+- [x] Indice unico (articleId, network) para no repetir una nota en la misma red
+- [x] Migracion generada con drizzle-kit y aplicada con webdev_execute_sql
+
+### Seleccion de noticias
+- [x] Seleccion por calificacion, vistas y frescura; solo notas con imagen
+- [x] Carga inicial: las 10 mas llamativas del historial, una cada 30 minutos
+- [x] Operacion diaria: entre 10 y 20 notas por dia, separacion minima 20 minutos
+- [x] Nunca republicar una nota ya publicada en esa misma red
+- [x] Respetar el tope de 25 publicaciones por 24 h de Instagram
+
+### Publicador de Meta
+- [x] server/socialMeta.ts: publicar foto en la Pagina de Facebook
+- [x] Enlace como primer comentario (POST /{post_id}/comments)
+- [x] Publicar en Instagram por contenedor + publish
+- [x] Primer comentario en Instagram con el enlace
+- [x] Imagen subida como bytes (multipart) en Facebook, evitando URLs firmadas
+      que caducan; Instagram usa URL publica porque la API lo exige
+- [x] Texto gancho generado con LLM: 2-3 lineas, sin revelar el desenlace
+- [x] El gancho invita a ver el enlace en el primer comentario
+- [ ] Verificacion anti-pantallazo antes de enviar la imagen a redes
+- [x] Errores de Meta registrados en forma legible para el panel
+- [x] Publicacion real verificada en la Pagina (nota del dolar, id 2820001)
+
+### Trabajos programados
+- [x] Endpoint /api/scheduled/social que publica una nota por invocacion
+- [ ] Cron de carga inicial cada 30 minutos (se detiene al agotar las 10)
+- [ ] Cron de operacion diaria con separacion minima de 20 minutos
+
+### Panel de control
+- [ ] Pagina /dashboard/redes con historial, estado y errores
+- [ ] Boton para publicar una nota puntual a mano
+- [ ] Controles de encendido/apagado y de limites diarios
+
+### Pruebas
+- [x] Pruebas vitest de seleccion de notas, limites y separacion minima
+      (server/socialQueue.test.ts, 15 pruebas)
+- [x] Prueba vitest que valida las credenciales de Meta contra la API
+      (server/socialMeta.test.ts, verifica que el token sea de tipo PAGE)
+- [ ] Pruebas vitest del formato del texto gancho y del comentario
+- [ ] Pruebas vitest del manejo de errores de la API de Meta
+
+### Regla editorial por fuente (pedido del usuario)
+- [x] digital506.com con calificacion 2 en las notas nuevas
+      (shared/sourceRatings.ts, aplicado en ratingForSlot)
+- [x] Recalificar a 2 las notas ya existentes de digital506.com (13 notas)
+- [x] Al quedar en 2 no alcanza el minimo de 4, asi que no se distribuye en redes
+- [x] Prueba vitest de la calificacion tope por fuente
+      (shared/sourceRatings.test.ts)
+- [x] El tope tambien se aplica al crear, editar y recalificar a mano desde el
+      panel (createArticle, updateArticle, setStatus, setRating)
+- [x] Verificado en base: 13 notas de digital506.com, calificacion maxima 2

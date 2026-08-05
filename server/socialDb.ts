@@ -1,0 +1,335 @@
+/**
+ * Data access for the social distribution ledger.
+ *
+ * Every rule that keeps unattended posting safe is enforced here rather than in
+ * the publisher: "never post the same story twice to the same network", "respect
+ * the minimum gap", "stop at the daily cap". Keeping them in one place means the
+ * cron callback, the manual button in the panel and the tests all obey the same
+ * arithmetic.
+ */
+import { and, desc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
+
+import {
+  articles,
+  socialPosts,
+  type InsertSocialPost,
+  type SocialNetwork,
+} from "../drizzle/schema";
+import { getDb } from "./db";
+
+async function requireDb() {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  return db;
+}
+
+export type SocialPhase = "backlog" | "daily" | "manual";
+
+/** Article fields the publisher needs. Deliberately narrow. */
+export type PublishableArticle = {
+  id: number;
+  slug: string;
+  title: string;
+  description: string;
+  section: string;
+  imageUrl: string | null;
+  rating: number;
+  publishedAt: Date | null;
+  createdAt: Date;
+};
+
+const PUBLISHABLE_COLUMNS = {
+  id: articles.id,
+  slug: articles.slug,
+  title: articles.title,
+  description: articles.description,
+  section: articles.section,
+  imageUrl: articles.imageUrl,
+  rating: articles.rating,
+  publishedAt: articles.publishedAt,
+  createdAt: articles.createdAt,
+} as const;
+
+/**
+ * Ids already spoken for on a network — posted, in flight, or deliberately
+ * skipped. Failed rows are *not* included so a transient Meta outage does not
+ * permanently burn a story.
+ */
+export async function getClaimedArticleIds(
+  network: SocialNetwork
+): Promise<Set<number>> {
+  const db = await getDb();
+  if (!db) return new Set();
+  const rows = await db
+    .select({ articleId: socialPosts.articleId })
+    .from(socialPosts)
+    .where(
+      and(
+        eq(socialPosts.network, network),
+        inArray(socialPosts.status, ["posted", "pending", "skipped"])
+      )
+    );
+  return new Set(rows.map(row => row.articleId));
+}
+
+/** The most recent successful post on a network, used for the gap check. */
+export async function getLastPostedAt(
+  network: SocialNetwork
+): Promise<Date | null> {
+  const db = await getDb();
+  if (!db) return null;
+  const rows = await db
+    .select({ postedAt: socialPosts.postedAt })
+    .from(socialPosts)
+    .where(
+      and(
+        eq(socialPosts.network, network),
+        eq(socialPosts.status, "posted"),
+        isNotNull(socialPosts.postedAt)
+      )
+    )
+    .orderBy(desc(socialPosts.postedAt))
+    .limit(1);
+  return rows[0]?.postedAt ?? null;
+}
+
+/** Successful posts on a network within a rolling window ending now. */
+export async function countPostedSince(
+  network: SocialNetwork,
+  since: Date
+): Promise<number> {
+  const db = await getDb();
+  if (!db) return 0;
+  const rows = await db
+    .select({ total: sql<number>`count(*)` })
+    .from(socialPosts)
+    .where(
+      and(
+        eq(socialPosts.network, network),
+        eq(socialPosts.status, "posted"),
+        gte(socialPosts.postedAt, since)
+      )
+    );
+  return Number(rows[0]?.total ?? 0);
+}
+
+/** Successful posts recorded for a phase, so the backlog can be capped. */
+export async function countPostedInPhase(
+  network: SocialNetwork,
+  phase: SocialPhase
+): Promise<number> {
+  const db = await getDb();
+  if (!db) return 0;
+  const rows = await db
+    .select({ total: sql<number>`count(*)` })
+    .from(socialPosts)
+    .where(
+      and(
+        eq(socialPosts.network, network),
+        eq(socialPosts.phase, phase),
+        eq(socialPosts.status, "posted")
+      )
+    );
+  return Number(rows[0]?.total ?? 0);
+}
+
+/**
+ * Candidates for the one-time backlog load: already published stories, oldest
+ * first is *not* what we want here — the backlog should lead with the strongest
+ * material, so ordering is by editorial rating and then recency.
+ */
+export async function listBacklogCandidates(options: {
+  minRating: number;
+  limit: number;
+}): Promise<PublishableArticle[]> {
+  const db = await getDb();
+  if (!db) return [];
+  const rows = await db
+    .select(PUBLISHABLE_COLUMNS)
+    .from(articles)
+    .where(
+      and(
+        eq(articles.status, "published"),
+        isNotNull(articles.imageUrl),
+        gte(articles.rating, options.minRating)
+      )
+    )
+    .orderBy(desc(articles.rating), desc(articles.publishedAt))
+    .limit(options.limit);
+  return rows as PublishableArticle[];
+}
+
+/**
+ * Candidates for the ongoing daily operation: published stories from the recent
+ * window, strongest first. `since` keeps the queue from reaching back into the
+ * archive once the backlog phase is over.
+ */
+export async function listDailyCandidates(options: {
+  minRating: number;
+  since: Date;
+  limit: number;
+}): Promise<PublishableArticle[]> {
+  const db = await getDb();
+  if (!db) return [];
+  const rows = await db
+    .select(PUBLISHABLE_COLUMNS)
+    .from(articles)
+    .where(
+      and(
+        eq(articles.status, "published"),
+        isNotNull(articles.imageUrl),
+        gte(articles.rating, options.minRating),
+        gte(articles.publishedAt, options.since)
+      )
+    )
+    .orderBy(desc(articles.rating), desc(articles.publishedAt))
+    .limit(options.limit);
+  return rows as PublishableArticle[];
+}
+
+/** Loads one article for a manual, editor-triggered post. */
+export async function getPublishableArticle(
+  id: number
+): Promise<PublishableArticle | null> {
+  const db = await getDb();
+  if (!db) return null;
+  const rows = await db
+    .select(PUBLISHABLE_COLUMNS)
+    .from(articles)
+    .where(eq(articles.id, id))
+    .limit(1);
+  return (rows[0] as PublishableArticle | undefined) ?? null;
+}
+
+/**
+ * Claims a story for a network *before* the network call happens, so a crash
+ * mid-publish leaves a `pending` row behind instead of silently allowing a
+ * duplicate on the next run.
+ */
+export async function claimSocialPost(
+  values: InsertSocialPost
+): Promise<number | null> {
+  const db = await requireDb();
+  const result = await db.insert(socialPosts).values(values);
+  const id = (result as unknown as { insertId?: number }).insertId;
+  return typeof id === "number" && id > 0 ? id : null;
+}
+
+/** Records the outcome of a publish attempt. */
+export async function updateSocialPost(
+  id: number,
+  values: Partial<InsertSocialPost>
+): Promise<void> {
+  const db = await requireDb();
+  await db.update(socialPosts).set(values).where(eq(socialPosts.id, id));
+}
+
+/** Ledger rows joined with their story, newest first, for the admin panel. */
+export async function listSocialPosts(options: {
+  limit?: number;
+  offset?: number;
+  network?: SocialNetwork;
+} = {}) {
+  const db = await getDb();
+  if (!db) return [];
+  const limit = Math.min(Math.max(options.limit ?? 50, 1), 200);
+  const offset = Math.max(options.offset ?? 0, 0);
+  const conditions = options.network
+    ? eq(socialPosts.network, options.network)
+    : undefined;
+  const query = db
+    .select({
+      id: socialPosts.id,
+      articleId: socialPosts.articleId,
+      network: socialPosts.network,
+      status: socialPosts.status,
+      phase: socialPosts.phase,
+      hookText: socialPosts.hookText,
+      linkUrl: socialPosts.linkUrl,
+      remotePostId: socialPosts.remotePostId,
+      commentPosted: socialPosts.commentPosted,
+      error: socialPosts.error,
+      attempts: socialPosts.attempts,
+      postedAt: socialPosts.postedAt,
+      createdAt: socialPosts.createdAt,
+      articleTitle: articles.title,
+      articleSlug: articles.slug,
+      articleSection: articles.section,
+      articleImageUrl: articles.imageUrl,
+    })
+    .from(socialPosts)
+    .leftJoin(articles, eq(socialPosts.articleId, articles.id))
+    .orderBy(desc(socialPosts.createdAt))
+    .limit(limit)
+    .offset(offset);
+  return conditions ? await query.where(conditions) : await query;
+}
+
+/** Counters shown at the top of the panel. */
+export async function getSocialStats(network: SocialNetwork) {
+  const db = await getDb();
+  if (!db) {
+    return { posted: 0, failed: 0, pending: 0, backlogPosted: 0, last24h: 0 };
+  }
+  const rows = await db
+    .select({
+      status: socialPosts.status,
+      phase: socialPosts.phase,
+      total: sql<number>`count(*)`,
+    })
+    .from(socialPosts)
+    .where(eq(socialPosts.network, network))
+    .groupBy(socialPosts.status, socialPosts.phase);
+
+  let posted = 0;
+  let failed = 0;
+  let pending = 0;
+  let backlogPosted = 0;
+  for (const row of rows) {
+    const total = Number(row.total ?? 0);
+    if (row.status === "posted") {
+      posted += total;
+      if (row.phase === "backlog") backlogPosted += total;
+    } else if (row.status === "failed") {
+      failed += total;
+    } else if (row.status === "pending") {
+      pending += total;
+    }
+  }
+  const last24h = await countPostedSince(
+    network,
+    new Date(Date.now() - 24 * 60 * 60 * 1000)
+  );
+  return { posted, failed, pending, backlogPosted, last24h };
+}
+
+/**
+ * Clears rows abandoned in `pending` by an interrupted run so their stories can
+ * be attempted again. Anything older than the timeout is considered dead.
+ */
+export async function reapStalePending(
+  network: SocialNetwork,
+  olderThanMs = 15 * 60 * 1000
+): Promise<number> {
+  const db = await getDb();
+  if (!db) return 0;
+  const cutoff = new Date(Date.now() - olderThanMs);
+  const stale = await db
+    .select({ id: socialPosts.id })
+    .from(socialPosts)
+    .where(
+      and(eq(socialPosts.network, network), eq(socialPosts.status, "pending"))
+    );
+  if (stale.length === 0) return 0;
+  const result = await db
+    .update(socialPosts)
+    .set({ status: "failed", error: "Publicación interrumpida; se reintentará" })
+    .where(
+      and(
+        eq(socialPosts.network, network),
+        eq(socialPosts.status, "pending"),
+        sql`${socialPosts.createdAt} < ${cutoff}`
+      )
+    );
+  return (result as unknown as { affectedRows?: number }).affectedRows ?? 0;
+}

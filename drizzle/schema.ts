@@ -216,3 +216,72 @@ export const automationRuns = mysqlTable("automationRuns", {
 
 export type AutomationRun = typeof automationRuns.$inferSelect;
 export type InsertAutomationRun = typeof automationRuns.$inferInsert;
+
+/** Social networks PatriaCR distributes its stories to. */
+export const SOCIAL_NETWORK_VALUES = ["facebook", "instagram"] as const;
+export type SocialNetwork = (typeof SOCIAL_NETWORK_VALUES)[number];
+
+/**
+ * One row per (article, network) distribution attempt.
+ *
+ * This table is the ledger that makes automated posting safe to run unattended:
+ * it is the only thing that guarantees a story is never published twice to the
+ * same network, it enforces the minimum gap between posts, and it is what the
+ * admin panel reads to show what went out and what failed. A row is written
+ * *before* the network call so a crash mid-publish still leaves a trace.
+ */
+export const socialPosts = mysqlTable(
+  "socialPosts",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    articleId: int("articleId").notNull(),
+    network: mysqlEnum("network", SOCIAL_NETWORK_VALUES).notNull(),
+    status: mysqlEnum("status", ["pending", "posted", "failed", "skipped"])
+      .default("pending")
+      .notNull(),
+    /**
+     * "backlog" for the one-time history load of already published stories,
+     * "daily" for the ongoing operation, "manual" when an editor pushed the
+     * button. Kept so the backlog phase can be capped independently.
+     */
+    phase: mysqlEnum("phase", ["backlog", "daily", "manual"])
+      .default("daily")
+      .notNull(),
+    /** The 2-3 line caption actually sent to the network. */
+    hookText: text("hookText"),
+    /** Canonical article URL published as the first comment. */
+    linkUrl: text("linkUrl"),
+    /** Absolute public JPEG URL handed to Meta (signed at publish time). */
+    imageUrl: text("imageUrl"),
+    /** Post id returned by Meta, e.g. "1626707244243538_122100..." */
+    remotePostId: varchar("remotePostId", { length: 120 }),
+    /** Comment id of the first comment carrying the link. */
+    remoteCommentId: varchar("remoteCommentId", { length: 120 }),
+    /**
+     * Whether the link comment succeeded. The post can land while the comment
+     * fails (missing pages_manage_engagement), and that combination must be
+     * visible in the panel instead of silently counting as a full success.
+     */
+    commentPosted: boolean("commentPosted").default(false).notNull(),
+    /** Human readable Meta error, including code/subcode when present. */
+    error: text("error"),
+    attempts: int("attempts").default(0).notNull(),
+    postedAt: timestamp("postedAt"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  },
+  table => ({
+    articleNetworkIdx: index("social_posts_article_network_idx").on(
+      table.articleId,
+      table.network
+    ),
+    networkStatusIdx: index("social_posts_network_status_idx").on(
+      table.network,
+      table.status
+    ),
+    postedAtIdx: index("social_posts_posted_at_idx").on(table.postedAt),
+  })
+);
+
+export type SocialPost = typeof socialPosts.$inferSelect;
+export type InsertSocialPost = typeof socialPosts.$inferInsert;
