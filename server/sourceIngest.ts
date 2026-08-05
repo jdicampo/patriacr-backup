@@ -204,7 +204,7 @@ const BRIEF_SCHEMA = {
       facts: {
         type: "string",
         description:
-          "Relato en prosa de los hechos que REALMENTE aparecen en el material: quien, que, cuando, donde, cifras y declaraciones textuales. Prohibido agregar contexto que no este en el material. Cadena vacia si el material no es legible.",
+          "TRANSCRIPCION ESTRUCTURADA Y COMPLETA del material, no un resumen. Recorre la nota original de principio a fin y reproduce TODO su desarrollo en el mismo orden en que aparece: cada parrafo con su contenido, todos los nombres, cargos, cifras, fechas, lugares y las declaraciones textuales completas entre comillas. No omitas parrafos secundarios ni el contexto que da la propia nota. No condenses varios parrafos en una linea. Prohibido agregar informacion que no este en el material. Cadena vacia si el material no es legible.",
       },
       outlet: {
         type: "string",
@@ -363,7 +363,10 @@ const assertModelAnswered = (text: string, what: string): string => {
 
 const EXTRACTOR_SYSTEM = [
   "Eres un asistente de redaccion que EXTRAE hechos de material periodistico.",
-  "Tu unica tarea es reportar lo que el material dice literalmente.",
+  "Tu unica tarea es reportar lo que el material dice, de forma COMPLETA y en el MISMO ORDEN.",
+  "No resumes ni condensas: quien lea tu extraccion debe poder reconstruir la nota original completa, con todos sus parrafos, datos y declaraciones textuales.",
+  "Conservas la secuencia narrativa del original: lo que la nota cuenta primero lo reportas primero.",
+  "Reproduces las declaraciones textuales palabra por palabra, entre comillas, con el nombre y cargo de quien habla.",
   "PROHIBIDO agregar hechos, cifras, fechas, nombres o declaraciones que no aparezcan en el material.",
   "PROHIBIDO completar la informacion con lo que recuerdes de tu entrenamiento.",
   "Si el material es ilegible, esta vacio, o solo muestra una pantalla de inicio de sesion, marcas readable en false y explicas el problema.",
@@ -375,7 +378,9 @@ async function briefFromText(
   page: FetchedPage,
   url: string
 ): Promise<BriefPayload> {
-  const body = page.text.slice(0, 12000);
+  // Generous window: the writer is asked to match the original's length, so the
+  // extractor must see the whole article, not a truncated head.
+  const body = page.text.slice(0, 24000);
   const result = await invokeLLM({
     model: INGEST_MODEL,
     messages: [
@@ -383,7 +388,8 @@ async function briefFromText(
       {
         role: "user",
         content: [
-          `Extrae los hechos de esta pagina de noticias.`,
+          `Extrae el contenido completo de esta pagina de noticias.`,
+          `En 'facts' reproduce el desarrollo entero de la nota, parrafo por parrafo y en el mismo orden, con todas las cifras y las citas textuales completas. No resumas.`,
           `URL: ${url}`,
           page.title ? `Titulo declarado: ${page.title}` : "",
           page.description ? `Bajada declarada: ${page.description}` : "",

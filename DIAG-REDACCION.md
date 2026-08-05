@@ -89,3 +89,64 @@ una nota extensa y fiel. Este flujo necesita leer el artículo completo (reutili
    redactar, para que también tenga un original al que ceñirse.
 5. Mantener: sin enlaces ni dominios en el cuerpo, sin hechos ni declaraciones
    inventadas, atribución solo en `sourceName`.
+
+## Avance
+
+- [hecho] `sourceIngest.ts`: `BRIEF_SCHEMA.facts` ahora pide "transcripción
+  estructurada y COMPLETA" en el mismo orden, con citas textuales completas;
+  `EXTRACTOR_SYSTEM` prohíbe resumir; `briefFromText` sube el recorte de la
+  página de 12000 a 24000 caracteres.
+- [pendiente] `manualWriter.ts`: quitar "reescrito por completo" y "4 a 6
+  parrafos"; atar la extensión al original; subir `maxTokens` de 8000.
+- [pendiente] `newsroom.ts`: quitar "reescribe desde cero" y "cambias el angulo
+  de entrada" (líneas ~183-186 y ~264); `body` "4 a 6 parrafos" (línea ~120).
+- [pendiente] flujo automático: leer el artículo completo del enlace del feed
+  (hoy solo `item.summary.slice(0, 400)` en `buildUserPrompt`).
+- [pendiente] pruebas vitest de los nuevos criterios.
+
+## Fase 3 — diseño del enriquecido de items del feed
+
+Piezas disponibles: `fetchPage(url, timeoutMs)` y `htmlToText(html)` ya
+exportadas por `sourceIngest.ts`, devuelven `{ title, description, text }`.
+
+`FeedItem` (newsFeeds.ts:364) es `{ title, summary, link, publishedAt, domain }`.
+`buildUserPrompt` (newsroom.ts:245) usa `item.summary.slice(0, 400)`.
+
+Plan: nuevo módulo `server/feedArticle.ts` con
+`enrichItemsWithFullText(items, limit)`:
+- descarga en paralelo (con tope de concurrencia) el `link` de los N items que
+  el prompt va a usar y devuelve `FeedItem & { fullText?: string }`;
+- si la descarga falla o el texto es más corto que el `summary`, se queda con el
+  `summary` (nunca empeora lo que ya hay);
+- sin llamada al LLM: es sólo HTTP + extracción de texto, así que no agrega
+  costo por nota; el gasto es tiempo de red, acotado con timeout.
+
+`buildUserPrompt` pasa a imprimir el texto completo por item cuando existe.
+Presupuesto: recortar cada artículo a ~6000 caracteres y el bloque de material
+total para no desbordar la ventana del modelo con 12 items.
+
+### Implementado
+
+- `server/feedArticle.ts`: `enrichItemsWithFullText` + `cleanArticleText`
+  (descarga con concurrencia 4, timeout 12 s, tope 6000 caracteres por nota,
+  descarta líneas < 40 caracteres y boilerplate, deduplica la entradilla).
+- `newsroom.ts`: importa el módulo, enriquece los items antes de redactar y el
+  prompt imprime "Nota original" cuando hay texto completo, con el resumen del
+  feed como respaldo.
+
+### Prueba con notas reales (05 ago 2026, sección nacionales, 24 h)
+
+18 items recolectados; leídos los 5 primeros:
+
+| medio | resumen | texto completo |
+|---|---|---|
+| crhoy.com (IA) | 425 | 3814 |
+| crhoy.com (patentes) | 446 | 3435 |
+| crhoy.com (estilista) | 380 | 2598 |
+| diarioextra.com | 352 | 760 |
+| sinartdigital.com | 439 | 0 (respaldo al resumen) |
+
+De 8 a 9 veces más material que antes en los casos que se pueden leer, y el
+respaldo funciona cuando el medio no entrega texto. Pendiente: la primera línea
+arrastra el título con el sufijo del medio ("| CR Hoy") y en un caso el titular
+aparece duplicado.

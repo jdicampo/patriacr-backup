@@ -9,6 +9,12 @@
  * The same hard constraint applies as in the automated pipeline — the model may
  * only use the facts it is given. Its own memory is out of date and would
  * silently turn an editor's fresh link into a stale, half-invented story.
+ *
+ * Fidelity over reinvention: the editor picked this story because of how the
+ * source told it, so the draft follows the original's structure, order and
+ * length and changes only the wording, enough for the text to be PatriaCR's
+ * own. The earlier instruction to rewrite "from scratch, with a new angle"
+ * produced short, unrecognisable notes and is explicitly ruled out.
  */
 
 import { z } from "zod";
@@ -64,12 +70,12 @@ const DRAFT_SCHEMA = {
       description: {
         type: "string",
         description:
-          "Bajada de 220 a 320 caracteres que explique el hecho principal con palabras propias.",
+          "Bajada de 220 a 320 caracteres que sigue la entrada de la nota original explicada con palabras propias.",
       },
       body: {
         type: "string",
         description:
-          "Cuerpo en markdown, 4 a 6 parrafos, reescrito por completo. PROHIBIDO incluir enlaces, URLs, dominios ni la linea de fuente.",
+          "Cuerpo en markdown que sigue la nota original parrafo por parrafo y en el mismo orden, con la MISMA extension: si el material trae ocho parrafos, escribes ocho. Cada dato, cifra, nombre y declaracion textual del material aparece en el mismo lugar del relato. Cambias el fraseo (sinonimos, construccion de las oraciones, conectores) sin alterar el sentido ni recortar contenido. PROHIBIDO resumir, condensar u omitir parrafos. PROHIBIDO incluir enlaces, URLs, dominios ni la linea de fuente.",
       },
       section: {
         type: "string",
@@ -116,17 +122,22 @@ export const manualDraftSchema = z.object({
   people: z.array(z.string()),
 });
 
-const buildSystem = () =>
+export const buildSystem = () =>
   [
     "Eres el editor jefe de PatriaCR, un medio digital costarricense.",
     "Escribes notas periodisticas en español neutro de Costa Rica, con tono sobrio, verificable y sin sensacionalismo.",
     buildEditorialGuidelines(),
     "REGLA CRITICA DE HECHOS: el MATERIAL VERIFICADO que recibes es tu unica fuente de hechos.",
     "PROHIBIDO aportar hechos, cifras, fechas, nombres o declaraciones que no esten en ese material: tu memoria esta desactualizada y produciria informacion falsa.",
-    "Si el material no alcanza para una nota completa, escribes una nota mas corta con lo que si esta confirmado.",
-    "REGLA CRITICA DE ORIGINALIDAD: nunca copias ni parafraseas de cerca el texto del material.",
-    "Reescribes la informacion con estructura, orden y vocabulario propios, cambiando el angulo de entrada.",
-    "Puedes agregar contexto explicativo (como funciona una institucion, que significa un termino), nunca hechos nuevos.",
+    "Solo si el material de verdad no alcanza escribes una nota mas corta; mientras haya material, lo aprovechas completo.",
+    "REGLA CRITICA DE FIDELIDAD: tu trabajo es REDACTAR DE NUEVO la misma nota, no escribir otra distinta.",
+    "Sigues el desarrollo del material de principio a fin, en su MISMO ORDEN y con su MISMA EXTENSION: mismo numero de parrafos y mismo nivel de detalle.",
+    "Cada cifra, nombre, cargo, fecha, lugar y declaracion textual del material aparece en tu nota, en el mismo punto del relato.",
+    "PROHIBIDO resumir, condensar dos parrafos en uno, omitir parrafos secundarios o quedarte solo con lo principal.",
+    "PROHIBIDO cambiar el angulo de entrada o reordenar la nota: la apertura del material es tu apertura.",
+    "Lo que si cambias es el FRASEO: sinonimos, otra construccion de las oraciones y otros conectores, para que el texto sea propio y no una copia literal.",
+    "Las declaraciones entre comillas se reproducen textuales: una cita no se reescribe.",
+    "No agregas parrafos de contexto ni de implicaciones que el material no traiga: tu nota tiene el mismo alcance que el original.",
     "REGLA CRITICA DE ENLACES: el cuerpo y la bajada NUNCA contienen enlaces, URLs, dominios ni sintaxis markdown de enlace.",
     "No escribes 'lea la nota original' ni menciones promocionales de otro sitio. La atribucion la agrega PatriaCR aparte.",
     "Nunca inventas declaraciones textuales ni cifras presentadas como oficiales.",
@@ -134,7 +145,7 @@ const buildSystem = () =>
     "No usas emojis y no escribes en primera persona.",
   ].join(" ");
 
-const buildUser = (
+export const buildUser = (
   brief: { headline: string; facts: string; sourceName: string },
   preferredSection: SectionKey | undefined
 ) => {
@@ -148,12 +159,14 @@ const buildUser = (
     "MATERIAL VERIFICADO. Esta es tu UNICA fuente de hechos.",
     brief.headline ? `Titular original: ${brief.headline}` : "",
     brief.sourceName ? `Medio de origen: ${brief.sourceName}` : "",
-    "Hechos:",
-    brief.facts.slice(0, 12000),
+    "Contenido de la nota original (siguelo parrafo por parrafo):",
+    brief.facts.slice(0, 24000),
     "",
     sectionHint,
-    "Redacta UNA nota de PatriaCR con esos hechos.",
-    "El cuerpo debe incluir contexto explicativo y las implicaciones para la audiencia costarricense, sin inventar hechos adicionales.",
+    "Redacta la version de PatriaCR de ESA MISMA nota.",
+    "Recorre el material de principio a fin y escribe un parrafo por cada parrafo del original, en el mismo orden, conservando todos sus datos y sus citas textuales.",
+    "Tu nota debe quedar de la misma extension que el material: si el material es largo, tu nota es larga. No la acortes ni la resumas.",
+    "Cambia solo el fraseo para que el texto sea propio; no cambies el enfoque, el orden ni el alcance.",
     "No incluyas ningun enlace ni nombre de dominio en el titular, la bajada o el cuerpo.",
   ]
     .filter(Boolean)
@@ -207,7 +220,8 @@ export async function writeManualDraft(options: {
       },
     ],
     responseFormat: { type: "json_schema", json_schema: DRAFT_SCHEMA as never },
-    maxTokens: 8000,
+    // Room for a long source article rendered at full length.
+    maxTokens: 16000,
   });
 
   const raw = textOf(result)

@@ -27,9 +27,23 @@ import {
   DEFAULT_FRESHNESS_HOURS,
   type FeedItem,
 } from "./newsFeeds";
+import {
+  ARTICLE_TEXT_LIMIT,
+  enrichItemsWithFullText,
+  type EnrichedFeedItem,
+} from "./feedArticle";
 
 /** The model is fixed by product requirement — do not substitute. */
 export const NEWSROOM_MODEL = "gpt-5-mini";
+
+/**
+ * How many of a section's fresh items get their full article downloaded.
+ *
+ * The model only writes `perSection` notes out of the list, so reading every
+ * ingested item would spend network time on material that is never used. Ten
+ * covers the top of the list with room for the writer to skip a story.
+ */
+export const MATERIAL_READ_LIMIT = 10;
 
 export type NewsroomSlot =
   | "morning"
@@ -117,7 +131,7 @@ const DRAFT_SCHEMA = {
             body: {
               type: "string",
               description:
-                "Cuerpo de la nota en markdown, 4 a 6 parrafos, redactado con palabras propias. PROHIBIDO incluir enlaces, URLs, dominios, sintaxis markdown de enlace, o la linea de fuente: la atribucion va aparte en sourceName.",
+                "Cuerpo de la nota en markdown que sigue el material de la fuente parrafo por parrafo y en el mismo orden, con la MISMA extension y el MISMO nivel de detalle: si el material trae ocho parrafos, escribes ocho. Todos los datos, cifras, nombres y declaraciones textuales del material aparecen en el mismo punto del relato. Cambias el fraseo (sinonimos, construccion de las oraciones, conectores) para que el texto sea propio, sin resumir, condensar ni omitir parrafos. PROHIBIDO incluir enlaces, URLs, dominios, sintaxis markdown de enlace, o la linea de fuente: la atribucion va aparte en sourceName.",
             },
             tags: {
               type: "array",
@@ -170,7 +184,7 @@ const dateInCostaRica = () => {
   return formatter.format(new Date());
 };
 
-const buildSystemPrompt = () =>
+export const buildSystemPrompt = () =>
   [
     "Eres el editor jefe de PatriaCR, un medio digital costarricense.",
     "Escribes notas periodisticas en español neutro de Costa Rica, con tono sobrio, verificable y sin sensacionalismo.",
@@ -180,10 +194,14 @@ const buildSystemPrompt = () =>
     "PROHIBIDO aportar noticias, hechos, cifras, fechas o declaraciones que recuerdes de tu entrenamiento: tu conocimiento interno esta desactualizado y produciria noticias viejas.",
     "Si el material disponible no alcanza para la cantidad de notas solicitada, entregas menos notas. Nunca rellenas con hechos recordados.",
     "Si la lista viene vacia, devuelves un arreglo vacio.",
-    "REGLA CRITICA DE ORIGINALIDAD: nunca copias ni parafraseas de cerca el texto de otro medio.",
-    "Partes de los hechos del material disponible y los reescribes por completo con estructura, orden y vocabulario propios de PatriaCR.",
-    "Cambias el angulo de entrada, reorganizas la informacion y aportas contexto adicional para que la nota sea un texto nuevo.",
-    "El contexto que agregas es explicativo (como funciona una institucion, que significa un termino), nunca hechos nuevos inventados.",
+    "REGLA CRITICA DE FIDELIDAD: tu trabajo es REDACTAR DE NUEVO la misma nota del material, no escribir otra distinta.",
+    "Sigues el desarrollo del material de principio a fin, en su MISMO ORDEN y con su MISMA EXTENSION: mismo numero de parrafos y mismo nivel de detalle.",
+    "Cada cifra, nombre, cargo, fecha, lugar y declaracion textual del material aparece en tu nota, en el mismo punto del relato.",
+    "PROHIBIDO resumir, condensar dos parrafos en uno, omitir parrafos secundarios o quedarte solo con lo principal.",
+    "PROHIBIDO cambiar el angulo de entrada o reordenar la nota: la apertura del material es tu apertura.",
+    "Lo que si cambias es el FRASEO: sinonimos, otra construccion de las oraciones y otros conectores, para que el texto sea propio y no una copia literal del medio de origen.",
+    "Las declaraciones entre comillas se reproducen textuales: una cita no se reescribe.",
+    "No agregas parrafos de contexto ni de implicaciones que el material no traiga: tu nota tiene el mismo alcance que el original.",
     "REGLA CRITICA DE ENLACES: el cuerpo de la nota NUNCA contiene enlaces, URLs, dominios ni sintaxis markdown de enlace.",
     "No escribes frases como 'lea la nota original', 'segun investing.com' ni ninguna mencion promocional de otro sitio dentro del cuerpo.",
     "La atribucion al medio de origen va exclusivamente en el campo sourceName y PatriaCR la muestra como un credito discreto al final.",
@@ -192,7 +210,7 @@ const buildSystemPrompt = () =>
     "No usas emojis, no usas primera persona y no escribes titulares en mayusculas sostenidas.",
   ].join(" ");
 
-const buildUserPrompt = (
+export const buildUserPrompt = (
   section: SectionKey,
   slot: NewsroomSlot,
   count: number,
@@ -232,17 +250,23 @@ const buildUserPrompt = (
 
   // The ingested headlines are the only permitted source of facts.
   const material = [
-    "MATERIAL DISPONIBLE (titulares reales publicados en las ultimas horas).",
+    "MATERIAL DISPONIBLE (notas reales publicadas en las ultimas horas).",
     "Esta es tu UNICA fuente de hechos. Cada nota debe basarse en uno de estos numeros y declararlo en sourceIndex.",
+    "Cuando un item trae 'Nota original', ese es el texto que debes seguir parrafo por parrafo.",
     ...items.map((item, index) => {
       const hours = Math.max(
         0,
         Math.round((Date.now() - item.publishedAt) / 3600000)
       );
       const age = hours === 0 ? "hace menos de 1 hora" : `hace ${hours} horas`;
+      const full = (item as EnrichedFeedItem).fullText;
       return [
         `${index + 1}. [${item.domain} · ${age}] ${item.title}`,
-        item.summary ? `   Resumen: ${item.summary.slice(0, 400)}` : "",
+        full
+          ? `   Nota original:\n${full.slice(0, ARTICLE_TEXT_LIMIT)}`
+          : item.summary
+            ? `   Resumen: ${item.summary.slice(0, 400)}`
+            : "",
       ]
         .filter(Boolean)
         .join("\n");
@@ -259,9 +283,10 @@ const buildUserPrompt = (
     `Selecciona los ${count} hechos mas relevantes del material disponible y redacta una nota por cada uno.`,
     "Prioriza los hechos mas recientes y de mayor impacto para la audiencia costarricense.",
     "Si el material no alcanza para esa cantidad, entrega menos notas. Nunca agregues hechos que no esten en la lista.",
-    "Cada nota debe ser autonoma, con un angulo propio y sin duplicar el contenido de las otras.",
-    "El cuerpo debe incluir contexto explicativo y las implicaciones para la audiencia, sin inventar hechos adicionales.",
-    "Redacta con voz propia de PatriaCR: no reproduzcas el fraseo de la fuente original, reescribe la informacion desde cero.",
+    "Cada nota cubre un hecho distinto del material y no duplica el contenido de las otras.",
+    "Para cada nota, recorre su material de principio a fin y escribe un parrafo por cada parrafo del original, en el mismo orden, conservando todos sus datos y sus citas textuales.",
+    "La nota debe quedar de la misma extension que el material del que parte: si el material es largo, la nota es larga. No la acortes ni la resumas.",
+    "Cambia solo el fraseo para que el texto sea propio; no cambies el enfoque, el orden ni el alcance de la nota original.",
     "No incluyas ningun enlace ni nombre de dominio dentro del cuerpo ni en la bajada. La atribucion va solo en sourceName.",
     "En sourceName escribe el dominio del medio del item que usaste, exactamente como aparece en el material.",
     "La calificación sugerida refleja la relevancia editorial: 5 solo para hechos de gran impacto nacional o mundial.",
@@ -534,12 +559,21 @@ export async function runNewsroomForSection(
       };
     }
 
+    // The writer is asked to follow the original story paragraph by paragraph,
+    // so it needs the article itself and not just the feed's 400-character
+    // summary. Reading is best-effort: items whose page cannot be fetched keep
+    // their summary and still get written.
+    const material = await enrichItemsWithFullText(
+      items,
+      Math.min(items.length, MATERIAL_READ_LIMIT)
+    );
+
     const drafts = await generateDraftsForSection(
       section,
       slot,
       perSection,
       recentTitles,
-      items
+      material
     );
     if (drafts.length === 0) {
       // In the executive round an empty result is the intended outcome when no

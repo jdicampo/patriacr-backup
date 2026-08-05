@@ -551,16 +551,27 @@ medios que te pase, elimina las q no son reales".
 El editor pide que la nota siga practicamente la nota original, cambiando solo
 ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
 
-- [ ] El extractor conserva el desarrollo completo del original (todos los
+- [x] El extractor conserva el desarrollo completo del original (todos los
       parrafos, datos, citas textuales y su orden), no un resumen en prosa
-- [ ] El redactor manual se cine a la estructura, el orden y la extension del
+      (BRIEF_SCHEMA.facts pide transcripcion completa; ventana de lectura de la
+      pagina de 12k a 24k caracteres)
+- [x] El redactor manual se cine a la estructura, el orden y la extension del
       original, cambiando solo el fraseo
-- [ ] El redactor automatico deja de exigir "reescribe desde cero" y "cambia el
+      (REGLA CRITICA DE FIDELIDAD en manualWriter; maxTokens 8000 -> 16000)
+- [x] El redactor automatico deja de exigir "reescribe desde cero" y "cambia el
       angulo de entrada"
-- [ ] La extension del cuerpo se ata al largo del original en vez de un rango
+- [x] La extension del cuerpo se ata al largo del original en vez de un rango
       fijo de 4 a 6 parrafos
-- [ ] El flujo automatico lee el articulo completo del enlace del feed, no solo
+- [x] El flujo automatico lee el articulo completo del enlace del feed, no solo
       el resumen de 400 caracteres
+      (server/feedArticle.ts: descarga con concurrencia 4, timeout 12 s, tope de
+      6000 caracteres por nota, respaldo al resumen cuando la pagina no se lee;
+      MATERIAL_READ_LIMIT = 10 notas leidas por corrida)
+- [x] La extraccion descarta el titular repetido del inicio de la pagina y el
+      boilerplate de cookies, suscripciones y "lea tambien"
+- [x] Pruebas vitest de los nuevos criterios de redaccion y del enriquecedor
+      (server/feedArticle.test.ts y server/writerFidelity.test.ts, 35 pruebas;
+      total 322)
 - [ ] Se mantienen las reglas de no enlaces, no hechos inventados y atribucion
       solo en sourceName
 - [ ] Pruebas vitest de los nuevos criterios de fidelidad y extension
