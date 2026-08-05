@@ -42,6 +42,7 @@ import {
   type SocialPhase,
 } from "./socialDb";
 import { generateCaption } from "./socialHook";
+import { inspectPublishableImage } from "./screenshotDetector";
 import {
   getMetaCredentials,
   hasFacebookCredentials,
@@ -271,6 +272,22 @@ export async function publishArticleToNetwork(options: {
       status: "skipped",
       articleId: article.id,
       reason: "La nota no tiene imagen.",
+    };
+  }
+
+  // Last gate before the image leaves the site. A screenshot of another outlet
+  // sitting on our own Page is the most damaging thing this pipeline could
+  // publish, and images can reach an article through several doors (newsroom,
+  // manual edit, image swap in the panel). This is the only point common to all
+  // of them, so the check is repeated here even though uploads are checked too.
+  const verdict = await inspectPublishableImage(article.imageUrl);
+  if (verdict.isScreenshot) {
+    return {
+      network,
+      status: "skipped",
+      articleId: article.id,
+      articleTitle: article.title,
+      reason: `La imagen parece una captura de pantalla, no se envía a redes. ${verdict.reason}`,
     };
   }
 

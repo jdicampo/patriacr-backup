@@ -476,14 +476,14 @@ medios que te pase, elimina las q no son reales".
       que caducan; Instagram usa URL publica porque la API lo exige
 - [x] Texto gancho generado con LLM: 2-3 lineas, sin revelar el desenlace
 - [x] El gancho invita a ver el enlace en el primer comentario
-- [ ] Verificacion anti-pantallazo antes de enviar la imagen a redes
+- [x] Verificacion anti-pantallazo antes de enviar la imagen a redes
 - [x] Errores de Meta registrados en forma legible para el panel
 - [x] Publicacion real verificada en la Pagina (nota del dolar, id 2820001)
 
 ### Trabajos programados
 - [x] Endpoint /api/scheduled/social que publica una nota por invocacion
-- [ ] Cron de carga inicial cada 30 minutos (se detiene al agotar las 10)
-- [ ] Cron de operacion diaria con separacion minima de 20 minutos
+- [x] Cron unico de reparto cada 10 minutos (`social-reparto`, task_uid QM8WzSfk2PiEa55si37qJj); el gate interno decide historial (una cada 30 min, se detiene al completar 10) u operacion diaria (separacion minima de 20 min)
+- [x] Primera ejecucion verificada en produccion: HTTP 200 y responde "apagado" mientras el interruptor esta en off
 
 ### Panel de control
 - [x] Router admin server/routers/social.ts: ajustes, contadores, bitacora,
@@ -498,8 +498,8 @@ medios que te pase, elimina las q no son reales".
       (server/socialQueue.test.ts, 15 pruebas)
 - [x] Prueba vitest que valida las credenciales de Meta contra la API
       (server/socialMeta.test.ts, verifica que el token sea de tipo PAGE)
-- [ ] Pruebas vitest del formato del texto gancho y del comentario
-- [ ] Pruebas vitest del manejo de errores de la API de Meta
+- [x] Pruebas vitest del formato del texto gancho y del comentario (server/socialHook.test.ts, 19 casos)
+- [x] Pruebas vitest del manejo de errores de la API de Meta (server/socialMeta.publish.test.ts, 16 casos)
 
 ### Regla editorial por fuente (pedido del usuario)
 - [x] digital506.com con calificacion 2 en las notas nuevas
