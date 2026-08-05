@@ -179,6 +179,57 @@ Se administran desde Ajustes > Schedules en el panel de Manus (historial y "Run 
   Senal de exito: la Pagina devuelve un id que empieza por 178414 y ese id
   responde con username=patriacr.
 
+### Caducidad verificada (5 ago 2026, 06:20 CST)
+Respuesta literal de Meta al consultar el token guardado (`GET /v21.0/me` y
+`/v21.0/debug_token`, ambos con el mismo resultado):
+
+    "Error validating access token: Session has expired on Tuesday,
+     04-Aug-26 23:00:00 PDT. The current time is Tuesday, 04-Aug-26 23:21:10 PDT."
+    code 190, error_subcode 463
+
+Conclusiones:
+- El token guardado en META_PAGE_TOKEN (240 caracteres, empieza EAAb9C9IKUw4,
+  termina BM7yKIZD) es de corta duracion: vencio a las 23:00 PDT del 4-ago.
+  Un token de Pagina heredado de un token de usuario de corta duracion vive
+  ~1-2 h; el canje por fb_exchange_token nunca se completo por el desfase de
+  app/clave secreta anotado arriba, asi que jamas se guardo uno largo.
+- El token caducado NO puede consultar su propia fecha de vencimiento: Meta
+  rechaza tambien la llamada a debug_token cuando el token que se usa como
+  `access_token` esta vencido. Por eso el panel muestra "No se pudo consultar el
+  vencimiento del token" ademas del error de la Pagina. Para leer expires_at de
+  un token vencido hay que usar un app token (`APP_ID|APP_SECRET`) como
+  access_token, y la clave secreta no esta en el entorno.
+- No existe ningun otro token en el entorno: la unica variable es
+  META_PAGE_TOKEN. No hubo "token viejo" y "token nuevo" conviviendo.
+
+### Procedimiento oficial de canje (doc Meta actualizada 30 jun 2026)
+https://developers.facebook.com/docs/facebook-login/guides/access-tokens/get-long-lived
+El host correcto es `graph.facebook.com`, NO `facebook.com`.
+
+Paso A - token de usuario de larga duracion (~60 dias):
+    GET https://graph.facebook.com/v21.0/oauth/access_token
+        ?grant_type=fb_exchange_token
+        &client_id={app-id}
+        &client_secret={app-secret}
+        &fb_exchange_token={token-corto-de-usuario}
+
+Paso B - token de PAGINA sin fecha de caducidad, a partir del de usuario largo:
+    GET https://graph.facebook.com/v21.0/me/accounts
+        ?access_token={token-de-usuario-largo}
+El `access_token` de la fila cuyo `id` es 1626707244243538 es el definitivo.
+
+Advertencias literales de la doc que explican el fallo de ayer:
+- "You can not use an expired token to request a long-lived token." Por eso el
+  token vencido de anoche ya no sirve como `fb_exchange_token`: hay que generar
+  un token de usuario NUEVO en el Explorador antes de canjear.
+- El client_id y el client_secret deben pertenecer a LA MISMA app que emitio el
+  token de usuario, si no Meta responde "Error validating client secret".
+  Nuestro token venia de la app 2017002815872008.
+- El canje debe hacerse del lado del servidor porque expone la clave secreta.
+- "Long-lived Page access tokens do not have an expiration date": el resultado
+  del Paso B es permanente salvo cambio de contrasena, revocacion de permisos,
+  perdida de rol en la Pagina o baja de la app.
+
 ### Endpoint de comentarios (doc oficial, actualizada 16 abr 2026)
 https://developers.facebook.com/documentation/pages-api/comments-mentions
 - POST /{page_post_id}/comments  con parametro `message` -> {"id": comment_id}

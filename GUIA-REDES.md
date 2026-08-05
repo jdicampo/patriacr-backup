@@ -49,37 +49,61 @@ queda anotada en la bitácora con el motivo.
 
 ## Paso 1: token permanente de la Página
 
-El token guardado hoy funciona, pero los tokens de Página heredan la caducidad del
-token de usuario con que se generaron. Cuando caduque, el reparto empezará a
-fallar con el mensaje "El token de la Página caducó o fue revocado" en la bitácora.
-Para evitarlo hay que canjearlo por uno de larga duración, y ese canje exige la
-**clave secreta de la app**, que solo el dueño de la cuenta puede ver.
+El token que se guardó era de **corta duración**: venció a las 23:00 del 4 de
+agosto. El canje por uno de larga duración se intentó en su momento pero falló con
+"Error validating client secret", porque la clave secreta enviada pertenecía a la
+app `1967077070623502` mientras que el token venía de la app `2017002815872008`.
+El `client_id` y el `client_secret` **deben ser de la misma app** que emitió el
+token de usuario. Ese es el único detalle que hay que corregir.
 
-1. Entre a <https://developers.facebook.com/apps> y abra su app.
-2. Vaya a **Configuración → Básica** y copie el **Identificador de la app** y la
-   **Clave secreta de la app** (hay que pulsar "Mostrar").
-3. Abra <https://developers.facebook.com/tools/explorer>, seleccione su app, pida
-   los permisos `pages_manage_posts`, `pages_manage_engagement`, `pages_read_engagement`
-   e `instagram_basic`, y genere un token de usuario.
-4. Canjéelo por uno de larga duración pegando esta dirección en el navegador, con
-   sus propios valores:
+### Datos de la app que corresponde
 
-   ```
-   https://graph.facebook.com/v21.0/oauth/access_token?grant_type=fb_exchange_token&client_id=SU_APP_ID&client_secret=SU_CLAVE_SECRETA&fb_exchange_token=SU_TOKEN_DE_USUARIO
-   ```
+| Dato | Valor |
+| --- | --- |
+| Identificador de la app (`client_id`) | `2017002815872008` |
+| Identificador de la Página | `1626707244243538` |
 
-5. Con el token largo que devuelve, pida el token de la Página:
+### Los tres movimientos
 
-   ```
-   https://graph.facebook.com/v21.0/me/accounts?access_token=EL_TOKEN_LARGO
-   ```
+**1. Token de usuario nuevo.** No se puede reutilizar el token vencido: la
+documentación de Meta lo dice expresamente ("You can not use an expired token to
+request a long-lived token"). Entre a
+<https://developers.facebook.com/tools/explorer>, seleccione en el desplegable la
+app **2017002815872008**, conceda los permisos `pages_show_list`,
+`pages_manage_posts`, `pages_manage_engagement`, `pages_read_engagement` e
+`instagram_basic`, y pulse **Generar token de acceso**.
 
-6. Copie el `access_token` de **Patria CR** y páselo por el chat. Yo lo guardo
-   como `META_PAGE_TOKEN` y verifico que quede sirviendo.
+**2. Clave secreta de esa misma app.** En
+<https://developers.facebook.com/apps>, abra la app `2017002815872008` (no la
+otra) y en **Configuración → Básica** pulse *Mostrar* junto a **Clave secreta de
+la app**.
 
-Este paso ya es urgente: el token anterior caducó, así que Facebook no publicará
-nada hasta completarlo. El token que se obtiene por esta vía no caduca mientras la
-app y los permisos sigan vigentes.
+**3. Páseme ambos valores por el chat** (el token de usuario y la clave secreta) y
+yo hago el canje del lado del servidor, que es como Meta recomienda hacerlo para
+no exponer la clave. El canje son dos llamadas:
+
+```
+GET https://graph.facebook.com/v21.0/oauth/access_token
+    ?grant_type=fb_exchange_token
+    &client_id=2017002815872008
+    &client_secret=SU_CLAVE_SECRETA
+    &fb_exchange_token=SU_TOKEN_DE_USUARIO
+
+GET https://graph.facebook.com/v21.0/me/accounts
+    ?access_token=EL_TOKEN_DE_USUARIO_LARGO
+```
+
+La primera devuelve un token de usuario de unos 60 días; la segunda devuelve, en
+la fila de **Patria CR**, el token de Página definitivo. Según la documentación,
+los tokens de Página de larga duración **no tienen fecha de caducidad**: solo se
+invalidan si cambia su contraseña de Facebook, revoca permisos, pierde el rol en
+la Página o la app se da de baja.
+
+Si prefiere no compartir la clave secreta, puede hacer usted mismo las dos
+llamadas pegándolas en el navegador (una sola línea, sin los saltos) y pasarme
+únicamente el token final. El resultado es idéntico.
+
+Este paso es urgente: mientras no se complete, Facebook no publica nada.
 
 ## Paso 2: vincular Instagram
 
