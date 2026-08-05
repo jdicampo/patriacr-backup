@@ -33,6 +33,7 @@ import {
 import { inspectPublishableImage } from "../screenshotDetector";
 import { writeManualDraft } from "../manualWriter";
 import { renderCoverImage, sanitizeBody } from "../newsroom";
+import { stripOutletVoice } from "../outletVoice";
 import { assessScene, buildScenePrompt } from "../scenePrompt";
 import { buildUniqueSlug, insertArticle } from "../newsroomDb";
 
@@ -302,8 +303,14 @@ export const crearNoticiaRouter = router({
       })
     )
     .mutation(async ({ input }) => {
-      const body = sanitizeBody(input.body);
-      const description = sanitizeBody(input.description).slice(0, 800);
+      // The editor's draft comes from the source article, so the outlet's own
+      // byline references ("UNIVERSIDAD tuvo acceso") are rewritten here too.
+      const sourceDomain = normalizeSourceName(input.sourceName ?? "");
+      const body = stripOutletVoice(sanitizeBody(input.body), sourceDomain);
+      const description = stripOutletVoice(
+        sanitizeBody(input.description),
+        sourceDomain
+      ).slice(0, 800);
       const title = input.title.trim().slice(0, 290);
 
       if (body.length < 40) {

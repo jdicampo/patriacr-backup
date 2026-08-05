@@ -611,3 +611,24 @@ ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
 - [x] sanitizeBody quita los pies de foto heredados del medio original
       ("(Foto: Kattia Alvarado)"), que ahora entraban al seguir el original de
       cerca
+
+## Ronda 28 — autorreferencias del medio de origen dentro del cuerpo
+
+- [x] El cuerpo no reproduce el nombre editorial del medio de origen hablando en
+      primera persona (nota 217: "una grabacion a la que UNIVERSIDAD tuvo
+      acceso" y "UNIVERSIDAD tambien pregunto al funcionario")
+      (nuevo server/outletVoice.ts con catalogo de firmas por dominio; se aplica
+      en el flujo automatico y en el de enlaces del panel)
+- [x] Los prompts de ambos redactores prohiben copiar el nombre del medio y
+      hablar en su nombre
+- [x] Reparar las notas publicadas que arrastran la autorreferencia
+      (barrido de las 132 notas: 4 afectadas, 197 y 209 de nacion.com y 217 y
+      218 de semanariouniversidad.com; verificado que no queda ningun nombre de
+      medio ni la contraccion "a el medio")
+- [x] Pruebas vitest con los casos de UNIVERSIDAD, CRHoy, La Nacion, Diario
+      Extra y Delfino (server/outletVoice.test.ts, 16 pruebas)
+- [x] La sustitucion respeta la ortografia: tilde en "revelo" y contracciones
+      "a el" -> "al", "de el" -> "del"
+- [x] Cuando el sujeto de la frase ya es la fuente oficial, se elimina la
+      mencion en vez de sustituirla ("confirmo a La Nacion el Ministerio" ->
+      "confirmo el Ministerio")

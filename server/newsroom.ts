@@ -7,6 +7,7 @@ import {
 } from "../shared/sections";
 import { generateImage } from "./_core/imageGeneration";
 import { findFreePhoto } from "./freeImages";
+import { stripOutletVoice } from "./outletVoice";
 import { invokeLLM } from "./_core/llm";
 import { verifyDraft, type FactCheckVerdict } from "./factCheck";
 import {
@@ -294,6 +295,7 @@ export const buildUserPrompt = (
     "Para cada nota, recorre su material de principio a fin y escribe un parrafo por cada parrafo del original, en el mismo orden, conservando todos sus datos y sus citas textuales.",
     "La nota debe quedar de la misma extension que el material del que parte: si el material es largo, la nota es larga. No la acortes ni la resumas.",
     "Cambia solo el fraseo para que el texto sea propio; no cambies el enfoque, el orden ni el alcance de la nota original.",
+    "El medio de origen se refiere a si mismo dentro de su nota (por ejemplo 'una grabacion a la que UNIVERSIDAD tuvo acceso' o 'CRHoy consulto'). NUNCA copies el nombre del medio ni escribas como si PatriaCR hubiera hecho esas gestiones: conserva el hecho y atribuyelo en tercera persona, por ejemplo 'una grabacion a la que tuvo acceso el medio que revelo el caso'.",
     "Termina siempre la nota con una frase y un parrafo completos. Si el material se corta a media frase, cierras tu nota con el ultimo hecho completo que si tengas y nunca reproduces el corte.",
     "No incluyas ningun enlace ni nombre de dominio dentro del cuerpo ni en la bajada. La atribucion va solo en sourceName.",
     "En sourceName escribe el dominio del medio del item que usaste, exactamente como aparece en el material.",
@@ -710,10 +712,17 @@ export async function runNewsroomForSection(
         continue;
       }
 
-      const body = sanitizeBody(draft.body);
+      // Attribution comes from the ingested item, so the outlet's self-references
+      // must be rewritten before the body is stored: the writer is told not to
+      // copy them, but the instruction alone is not a guarantee.
+      const sourceDomain = normalizeSourceName(origin.domain);
+      const body = stripOutletVoice(sanitizeBody(draft.body), sourceDomain);
       if (!body) continue;
       const title = draft.title.trim().slice(0, 290);
-      const description = sanitizeBody(draft.description ?? "").slice(0, 800);
+      const description = stripOutletVoice(
+        sanitizeBody(draft.description ?? ""),
+        sourceDomain
+      ).slice(0, 800);
       // Attribution comes from the ingested item, never from the model, which
       // used to invent plausible-looking domains it had never actually read.
       const sourceName = normalizeSourceName(origin.domain) || null;
