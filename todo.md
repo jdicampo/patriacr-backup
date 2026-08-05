@@ -448,8 +448,12 @@ medios que te pase, elimina las q no son reales".
 ### Credenciales y configuracion
 - [x] Guardar META_PAGE_ID (1626707244243538) como secreto del proyecto
 - [x] Guardar META_PAGE_TOKEN (token de Pagina validado, tipo PAGE)
-- [ ] Canjear META_PAGE_TOKEN por uno permanente (requiere clave secreta de la app)
-- [ ] Guardar META_IG_ID cuando @patriacr quede vinculada (opcional al inicio)
+- [ ] Canjear META_PAGE_TOKEN por uno permanente (BLOQUEADO: requiere la clave
+      secreta de la app de Meta, que solo el dueno de la cuenta puede ver.
+      Instrucciones entregadas al usuario; el token actual funciona mientras no caduque)
+- [ ] Guardar META_IG_ID cuando @patriacr quede vinculada (BLOQUEADO: primero hay
+      que crear la cuenta de Instagram y vincularla a la Pagina desde Meta.
+      El reparto a Instagram queda apagado hasta entonces; Facebook opera igual)
 - [x] Exponer los tres valores en server/_core/env.ts
 - [x] Nuevas claves en CONFIG_KEYS: socialEnabled, socialMaxPerDay,
       socialMinGapMinutes, socialLinkInComment, socialToFacebook, socialToInstagram
