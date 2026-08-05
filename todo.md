@@ -448,7 +448,8 @@ medios que te pase, elimina las q no son reales".
 ### Credenciales y configuracion
 - [x] Guardar META_PAGE_ID (1626707244243538) como secreto del proyecto
 - [x] Guardar META_PAGE_TOKEN (token de Pagina validado, tipo PAGE)
-- [ ] Canjear META_PAGE_TOKEN por uno permanente (BLOQUEADO: requiere la clave
+- [ ] Canjear META_PAGE_TOKEN por uno permanente (BLOQUEADO, URGENTE: el token
+      anterior caduco el 04-ago-2026 23:00 PDT y Facebook no publica. Requiere la clave
       secreta de la app de Meta, que solo el dueno de la cuenta puede ver.
       Instrucciones entregadas al usuario; el token actual funciona mientras no caduque)
 - [ ] Guardar META_IG_ID cuando @patriacr quede vinculada (BLOQUEADO: primero hay

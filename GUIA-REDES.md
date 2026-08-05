@@ -8,14 +8,27 @@ los dos pasos que solo usted puede completar dentro de Meta.
 | Pieza | Estado |
 | --- | --- |
 | Página de Facebook (Patria CR) | Conectada y verificada con una publicación real |
-| Token de la Página | Guardado y funcionando; es de duración limitada |
+| Token de la Página | **CADUCADO** el 4 de agosto de 2026 a las 23:00 (Pacífico). Hay que generar el permanente (Paso 1) |
 | Instagram (@patriacr) | Sin vincular; el reparto a esa red está apagado |
-| Reparto automático | Apagado, esperando que usted lo encienda |
+| Reparto automático | Encendido. Publicará en cuanto el token esté vigente |
 | Tarea programada | Activa, revisa cada 10 minutos |
+| Aviso de vencimiento | Automático: alerta en el panel y notificación al dueño desde 5 días antes |
 
-El reparto queda **apagado a propósito**: así ningún cambio en el código puede
-empezar a publicar en la Página real sin que usted lo decida. El interruptor está
-en el panel, en **Redes sociales → Reparto automático**.
+El interruptor general está en el panel, en **Redes sociales → Reparto automático**.
+Hoy está encendido, pero ninguna publicación saldrá mientras el token esté caducado:
+cada intento queda anotado en la bitácora con el motivo.
+
+## Aviso de vencimiento del token
+
+El sistema consulta la fecha de caducidad del token en cada revisión de la tarea
+programada. Con esa fecha hace dos cosas:
+
+- **En el panel:** la tarjeta *Conexión con Meta* muestra cuántos días faltan. A
+  partir de los 5 días la tarjeta pasa a amarillo, y en rojo si ya caducó.
+- **Por notificación:** desde 5 días antes le llega un aviso, y se repite una vez
+  al día conforme baja la cuenta, nunca más de un mensaje diario.
+
+Si el token es permanente, la tarjeta lo indica y no vuelve a molestarle.
 
 ## Cómo funciona una vez encendido
 
@@ -64,8 +77,9 @@ Para evitarlo hay que canjearlo por uno de larga duración, y ese canje exige la
 6. Copie el `access_token` de **Patria CR** y páselo por el chat. Yo lo guardo
    como `META_PAGE_TOKEN` y verifico que quede sirviendo.
 
-Si prefiere no hacerlo ahora, no hay problema inmediato: la Página sigue
-publicando con el token actual, y el panel muestra el error el día que caduque.
+Este paso ya es urgente: el token anterior caducó, así que Facebook no publicará
+nada hasta completarlo. El token que se obtiene por esta vía no caduca mientras la
+app y los permisos sigan vigentes.
 
 ## Paso 2: vincular Instagram
 
