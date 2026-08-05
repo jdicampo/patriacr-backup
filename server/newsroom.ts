@@ -259,11 +259,18 @@ export const buildUserPrompt = (
         Math.round((Date.now() - item.publishedAt) / 3600000)
       );
       const age = hours === 0 ? "hace menos de 1 hora" : `hace ${hours} horas`;
-      const full = (item as EnrichedFeedItem).fullText;
+      const enriched = item as EnrichedFeedItem;
+      const full = enriched.fullText;
+      // A capped article must be flagged, or the writer copies the cut instead
+      // of closing the story (a published note once ended mid-word).
+      const partial =
+        full && enriched.fullTextComplete === false
+          ? "\n   AVISO: el material anterior viene recortado por longitud. Cierra la nota con un parrafo final propio; NUNCA termines a media frase."
+          : "";
       return [
         `${index + 1}. [${item.domain} · ${age}] ${item.title}`,
         full
-          ? `   Nota original:\n${full.slice(0, ARTICLE_TEXT_LIMIT)}`
+          ? `   Nota original:\n${full.slice(0, ARTICLE_TEXT_LIMIT)}${partial}`
           : item.summary
             ? `   Resumen: ${item.summary.slice(0, 400)}`
             : "",
@@ -287,6 +294,7 @@ export const buildUserPrompt = (
     "Para cada nota, recorre su material de principio a fin y escribe un parrafo por cada parrafo del original, en el mismo orden, conservando todos sus datos y sus citas textuales.",
     "La nota debe quedar de la misma extension que el material del que parte: si el material es largo, la nota es larga. No la acortes ni la resumas.",
     "Cambia solo el fraseo para que el texto sea propio; no cambies el enfoque, el orden ni el alcance de la nota original.",
+    "Termina siempre la nota con una frase y un parrafo completos. Si el material se corta a media frase, cierras tu nota con el ultimo hecho completo que si tengas y nunca reproduces el corte.",
     "No incluyas ningun enlace ni nombre de dominio dentro del cuerpo ni en la bajada. La atribucion va solo en sourceName.",
     "En sourceName escribe el dominio del medio del item que usaste, exactamente como aparece en el material.",
     "La calificación sugerida refleja la relevancia editorial: 5 solo para hechos de gran impacto nacional o mundial.",
@@ -345,9 +353,19 @@ const LINKY_PATTERNS: RegExp[] = [
  * links out to the outlet that reported the facts. Also removes any trailing
  * "Fuente: ..." line the model may have appended, because the credit is
  * rendered from the dedicated `sourceName` field instead.
+ *
+ * Photo credits from the source are removed too. Now that the writer follows the
+ * original closely, captions like "(Foto: Kattia Alvarado)" travel into our body
+ * copy, where they credit a photographer whose picture we are not publishing.
  */
 export const sanitizeBody = (raw: string): string => {
   let text = raw ?? "";
+
+  // Inline photo/video credits inherited from the source article.
+  text = text.replace(
+    /[(\[]\s*(?:foto|fotos|fotograf[ií]a|imagen|im[aá]genes|video|v[ií]deo|cr[eé]dito)s?\s*[:.]?[^)\]]{0,120}[)\]]/gi,
+    ""
+  );
 
   // Markdown links first, preserving the visible label.
   text = text.replace(LINKY_PATTERNS[0], (_match, label: string) =>
@@ -373,6 +391,12 @@ export const sanitizeBody = (raw: string): string => {
       return !(
         bare.startsWith("fuente:") ||
         bare.startsWith("fuentes:") ||
+        bare.startsWith("foto:") ||
+        bare.startsWith("fotos:") ||
+        bare.startsWith("fotografia:") ||
+        bare.startsWith("imagen:") ||
+        bare.startsWith("credito:") ||
+        bare.startsWith("creditofoto:") ||
         bare.startsWith("leanotaoriginal") ||
         bare.startsWith("lealanotaoriginal") ||
         bare.startsWith("coninformacionde:")
@@ -447,6 +471,56 @@ export type CoverImage = {
 };
 
 /**
+ * Phrases a writer uses when the story should be illustrated by a place, a
+ * document or an object rather than a face.
+ *
+ * The note about the INA investments asked for "a government office desk with
+ * stacked legal files… no people" and was published with a minister's portrait,
+ * because the portrait path ran first and ignored the request. When the draft is
+ * this explicit, it decides.
+ */
+const NO_PEOPLE_PATTERNS = [
+  /\bno people\b/i,
+  /\bwithout people\b/i,
+  /\bno persons?\b/i,
+  /\bno faces?\b/i,
+  /\bno portraits?\b/i,
+  /\bno identifiable (?:people|persons|faces|individuals)\b/i,
+  /\bnobody (?:in|visible)\b/i,
+  /\bempty (?:room|office|street|scene|hall|chamber)\b/i,
+  /\bsin personas\b/i,
+  /\bsin rostros\b/i,
+];
+
+/** True when the draft's image prompt explicitly rules out showing people. */
+export const promptExcludesPeople = (prompt: string | undefined): boolean =>
+  !!prompt && NO_PEOPLE_PATTERNS.some(pattern => pattern.test(prompt));
+
+/**
+ * Detects a body that stops mid-sentence.
+ *
+ * A published note once ended in "…Hacienda no brindó aut" because the material
+ * handed to the writer had been cut mid-word and the writer reproduced the cut.
+ * The material bug is fixed, but an unfinished story is serious enough on a news
+ * front page that it also gets its own gate: a truncated draft is held for
+ * review instead of published unattended.
+ */
+export const bodyLooksTruncated = (body: string): boolean => {
+  const text = (body ?? "").trim();
+  if (!text) return true;
+
+  // Markdown emphasis and list markers are not sentence endings.
+  const tail = text.replace(/[*_>`\]\)"'”’\s]+$/g, "");
+  if (!tail) return true;
+
+  // A finished paragraph ends in terminal punctuation. Abbreviations such as
+  // "EE. UU." also end in a period, which is fine: we only reject the absence.
+  if (/[.!?…:]$/.test(tail)) return false;
+
+  return true;
+};
+
+/**
  * Resolves the cover image for a draft.
  *
  * Order matters and is an editorial rule, not an optimisation: when the story is
@@ -455,27 +529,46 @@ export type CoverImage = {
  * artwork, and that artwork illustrates the *context* of the story with no
  * identifiable faces. We never synthesise a face for a named person, because a
  * plausible-looking invented face attached to a real name is a fabrication.
+ *
+ * Two guards were added after real mistakes reached the front page:
+ *   - The portrait search now receives the story's own text, so a namesake
+ *     cannot be published as the newsmaker (an American "Fernando Cruz" was
+ *     published for a story about magistrate Fernando Cruz Castro).
+ *   - When the draft's own `imagePrompt` explicitly asks for a scene without
+ *     people, that instruction wins over the portrait path. The writer knows
+ *     when a story is about a decision or a document rather than a face.
  */
 export async function renderCoverImage(
-  draft: Pick<DraftPayload, "imagePrompt" | "title" | "people">,
+  draft: Pick<DraftPayload, "imagePrompt" | "title" | "people"> & {
+    /** Body of the note, used to confirm the identity of a named person. */
+    body?: string;
+    description?: string;
+  },
   section: SectionKey
 ): Promise<CoverImage | undefined> {
   const definition = SECTIONS[section];
 
-  // 1. Real, freely licensed photograph of the people involved.
-  for (const name of (draft.people ?? []).slice(0, 3)) {
-    const photo = await findFreePhoto(name);
-    if (photo) {
-      console.log(
-        `[newsroom] Portada: foto libre de ${photo.subject} (${photo.license}).`
-      );
-      return {
-        url: photo.url,
-        provenance: "free-photo",
-        credit: photo.credit,
-        license: photo.license,
-        sourcePage: photo.descriptionUrl,
-      };
+  // 1. Real, freely licensed photograph of the people involved — unless the
+  // draft itself asked for a scene with nobody in it.
+  const storyText = [draft.title, draft.description, draft.body]
+    .filter(Boolean)
+    .join(" ");
+
+  if (!promptExcludesPeople(draft.imagePrompt)) {
+    for (const name of (draft.people ?? []).slice(0, 3)) {
+      const photo = await findFreePhoto(name, { storyText });
+      if (photo) {
+        console.log(
+          `[newsroom] Portada: foto libre de ${photo.subject} (${photo.license}).`
+        );
+        return {
+          url: photo.url,
+          provenance: "free-photo",
+          credit: photo.credit,
+          license: photo.license,
+          sourcePage: photo.descriptionUrl,
+        };
+      }
     }
   }
 
@@ -642,12 +735,24 @@ export async function runNewsroomForSection(
       }
 
       const goLive = autoPublish && verdict?.verified === true;
+      // An unfinished story never goes live unattended, whatever the verifier
+      // thought of its facts: a body cut mid-sentence is a defect a reader sees
+      // immediately.
+      const truncated = bodyLooksTruncated(body);
+      if (truncated && goLive) {
+        console.error(
+          `[newsroom] ${section}: "${title.slice(0, 60)}" quedo cortada a media frase; retenida para revision.`
+        );
+      }
+      const publishable = goLive && !truncated;
       if (autoPublish) {
-        if (goLive) published += 1;
+        if (publishable) published += 1;
         else held += 1;
       }
 
-      const cover = withImages ? await renderCoverImage(draft, section) : undefined;
+      const cover = withImages
+        ? await renderCoverImage({ ...draft, body, description }, section)
+        : undefined;
       const slug = await buildUniqueSlug(title);
       await insertArticle({
         slug,
@@ -662,20 +767,22 @@ export async function runNewsroomForSection(
         imageSourceUrl: cover?.sourcePage ?? null,
         section,
         rating: ratingForSlot(draft.suggestedRating, slot, sourceName),
-        status: goLive ? "published" : "pending",
-        publishedAt: goLive ? new Date() : null,
-        factChecked: goLive,
+        status: publishable ? "published" : "pending",
+        publishedAt: publishable ? new Date() : null,
+        factChecked: publishable,
         factCheckScore: verdict ? verdict.confidence : null,
-        factCheckNote: verdict
-          ? [
-              verdict.reason,
-              verdict.problems.length > 0
-                ? `Observaciones: ${verdict.problems.join(" | ")}`
-                : "",
-            ]
-              .filter(Boolean)
-              .join(" ")
-          : null,
+        factCheckNote:
+          [
+            truncated
+              ? "La nota quedo cortada a media frase; requiere revision y cierre manual."
+              : "",
+            verdict?.reason ?? "",
+            verdict && verdict.problems.length > 0
+              ? `Observaciones: ${verdict.problems.join(" | ")}`
+              : "",
+          ]
+            .filter(Boolean)
+            .join(" ") || null,
         origin: "auto",
         author: "Redacción PatriaCR",
         sourceName,

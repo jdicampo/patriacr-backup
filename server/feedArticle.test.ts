@@ -6,6 +6,7 @@ vi.mock("./sourceIngest", () => ({ fetchPage }));
 import {
   ARTICLE_TEXT_LIMIT,
   cleanArticleText,
+  dropRelatedRail,
   enrichItem,
   enrichItemsWithFullText,
   stripLeadingTitle,
@@ -22,7 +23,7 @@ const item = (overrides: Partial<FeedItem> = {}): FeedItem => ({
 });
 
 const paragraph = (seed: string) =>
-  `${seed} ${"texto de relleno suficientemente largo para pasar el filtro".repeat(1)}`;
+  `${seed} texto de relleno suficientemente largo para pasar el filtro.`;
 
 beforeEach(() => {
   fetchPage.mockReset();
@@ -93,6 +94,141 @@ describe("stripLeadingTitle", () => {
     const lines = [`${title} | CR Hoy`, paragraph("El volcan registro.")];
     expect(stripLeadingTitle(lines, title)).toHaveLength(1);
   });
+});
+
+describe("dropRelatedRail", () => {
+  /** Six header-ish lines so the rail logic operates past MIN_ARTICLE_LINES. */
+  const header = Array.from({ length: 6 }, (_, i) => paragraph(`Contexto ${i}.`));
+
+  it("descarta los titulares de otras notas al final del texto", () => {
+    const lines = [
+      ...header,
+      paragraph("Ultimo parrafo real del articulo."),
+      "Hallan restos de estilista desaparecida hace mas de un ano",
+      "(Fotos) Asi quedara el parque central de San Jose",
+      "Precios de la gasolina bajaran a partir de este jueves",
+    ];
+    const kept = dropRelatedRail(lines);
+    expect(kept[kept.length - 1]).toContain("Ultimo parrafo real");
+  });
+
+  it("corta desde el marcador explicito del carril", () => {
+    const lines = [
+      ...header,
+      paragraph("Cierre del articulo."),
+      "Noticias relacionadas",
+      "Otro titular cualquiera del sitio",
+      "Un tercer titular del sitio",
+    ];
+    expect(dropRelatedRail(lines)).toHaveLength(header.length + 1);
+  });
+
+  it("camina hacia atras sobre los titulares que preceden al bloque de opinion", () => {
+    const lines = [
+      ...header,
+      paragraph("Cierre del articulo."),
+      "Detienen a dos por narcomenudeo en Guapiles",
+      "Motociclista muere al chocar contra carro",
+      "OPINION Cumplir anos no es lo mismo que envejecer",
+    ];
+    const kept = dropRelatedRail(lines);
+    expect(kept[kept.length - 1]).toContain("Cierre del articulo");
+  });
+
+  it("reconoce como titular la linea que termina en abreviatura", () => {
+    const lines = [
+      ...header,
+      paragraph("Cierre del articulo."),
+      "Heredera de Pecho de Rata se reunio con exfiscal de EE. UU.",
+      "Otro titular del carril",
+      "Un tercer titular del carril",
+    ];
+    const kept = dropRelatedRail(lines);
+    expect(kept[kept.length - 1]).toContain("Cierre del articulo");
+  });
+
+  it("no se come los subtitulos internos del articulo", () => {
+    // crhoy writes unpunctuated section subheadings inside the body; they sit
+    // between long paragraphs and must survive.
+    const lines = [
+      ...header,
+      "Arreglo de pago: siete millones el primer tracto",
+      paragraph("El primer tracto obliga a pagar en siete dias."),
+      paragraph("Ese desembolso representa el primer pago del plan."),
+      paragraph("La orden judicial quedo incorporada a la sentencia."),
+    ];
+    expect(dropRelatedRail(lines)).toHaveLength(lines.length);
+  });
+
+  it("deja intacto un articulo sin carril", () => {
+    const lines = [...header, paragraph("Cierre limpio del articulo.")];
+    expect(dropRelatedRail(lines)).toHaveLength(lines.length);
+  });
+
+  it("nunca vacia el articulo cuando el marcador aparece al inicio", () => {
+    const lines = [
+      "Lo mas leido",
+      paragraph("Primer parrafo del articulo."),
+      paragraph("Segundo parrafo del articulo."),
+    ];
+    expect(dropRelatedRail(lines).length).toBeGreaterThan(0);
+  });
+
+  it("descarta el carril de pares titular + entradilla", () => {
+    // semanariouniversidad renders each related story as a title without a final
+    // period followed by a one-sentence summary with one.
+    const lines = [
+      ...header,
+      paragraph("Cierre real del articulo."),
+      "Hacienda resolvio inversiones irregulares del INA",
+      paragraph("El ministerio intento trasladar al coordinador legal."),
+      "Captura del Diablo fue un operativo exitoso",
+      paragraph("Director interino del OIJ aseguro que las fuerzas policiales."),
+      "Salarios de empleados publicos siguen en picada",
+      paragraph("Los trabajadores mas afectados son los de alta calificacion."),
+    ];
+    const kept = dropRelatedRail(lines);
+    expect(kept[kept.length - 1]).toContain("Cierre real del articulo");
+  });
+
+  it("descarta el mobiliario final antes de evaluar la forma del carril", () => {
+    const lines = [
+      ...header,
+      paragraph("Cierre real del articulo."),
+      "Primer titular del carril del sitio",
+      paragraph("Entradilla del primer titular del carril."),
+      "Segundo titular del carril del sitio",
+      paragraph("Entradilla del segundo titular del carril."),
+      "Tercer titular del carril del sitio",
+      paragraph("Entradilla del tercer titular del carril."),
+      "Campus Rodrigo Facio de la Universidad de Costa Rica en San Pedro",
+      "Email Suscripciones: correo protegido del medio",
+      "©2025 Semanario Universidad. Derechos reservados.",
+    ];
+    const kept = dropRelatedRail(lines);
+    expect(kept[kept.length - 1]).toContain("Cierre real del articulo");
+  });
+
+  it("no corta cuando la alternancia no llega al final del texto", () => {
+    // A subheading followed by prose in the middle of the body must not be read
+    // as a rail, because real paragraphs continue afterwards.
+    const lines = [
+      ...header,
+      "Primer subtitulo interno de la nota",
+      paragraph("Parrafo que desarrolla el primer subtitulo."),
+      "Segundo subtitulo interno de la nota",
+      paragraph("Parrafo que desarrolla el segundo subtitulo."),
+      "Tercer subtitulo interno de la nota",
+      paragraph("Parrafo que desarrolla el tercer subtitulo."),
+      paragraph("Cierre del articulo despues de los subtitulos."),
+      paragraph("Y un parrafo adicional de cierre."),
+    ];
+    expect(dropRelatedRail(lines)).toHaveLength(lines.length);
+  });
+});
+
+describe("stripLeadingTitle (casos adicionales)", () => {
+  const title = "Rincon de la Vieja: 48 erupciones en un mes";
 
   it("quita el titulo repetido dentro de la misma linea", () => {
     const lines = [`${title} ${title}`, paragraph("El volcan registro.")];

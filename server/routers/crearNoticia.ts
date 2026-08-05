@@ -352,6 +352,10 @@ export const crearNoticiaRouter = router({
                 `Editorial establishing shot illustrating the context of this news story: ${title}`,
             title,
             people: useScene ? [] : input.people,
+            // Identity check for the portrait path: without the story's own
+            // words a namesake can be published as the newsmaker.
+            body,
+            description,
           },
           input.section
         );

@@ -575,3 +575,39 @@ ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
 - [x] Se mantienen las reglas de no enlaces, no hechos inventados y atribucion
       solo en sourceName
 - [x] Pruebas vitest de los nuevos criterios de fidelidad y extension
+
+## Ronda 27 — fotos de personas equivocadas y notas truncadas
+
+- [x] La busqueda de fotos libres deja de resolver por coincidencia de nombre
+      propio (nota 218 uso la foto de un homonimo estadounidense de "Fernando
+      Cruz", credito "YES Network")
+      (gsrlimit 1 -> 5, se exige >=2 palabras compartidas entre la biografia y
+      la nota excluyendo el propio nombre; verificado contra Wikipedia en vivo:
+      ahora resuelve Fernando Cruz Castro)
+- [x] Las notas no usan retratos de personas reales sin verificacion de
+      identidad; se respeta el imagePrompt de contexto que ya pedia "sin
+      personas" (nota 217 uso el retrato de un ministro que ya no esta en el
+      cargo)
+      (promptExcludesPeople en newsroom.ts corta la via del retrato)
+- [x] El redactor automatico deja de publicar cuerpos truncados a media palabra
+      (nota 217 termina en "Hacienda no brindo aut")
+      (ARTICLE_TEXT_LIMIT 6000 -> 14000 y trimAtBoundary corta en frontera de
+      parrafo/oracion/palabra; el prompt avisa cuando el material viene
+      recortado y exige cierre propio)
+- [x] Se detecta el corte antes de publicar y la nota se retiene en revision en
+      vez de salir cortada (bodyLooksTruncated + nota en factCheckNote)
+- [x] El material descarta el carril de "mas noticias" del sitio, que entraba
+      como parrafos finales de la nota (dropRelatedRail + pie de pagina en
+      NOISE_PATTERNS); verificado con seis notas reales de crhoy, sinart y
+      semanariouniversidad
+- [x] Reparar las dos notas ya publicadas (218 y 217)
+      (218: retrato correcto de Fernando Cruz Castro con credito de la Sala
+      Constitucional y cuerpo reescrito 5836 -> 12860 car.; 217: portada de
+      contexto sin personas y cuerpo reescrito 5762 -> 6998 car., ya cierra con
+      frase completa)
+- [x] Pruebas vitest de la seleccion de imagen y de la deteccion de corte
+      (freeImages.identity.test.ts, truncation.test.ts y ampliacion de
+      feedArticle.test.ts; 365 pruebas en total)
+- [x] sanitizeBody quita los pies de foto heredados del medio original
+      ("(Foto: Kattia Alvarado)"), que ahora entraban al seguir el original de
+      cerca

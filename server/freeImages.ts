@@ -12,6 +12,14 @@
  *
  * Wikipedia/Wikimedia is used because its page images are curated, the license
  * is machine readable, and the API needs no key.
+ *
+ * Name matching alone is not enough, and getting this wrong is a correction on
+ * the front page: a story about magistrate Fernando Cruz Castro was published
+ * with a photograph of an American namesake, because the article was about a
+ * real person whose title matched the search exactly. A candidate is now only
+ * accepted when its biography also lines up with the story's own context
+ * (country, role, subject matter), and several candidates are considered instead
+ * of blindly taking the first search hit.
  */
 
 const WIKI_ENDPOINTS = [
@@ -44,6 +52,19 @@ export type FreePhoto = {
   descriptionUrl: string;
 };
 
+/**
+ * Words that tie a biography to the story at hand. The caller passes the note's
+ * own text; overlap with the wiki lead is what turns a name match into an
+ * identification.
+ */
+export type PhotoContext = {
+  /** Headline plus body excerpt of the story being illustrated. */
+  storyText: string;
+};
+
+/** How many search results are examined per wiki before giving up. */
+const CANDIDATE_LIMIT = 5;
+
 const isAcceptedLicense = (license: string | undefined): boolean => {
   if (!license) return false;
   const value = license.toLowerCase();
@@ -73,70 +94,103 @@ const fetchJson = async (url: string, timeoutMs = 8000): Promise<any> => {
 };
 
 /**
- * Looks up the lead image of the wiki article for `name` and returns it only
- * when the file carries a license we may republish.
+ * Looks for a republishable photograph of `name` that the story can be shown to
+ * be about.
+ *
+ * `context` is mandatory: without the story's own words there is no way to tell
+ * the Costa Rican magistrate from his American namesake, and publishing the
+ * wrong face is worse than publishing no face. When no candidate can be
+ * positively tied to the story, the function returns `undefined` and the caller
+ * falls back to faceless context artwork.
  */
 export async function findFreePhoto(
-  name: string
+  name: string,
+  context: PhotoContext
 ): Promise<FreePhoto | undefined> {
   const query = name.trim();
   if (query.length < 4) return undefined;
 
+  const storyTerms = contextTerms(context.storyText);
+  // No usable context means no way to verify identity, so no portrait at all.
+  if (storyTerms.size === 0) return undefined;
+
   for (const endpoint of WIKI_ENDPOINTS) {
     const searchUrl =
       `${endpoint}?action=query&format=json&formatversion=2&prop=pageimages` +
-      `&piprop=original&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrlimit=1`;
+      `&piprop=original&generator=search&gsrsearch=${encodeURIComponent(query)}` +
+      `&gsrlimit=${CANDIDATE_LIMIT}`;
     const search = await fetchJson(searchUrl);
     const pages = search?.query?.pages;
     if (!Array.isArray(pages) || pages.length === 0) continue;
 
-    const page: any = pages[0];
-    const original: string | undefined = page?.original?.source;
-    if (!original) continue;
+    for (const page of pages as any[]) {
+      const original: string | undefined = page?.original?.source;
+      if (!original) continue;
 
-    // Confirm the matched article is actually about the person we searched for.
-    const title: string = page?.title ?? "";
-    if (!looksLikeSamePerson(query, title)) continue;
+      // Confirm the matched article is actually about the person we searched for.
+      const title: string = page?.title ?? "";
+      if (!looksLikeSamePerson(query, title)) continue;
 
-    // And confirm the article describes a *human being*, not a place, club or
-    // institution whose name merely looks like a person's. Without this check
-    // "Arabia Saudita" or "San Rafael de Alajuela" would be published as if the
-    // photo portrayed a newsmaker.
-    if (!(await describesAHuman(endpoint, title))) continue;
+      // And confirm the article describes a *human being*, not a place, club or
+      // institution whose name merely looks like a person's. Without this check
+      // "Arabia Saudita" or "San Rafael de Alajuela" would be published as if the
+      // photo portrayed a newsmaker.
+      const lead = await fetchLead(endpoint, title);
+      if (!lead || !leadDescribesAHuman(lead)) continue;
 
-    // pageimages appends analytics query params; strip them before using the name.
-    const fileName = original.split("?")[0].split("/").pop();
-    if (!fileName) continue;
+      // The decisive test: this biography must visibly belong to the same world
+      // as the story. A namesake baseball player shares the name but not the
+      // country, the institution or the subject matter.
+      // The name itself is excluded from the evidence: a namesake shares it by
+      // definition, so the match has to come from somewhere else.
+      if (!leadMatchesStory(lead, storyTerms, `${query} ${title}`)) continue;
 
-    const infoUrl =
-      `https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2` +
-      `&prop=imageinfo&iiprop=url|extmetadata&titles=${encodeURIComponent(`File:${decodeURIComponent(fileName)}`)}`;
-    const info = await fetchJson(infoUrl);
-    const infoPages = info?.query?.pages;
-    if (!Array.isArray(infoPages) || infoPages.length === 0) continue;
-
-    const infoPage: any = infoPages[0];
-    const imageInfo = infoPage?.imageinfo?.[0];
-    const meta = imageInfo?.extmetadata ?? {};
-    const license: string | undefined =
-      meta.LicenseShortName?.value ?? meta.License?.value;
-
-    if (!isAcceptedLicense(license)) continue;
-
-    const author = stripHtml(meta.Artist?.value) || "Wikimedia Commons";
-
-    return {
-      url: imageInfo?.url ?? original.split("?")[0],
-      subject: title,
-      license: license ?? "",
-      credit: `Foto: ${author} / Wikimedia Commons (${license})`,
-      descriptionUrl:
-        imageInfo?.descriptionurl ??
-        `https://commons.wikimedia.org/wiki/File:${fileName}`,
-    };
+      const photo = await resolveFileLicense(original, title);
+      if (photo) return photo;
+    }
   }
 
   return undefined;
+}
+
+/**
+ * Reads the license metadata of a wiki lead image and builds the credit line.
+ * Returns `undefined` for anything we may not republish.
+ */
+async function resolveFileLicense(
+  original: string,
+  title: string
+): Promise<FreePhoto | undefined> {
+  // pageimages appends analytics query params; strip them before using the name.
+  const fileName = original.split("?")[0].split("/").pop();
+  if (!fileName) return undefined;
+
+  const infoUrl =
+    `https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2` +
+    `&prop=imageinfo&iiprop=url|extmetadata&titles=${encodeURIComponent(`File:${decodeURIComponent(fileName)}`)}`;
+  const info = await fetchJson(infoUrl);
+  const infoPages = info?.query?.pages;
+  if (!Array.isArray(infoPages) || infoPages.length === 0) return undefined;
+
+  const infoPage: any = infoPages[0];
+  const imageInfo = infoPage?.imageinfo?.[0];
+  const meta = imageInfo?.extmetadata ?? {};
+  const license: string | undefined =
+    meta.LicenseShortName?.value ?? meta.License?.value;
+
+  if (!isAcceptedLicense(license)) return undefined;
+
+  const author = stripHtml(meta.Artist?.value) || "Wikimedia Commons";
+
+  return {
+    url: imageInfo?.url ?? original.split("?")[0],
+    subject: title,
+    license: license ?? "",
+    credit: `Foto: ${author} / Wikimedia Commons (${license})`,
+    descriptionUrl:
+      imageInfo?.descriptionurl ??
+      `https://commons.wikimedia.org/wiki/File:${fileName}`,
+  };
 }
 
 const stripHtml = (value: string | undefined): string =>
@@ -174,18 +228,28 @@ const BIRTH_IN_PARENS =
  * district opens with geography. Anything we cannot positively confirm as a
  * person is rejected, so the story falls back to faceless context artwork.
  */
-async function describesAHuman(
+export async function fetchLead(
   endpoint: string,
   title: string
-): Promise<boolean> {
+): Promise<string | undefined> {
   const url =
     `${endpoint}?action=query&format=json&formatversion=2&prop=extracts` +
     `&exintro=1&explaintext=1&titles=${encodeURIComponent(title)}`;
   const data = await fetchJson(url);
   const pages = data?.query?.pages;
-  if (!Array.isArray(pages) || pages.length === 0) return false;
-
+  if (!Array.isArray(pages) || pages.length === 0) return undefined;
   const extract: string = (pages[0] as any)?.extract ?? "";
+  return extract || undefined;
+}
+
+/**
+ * Decides whether a wiki lead paragraph is a biography.
+ *
+ * A real biography opens with a birth year or an occupation; a country or a
+ * district opens with geography. Anything we cannot positively confirm as a
+ * person is rejected, so the story falls back to faceless context artwork.
+ */
+export function leadDescribesAHuman(extract: string): boolean {
   if (!extract) return false;
 
   const lead = extract.slice(0, 500).toLowerCase();
@@ -197,6 +261,64 @@ async function describesAHuman(
   // deeper in a company's description cannot pass as a birth date.
   const firstParen = extract.match(/\(([^()]{1,140})\)/);
   return firstParen ? BIRTH_IN_PARENS.test(`(${firstParen[1]})`) : false;
+}
+
+/** Words too common to identify anybody, so they never count as evidence. */
+const STOPWORDS = new Set([
+  "para","que","con","por","los","las","del","una","uno","como","este","esta",
+  "esto","sus","fue","son","han","hay","muy","mas","pero","sin","sobre","tras",
+  "entre","desde","hasta","tambien","segun","donde","cuando","porque","aunque",
+  "the","and","for","with","from","that","this","was","were","has","have","been",
+  "not","but","its","their","after","before","about","which","where","when",
+  "dijo","aseguro","indico","senalo","ano","anos","dia","dias","mes","meses",
+  "noticia","nota","informacion","persona","personas","caso","casos","parte",
+]);
+
+/** Normalised, de-accented significant words of a text. */
+const significantWords = (text: string): string[] =>
+  (text ?? "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter(word => word.length >= 4 && !STOPWORDS.has(word));
+
+/** Vocabulary of the story, used to identify the right namesake. */
+export const contextTerms = (storyText: string): Set<string> =>
+  new Set(significantWords(storyText));
+
+/**
+ * How many story words a biography must echo to count as the same world.
+ *
+ * Two is deliberately low but not one: "Costa Rica" alone is enough to separate
+ * a Costa Rican magistrate from an American baseball player, while a single
+ * incidental word — a shared month, a common verb — is not evidence.
+ */
+export const MIN_CONTEXT_HITS = 2;
+
+/**
+ * Confirms a biography belongs to the same story world: same country, same
+ * institution, same field. This is what the earlier version lacked, and what let
+ * an unrelated namesake onto the front page.
+ *
+ * `name` is excluded from the count on purpose: the person's own name appears in
+ * both texts by construction, so counting it would let a Spanish sculptor called
+ * Fernando Cruz pass as a Costa Rican magistrate on the strength of the two
+ * words they share.
+ */
+export function leadMatchesStory(
+  extract: string,
+  storyTerms: Set<string>,
+  name = ""
+): boolean {
+  const nameWords = new Set(significantWords(name));
+  const hits = new Set(
+    significantWords(extract).filter(
+      word => storyTerms.has(word) && !nameWords.has(word)
+    )
+  );
+  return hits.size >= MIN_CONTEXT_HITS;
 }
 /**
  * Guards against the search returning a loosely related article (a club, a

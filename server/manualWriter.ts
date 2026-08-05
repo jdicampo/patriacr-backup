@@ -167,6 +167,7 @@ export const buildUser = (
     "Recorre el material de principio a fin y escribe un parrafo por cada parrafo del original, en el mismo orden, conservando todos sus datos y sus citas textuales.",
     "Tu nota debe quedar de la misma extension que el material: si el material es largo, tu nota es larga. No la acortes ni la resumas.",
     "Cambia solo el fraseo para que el texto sea propio; no cambies el enfoque, el orden ni el alcance.",
+    "Termina siempre la nota con una frase y un parrafo completos. Si el material se corta a media frase, cierras tu nota con el ultimo hecho completo que si tengas y nunca reproduces el corte.",
     "No incluyas ningun enlace ni nombre de dominio en el titular, la bajada o el cuerpo.",
   ]
     .filter(Boolean)
