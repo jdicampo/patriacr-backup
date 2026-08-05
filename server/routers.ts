@@ -5,6 +5,7 @@ import { publicProcedure, router } from "./_core/trpc";
 import { adminRouter } from "./routers/admin";
 import { crearNoticiaRouter } from "./routers/crearNoticia";
 import { publicRouter } from "./routers/public";
+import { socialRouter } from "./routers/social";
 
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
@@ -25,6 +26,8 @@ export const appRouter = router({
   admin: adminRouter,
   /** The /crearnoticia desk: ingest a source, draft the note, publish it. */
   crearNoticia: crearNoticiaRouter,
+  /** Social distribution control room: settings, counters, manual pushes. */
+  social: socialRouter,
 });
 
 export type AppRouter = typeof appRouter;

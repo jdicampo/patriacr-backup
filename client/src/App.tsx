@@ -17,6 +17,7 @@ import ArticleList from "./pages/admin/ArticleList";
 import ArticleEditor from "./pages/admin/ArticleEditor";
 import CreateNews from "./pages/admin/CreateNews";
 import Automation from "./pages/admin/Automation";
+import Social from "./pages/admin/Social";
 import Subscribers from "./pages/admin/Subscribers";
 import Messages from "./pages/admin/Messages";
 import Settings from "./pages/admin/Settings";
@@ -38,6 +39,7 @@ function Router() {
       <Route path="/crearnoticia" component={CreateNews} />
       <Route path="/dashboard/crearnoticia" component={CreateNews} />
       <Route path="/dashboard/automatizacion" component={Automation} />
+      <Route path="/dashboard/redes" component={Social} />
       <Route path="/dashboard/suscriptores" component={Subscribers} />
       <Route path="/dashboard/mensajes" component={Messages} />
       <Route path="/dashboard/configuracion" component={Settings} />

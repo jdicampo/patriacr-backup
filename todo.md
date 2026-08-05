@@ -486,9 +486,12 @@ medios que te pase, elimina las q no son reales".
 - [ ] Cron de operacion diaria con separacion minima de 20 minutos
 
 ### Panel de control
-- [ ] Pagina /dashboard/redes con historial, estado y errores
-- [ ] Boton para publicar una nota puntual a mano
-- [ ] Controles de encendido/apagado y de limites diarios
+- [x] Router admin server/routers/social.ts: ajustes, contadores, bitacora,
+      sonda de credenciales, tick manual y publicacion puntual
+- [x] Pagina /dashboard/redes con historial, estado y errores
+- [x] Boton para publicar una nota puntual a mano
+- [x] Controles de encendido/apagado y de limites diarios
+- [x] Enlace "Redes sociales" en la navegacion del panel
 
 ### Pruebas
 - [x] Pruebas vitest de seleccion de notas, limites y separacion minima
