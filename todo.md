@@ -437,3 +437,8 @@ medios que te pase, elimina las q no son reales".
       caracteres), personas, escena y nota redactada, sin enlace
 - [x] Verificado que el detector ahora rechaza esa captura como portada por sus
       pixeles (confianza 92, via vision) y no solo por el nombre del archivo
+
+## Ronda 21 - Pie de foto de imagenes propias
+
+- [x] Reemplazado "Ilustracion de contexto generada para PatriaCR, sin personas
+      reales" por "Imagen creada por patriacr.com con fines ilustrativos"

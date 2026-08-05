@@ -120,8 +120,7 @@ export default function Article() {
                     </>
                   ) : (
                     <>
-                      {meta?.label ?? "PatriaCR"} &middot; Ilustracion de
-                      contexto generada para PatriaCR, sin personas reales.
+                      Imagen creada por patriacr.com con fines ilustrativos.
                     </>
                   )}
                 </figcaption>
