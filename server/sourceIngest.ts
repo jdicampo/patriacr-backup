@@ -18,6 +18,7 @@
 
 import { invokeLLM } from "./_core/llm";
 import { normalizeSourceName } from "../shared/sections";
+import { resolveModelMediaUrl } from "./mediaUrl";
 
 /** Model used to read screenshots and video narration. */
 export const INGEST_MODEL = "gpt-5-mini";
@@ -244,6 +245,55 @@ type BriefPayload = {
   readable?: boolean;
   problem?: string;
   scene?: string;
+  /**
+   * Set when the model's answer arrived cut off. A truncated answer is a very
+   * different failure from "the material was illegible", and conflating the two
+   * was the reason a perfectly readable capture reported "no se pudo leer".
+   */
+  truncated?: boolean;
+};
+
+/**
+ * Pulls one string field out of a JSON fragment that may be cut off mid-value.
+ *
+ * Walks the characters after `"field":` honouring escapes, so an unterminated
+ * string still yields everything transcribed up to the cut. This is what makes a
+ * truncated answer usable instead of discarded.
+ */
+const salvageString = (raw: string, field: string): string => {
+  const key = `"${field}"`;
+  const at = raw.indexOf(key);
+  if (at === -1) return "";
+  let i = raw.indexOf('"', at + key.length + 1);
+  // The value must start with a quote; anything else (null, number) is not a
+  // string field we can rescue.
+  const colon = raw.indexOf(":", at + key.length);
+  if (colon === -1 || i === -1 || i < colon) return "";
+  i += 1;
+  let out = "";
+  while (i < raw.length) {
+    const ch = raw[i];
+    if (ch === "\\") {
+      const next = raw[i + 1];
+      if (next === undefined) break;
+      const escapes: Record<string, string> = {
+        n: "\n",
+        t: "\t",
+        r: "\r",
+        '"': '"',
+        "\\": "\\",
+        "/": "/",
+      };
+      out += escapes[next] ?? next;
+      i += 2;
+      continue;
+    }
+    if (ch === '"') return out;
+    out += ch;
+    i += 1;
+  }
+  // Ran off the end: the value was truncated, but what we gathered is real.
+  return out;
 };
 
 const parseBrief = (raw: string): BriefPayload => {
@@ -255,9 +305,35 @@ const parseBrief = (raw: string): BriefPayload => {
   try {
     return JSON.parse(cleaned) as BriefPayload;
   } catch {
-    return {};
+    // The answer is not valid JSON — almost always because it was cut off while
+    // the model was still writing. Rescue the fields that did arrive rather than
+    // throwing away a complete transcription over a missing closing brace.
+    const facts = salvageString(cleaned, "facts");
+    const headline = salvageString(cleaned, "headline");
+    if (!facts && !headline) return { truncated: cleaned.length > 0 };
+    return {
+      headline,
+      facts,
+      outlet: salvageString(cleaned, "outlet"),
+      scene: salvageString(cleaned, "scene"),
+      // A rescued answer never carries a trustworthy `readable` flag, so we let
+      // the length of the transcription speak for itself downstream.
+      readable: undefined,
+      truncated: true,
+    };
   }
 };
+
+/**
+ * Token budget for a single read.
+ *
+ * `invokeLLM` forwards this as `max_tokens`, which on the GPT-5 family *includes*
+ * the reasoning tokens spent before the answer is written. Measured on a real
+ * screenshot, reasoning alone consumes 1400-2050 tokens and varies between
+ * identical calls, so the old 4000 left a margin thin enough to truncate the
+ * JSON intermittently. This budget keeps the visible answer safe.
+ */
+const READ_MAX_TOKENS = 16000;
 
 const textOf = (result: Awaited<ReturnType<typeof invokeLLM>>): string => {
   const content = result.choices?.[0]?.message?.content;
@@ -268,6 +344,21 @@ const textOf = (result: Awaited<ReturnType<typeof invokeLLM>>): string => {
       .join("\n");
   }
   return "";
+};
+
+/**
+ * A read that comes back with no content at all is an infrastructure failure —
+ * unreachable media, a refused request — not an illegible source. It must raise,
+ * so the caller never tells the editor their capture was unreadable when the
+ * model never actually saw it.
+ */
+const assertModelAnswered = (text: string, what: string): string => {
+  if (text.trim().length === 0) {
+    throw new Error(
+      `La lectura de ${what} no devolvio contenido. El material no llego al lector automatico.`
+    );
+  }
+  return text;
 };
 
 const EXTRACTOR_SYSTEM = [
@@ -305,9 +396,9 @@ async function briefFromText(
       },
     ],
     responseFormat: { type: "json_schema", json_schema: BRIEF_SCHEMA as never },
-    maxTokens: 4000,
+    maxTokens: READ_MAX_TOKENS,
   });
-  return parseBrief(textOf(result));
+  return parseBrief(assertModelAnswered(textOf(result), "la pagina"));
 }
 
 /**
@@ -321,6 +412,15 @@ async function briefFromImage(
   imageUrl: string,
   insist = false
 ): Promise<BriefPayload> {
+  // Storage paths are site-relative and unreachable from the provider's network,
+  // so they must be signed into absolute URLs before the read.
+  const fetchable = await resolveModelMediaUrl(imageUrl);
+  if (!fetchable) {
+    throw new Error(
+      `No se pudo preparar el pantallazo para su lectura (${imageUrl.slice(0, 80)}).`
+    );
+  }
+
   const instructions = insist
     ? [
         "Esta imagen es un pantallazo de una noticia o de una publicacion en redes.",
@@ -328,7 +428,7 @@ async function briefFromImage(
         "Transcribe TODO texto que alcances a leer, aunque este recortado, en baja resolucion o mezclado con elementos de la aplicacion.",
         "Un titular con dos o tres frases YA ES SUFICIENTE: marca readable en true y ponlo en facts.",
         "Solo marca readable en false si de verdad no hay ni una palabra legible, o si la imagen unicamente muestra una pantalla de inicio de sesion o un error.",
-        "En scene describe la fotografia que acompana la publicacion, si hay alguna.",
+        "Se breve en scene: una o dos frases bastan. Lo importante es transcribir el texto completo.",
       ]
     : [
         "Esta imagen es un pantallazo de una noticia o de una publicacion en redes.",
@@ -347,18 +447,25 @@ async function briefFromImage(
         role: "user",
         content: [
           { type: "text", text: instructions.join(" ") },
-          { type: "image_url", image_url: { url: imageUrl, detail: "high" } },
+          { type: "image_url", image_url: { url: fetchable, detail: "high" } },
         ],
       },
     ],
     responseFormat: { type: "json_schema", json_schema: BRIEF_SCHEMA as never },
-    maxTokens: 4000,
+    maxTokens: READ_MAX_TOKENS,
   });
-  return parseBrief(textOf(result));
+  return parseBrief(assertModelAnswered(textOf(result), "el pantallazo"));
 }
 
 /** Reads the facts out of a video's narration. */
 async function briefFromVideo(videoUrl: string): Promise<BriefPayload> {
+  const fetchable = await resolveModelMediaUrl(videoUrl);
+  if (!fetchable) {
+    throw new Error(
+      `No se pudo preparar el video para su lectura (${videoUrl.slice(0, 80)}).`
+    );
+  }
+
   const result = await invokeLLM({
     model: INGEST_MODEL,
     messages: [
@@ -377,15 +484,15 @@ async function briefFromVideo(videoUrl: string): Promise<BriefPayload> {
           },
           {
             type: "file_url",
-            file_url: { url: videoUrl, mime_type: "video/mp4" },
+            file_url: { url: fetchable, mime_type: "video/mp4" },
           },
         ],
       },
     ],
     responseFormat: { type: "json_schema", json_schema: BRIEF_SCHEMA as never },
-    maxTokens: 4000,
+    maxTokens: READ_MAX_TOKENS,
   });
-  return parseBrief(textOf(result));
+  return parseBrief(assertModelAnswered(textOf(result), "el video"));
 }
 
 /**
@@ -550,10 +657,12 @@ async function ingestUploads(
   }
 
   let lastProblem = "";
+  let sawTruncation = false;
 
   for (const attempt of attempts) {
     try {
       const brief = await attempt.run();
+      if (brief.truncated) sawTruncation = true;
       if (briefIsUsable(brief)) {
         const facts = (brief.facts ?? "").trim();
         return {
@@ -567,7 +676,9 @@ async function ingestUploads(
           people: Array.isArray(brief.people) ? brief.people.slice(0, 5) : [],
           scene: (brief.scene ?? "").trim() || undefined,
           warning:
-            brief.readable === false
+            brief.truncated
+              ? "La lectura se corto antes de terminar y la nota se redacto con los hechos que si alcanzaron a transcribirse. Compare con la fuente antes de publicar."
+              : brief.readable === false
               ? "El material se leyo con dificultad. Revise el borrador con cuidado antes de publicar."
               : facts.length < MIN_UPLOAD_FACTS * 2
                 ? "El material aportaba pocos hechos. La nota es breve a proposito: no se agrego nada que no estuviera en la fuente."
@@ -608,6 +719,21 @@ async function ingestUploads(
       sourceUrl: link,
       people: [],
       problem: lastProblem,
+    };
+  }
+
+  // No explanation from the model, but we did see a cut-off answer: say so
+  // instead of blaming the capture, which reads as if the image were unusable.
+  if (sawTruncation) {
+    return {
+      kind: input.videoUrl && !input.screenshotUrl ? "video" : "screenshot",
+      headline: "",
+      facts: "",
+      sourceName: "",
+      sourceUrl: link,
+      people: [],
+      problem:
+        "La lectura del material se interrumpio antes de terminar. Vuelva a intentar; si persiste, recorte el pantallazo para que muestre solo la nota.",
     };
   }
 

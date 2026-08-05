@@ -23,6 +23,7 @@
  */
 
 import { invokeLLM } from "./_core/llm";
+import { resolveModelMediaUrl } from "./mediaUrl";
 
 export const DETECTOR_MODEL = "gpt-5-mini";
 
@@ -134,10 +135,17 @@ export async function inspectPublishableImage(
     };
   }
 
-  // The absolute URL the model needs; storage paths are relative to the site.
-  const absolute = imageUrl;
-
   try {
+    // Storage paths are site-relative, and the provider fetches the image from
+    // its own network: without a signed absolute URL the read comes back empty
+    // and every image would look "unverifiable".
+    const absolute = await resolveModelMediaUrl(imageUrl);
+    if (!absolute) {
+      throw new Error(
+        `No se pudo preparar la imagen para su revision (${imageUrl.slice(0, 80)}).`
+      );
+    }
+
     const result = await invokeLLM({
       model: DETECTOR_MODEL,
       messages: [
@@ -165,6 +173,12 @@ export async function inspectPublishableImage(
       .replace(/^```(?:json)?/i, "")
       .replace(/```$/, "")
       .trim();
+
+    if (raw.length === 0) {
+      throw new Error(
+        "La revision visual no devolvio contenido; la imagen no llego al detector."
+      );
+    }
 
     const parsed = JSON.parse(raw) as {
       isCapture?: boolean;

@@ -419,3 +419,21 @@ medios que te pase, elimina las q no son reales".
 - [x] La imagen generada recrea la escena sin copiar la captura ni mostrar interfaz
 - [x] Mensajes de error claros cuando el pantallazo no tiene texto legible
 - [x] Pruebas vitest del flujo solo-pantallazo y del prompt de escena (180 pasando)
+
+## Ronda 20 — el pantallazo con texto completo sigue siendo rechazado
+
+- [x] Reproducir con la captura real de la maestra detenida (OIJ Cartago)
+- [x] Causa hallada: `storagePut` devuelve rutas relativas `/manus-storage/...`;
+      el proveedor del modelo no las puede descargar, respondia 200 sin contenido
+      y el codigo lo interpretaba como "pantallazo ilegible" (fallaba en 2 s, no 23 s)
+- [x] `server/mediaUrl.ts`: resuelve la ruta a URL firmada absoluta antes de cada lectura
+- [x] Las tres lecturas (pagina, pantallazo, video) usan la URL firmada
+- [x] Una respuesta del modelo sin contenido se reporta como fallo real, no como material ilegible
+- [x] El detector de pantallazos usa la misma URL firmada (antes ninguna portada
+      se revisaba de verdad: todas caian en "no se pudo revisar automaticamente")
+- [x] `parseBrief` rescata JSON truncado y el presupuesto de tokens subio (proteccion secundaria)
+- [x] Prueba vitest del resolvedor de URLs (server/mediaUrl.test.ts, 189 pruebas pasando)
+- [x] Verificado de extremo a extremo con la captura real: titular, hechos (1080
+      caracteres), personas, escena y nota redactada, sin enlace
+- [x] Verificado que el detector ahora rechaza esa captura como portada por sus
+      pixeles (confianza 92, via vision) y no solo por el nombre del archivo
