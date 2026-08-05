@@ -515,3 +515,11 @@ medios que te pase, elimina las q no son reales".
 - [x] El tope tambien se aplica al crear, editar y recalificar a mano desde el
       panel (createArticle, updateArticle, setStatus, setRating)
 - [x] Verificado en base: 13 notas de digital506.com, calificacion maxima 2
+### Aviso de vencimiento del token (Ronda 23)
+- [ ] Consultar la fecha de expiracion del token con debug_token y guardarla
+- [ ] Mostrar en el panel de Redes la fecha de vencimiento del token de la Pagina
+- [ ] Avisar de forma visible cuando falten 5 dias o menos para el vencimiento
+- [ ] Notificar al dueno del sitio cuando el token entre en la ventana de 5 dias
+- [ ] Pruebas del calculo de dias restantes y de los estados del aviso
+### Google Analytics (Ronda 23)
+- [x] Instalar el tag de Google Analytics G-1RV42TWQVY en client/index.html
