@@ -32,8 +32,10 @@ import {
   countPostedInPhase,
   countPostedSince,
   findPublishableArticleByNumber,
+  findSocialPostById,
   getClaimedArticleIds,
   getLastPostedAt,
+  getRecentPostedSections,
   listBacklogCandidates,
   listDailyCandidates,
   reapStalePending,
@@ -173,8 +175,18 @@ export const evaluateGate = (input: {
 };
 
 /**
- * Picks the next story for a network: strongest first, excluding anything
- * already claimed on that network.
+ * Picks the next story for a network, spreading the schedule across sections.
+ *
+ * Ordering by rating alone had a pathological failure mode. Ratings are 4 or 5, so
+ * dozens of stories tie for first place and the query's tie-break decided
+ * everything: the same story was chosen tick after tick, and if publishing it
+ * failed it was chosen again ten minutes later. On 5 August one story accumulated
+ * fifteen attempts while a hundred others — nineteen from technology, nineteen
+ * international, fourteen from sucesos — were never offered at all.
+ *
+ * So the pick now works in two stages: prefer a section that has *not* appeared in
+ * the recent posts, and inside that section take the strongest, most recent story.
+ * Rating still matters, it just no longer overrides variety.
  */
 export async function pickNextArticle(options: {
   network: SocialNetwork;
@@ -184,11 +196,14 @@ export async function pickNextArticle(options: {
 }): Promise<PublishableArticle | null> {
   const { network, phase, settings } = options;
   const now = options.now ?? new Date();
-  const claimed = await getClaimedArticleIds(network);
+  const [claimed, recentSections] = await Promise.all([
+    getClaimedArticleIds(network),
+    getRecentPostedSections(network, SECTION_MEMORY),
+  ]);
 
-  // Over-fetch so the claimed rows can be filtered out in memory without a
-  // second round trip; the ledger is small relative to the article table.
-  const limit = Math.max(claimed.size + 10, 30);
+  // Over-fetch generously: the whole point is to see every section at once rather
+  // than the top of a rating-sorted list. The article table is small.
+  const limit = Math.max(claimed.size + 200, 200);
   const candidates =
     phase === "backlog"
       ? await listBacklogCandidates({ minRating: settings.minRating, limit })
@@ -198,8 +213,39 @@ export async function pickNextArticle(options: {
           limit,
         });
 
-  return candidates.find(article => !claimed.has(article.id)) ?? null;
+  const available = candidates.filter(article => !claimed.has(article.id));
+  if (available.length === 0) return null;
+
+  // How many posts ago this section last went out; higher is staler and wins.
+  // A section absent from the recent posts scores one past the window, rather
+  // than Infinity — subtracting two infinities yields NaN, which silently made
+  // `sort` treat every pair as equal and reinstated the original bug.
+  const staleness = (section: string): number => {
+    const index = recentSections.indexOf(section);
+    return index === -1 ? recentSections.length : index;
+  };
+
+  return [...available].sort((a, b) => {
+    const bySection = staleness(b.section) - staleness(a.section);
+    if (bySection !== 0) return bySection;
+    // Within the same section: editorial rating, then recency.
+    if (b.rating !== a.rating) return b.rating - a.rating;
+    const dateA = a.publishedAt ? new Date(a.publishedAt).getTime() : 0;
+    const dateB = b.publishedAt ? new Date(b.publishedAt).getTime() : 0;
+    return dateB - dateA;
+  })[0];
 }
+
+/**
+ * How many recent posts the section rotation looks back on.
+ *
+ * It must cover a full cycle. With eight sections and a six-post memory, the
+ * section published first drops out of the window on the seventh pick and comes up
+ * again before `entretenimiento` has had a turn — a repeat inside the same cycle,
+ * which is the complaint this change exists to fix. Nine gives the eighth section
+ * room to be picked before anything can recur.
+ */
+const SECTION_MEMORY = 9;
 
 export type PublishResult = {
   network: SocialNetwork;
@@ -310,6 +356,19 @@ export async function publishArticleToNetwork(options: {
   });
 
   try {
+    // Marks the row as published the moment Meta confirms the post. Everything
+    // after this line (link comment, final bookkeeping) can fail without the
+    // story ever becoming a candidate again — which is exactly what produced
+    // duplicate posts on the Page.
+    const recordPost = async (postId: string) => {
+      if (!rowId) return;
+      await updateSocialPost(rowId, {
+        status: "posted",
+        remotePostId: postId,
+        postedAt: new Date(),
+      });
+    };
+
     const outcome =
       network === "facebook"
         ? await (async () => {
@@ -323,6 +382,7 @@ export async function publishArticleToNetwork(options: {
                 filename: `${article.slug.slice(0, 60)}.jpg`,
               },
               linkUrl: settings.linkInComment ? linkUrl : undefined,
+              onPostCreated: recordPost,
             });
           })()
         : await (async () => {
@@ -333,6 +393,7 @@ export async function publishArticleToNetwork(options: {
               caption,
               imageUrl: image.signedUrl,
               linkUrl: settings.linkInComment ? linkUrl : undefined,
+              onPostCreated: recordPost,
             });
           })();
 
@@ -360,7 +421,15 @@ export async function publishArticleToNetwork(options: {
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (rowId) {
-      await updateSocialPost(rowId, { status: "failed", error: message });
+      // Only demote to `failed` when nothing was published. If `recordPost`
+      // already ran, the post exists on the Page and the row must stay `posted`,
+      // otherwise the story returns to the pool and gets posted twice.
+      const existing = await findSocialPostById(rowId);
+      if (existing?.remotePostId) {
+        await updateSocialPost(rowId, { error: message });
+      } else {
+        await updateSocialPost(rowId, { status: "failed", error: message });
+      }
     }
     return {
       network,

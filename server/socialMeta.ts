@@ -147,8 +147,16 @@ export async function publishToFacebook(options: {
   caption: string;
   photo: PhotoUpload;
   linkUrl?: string;
+  /**
+   * Invoked the instant Meta confirms the post, before the link comment is
+   * attempted. The post is public from that moment, so the caller must be able to
+   * record it before anything else can fail. A crash after this point used to
+   * leave the row in `pending` with no post id, the reaper flipped it to `failed`,
+   * and the story was published all over again on the next tick.
+   */
+  onPostCreated?: (postId: string) => Promise<void>;
 }): Promise<PublishOutcome> {
-  const { credentials, caption, photo, linkUrl } = options;
+  const { credentials, caption, photo, linkUrl, onPostCreated } = options;
   if (!hasFacebookCredentials(credentials)) {
     throw new MetaApiError(
       "Faltan credenciales de Facebook (META_PAGE_ID y META_PAGE_TOKEN)."
@@ -171,6 +179,19 @@ export async function publishToFacebook(options: {
   const postId = String(posted.post_id ?? posted.id ?? "");
   if (!postId) {
     throw new MetaApiError("Meta no devolvió el identificador de la publicación.");
+  }
+
+  // Record first, comment second. A bookkeeping error must never hide a post that
+  // already exists on the Page, so the callback's own failure is swallowed here.
+  if (onPostCreated) {
+    try {
+      await onPostCreated(postId);
+    } catch (error) {
+      console.error(
+        "[social] No se pudo registrar la publicacion recien creada:",
+        error instanceof Error ? error.message : error
+      );
+    }
   }
 
   if (!linkUrl) {
@@ -210,8 +231,10 @@ export async function publishToInstagram(options: {
   caption: string;
   imageUrl: string;
   linkUrl?: string;
+  /** Same contract as the Facebook path: persist the post before commenting. */
+  onPostCreated?: (postId: string) => Promise<void>;
 }): Promise<PublishOutcome> {
-  const { credentials, caption, imageUrl, linkUrl } = options;
+  const { credentials, caption, imageUrl, linkUrl, onPostCreated } = options;
   if (!hasInstagramCredentials(credentials)) {
     throw new MetaApiError(
       "Instagram no está vinculado todavía (falta META_IG_ID)."
@@ -241,6 +264,17 @@ export async function publishToInstagram(options: {
   const postId = String(published.id ?? "");
   if (!postId) {
     throw new MetaApiError("Instagram no devolvió el identificador del post.");
+  }
+
+  if (onPostCreated) {
+    try {
+      await onPostCreated(postId);
+    } catch (error) {
+      console.error(
+        "[social] No se pudo registrar la publicacion de Instagram:",
+        error instanceof Error ? error.message : error
+      );
+    }
   }
 
   if (!linkUrl) return { postId, commentPosted: false };

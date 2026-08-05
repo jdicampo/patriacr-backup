@@ -7,7 +7,18 @@
  * cron callback, the manual button in the panel and the tests all obey the same
  * arithmetic.
  */
-import { and, desc, eq, gte, inArray, isNotNull, like, or, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  like,
+  or,
+  sql,
+} from "drizzle-orm";
 
 import {
   articles,
@@ -54,8 +65,15 @@ const PUBLISHABLE_COLUMNS = {
 
 /**
  * Ids already spoken for on a network — posted, in flight, or deliberately
- * skipped. Failed rows are *not* included so a transient Meta outage does not
- * permanently burn a story.
+ * skipped.
+ *
+ * `failed` rows count too when they carry a `remotePostId`: the post reached the
+ * Page and only the bookkeeping afterwards broke, so re-offering the story would
+ * publish it twice. That is precisely what happened on 5 August, when the same
+ * three stories went out every ten minutes for three hours.
+ *
+ * A `failed` row with no post id is still released, so a genuine Meta outage does
+ * not permanently burn a story.
  */
 export async function getClaimedArticleIds(
   network: SocialNetwork
@@ -63,18 +81,36 @@ export async function getClaimedArticleIds(
   const db = await getDb();
   if (!db) return new Set();
   const rows = await db
-    .select({ articleId: socialPosts.articleId })
+    .select({
+      articleId: socialPosts.articleId,
+      status: socialPosts.status,
+      remotePostId: socialPosts.remotePostId,
+    })
     .from(socialPosts)
     .where(
       and(
         eq(socialPosts.network, network),
-        inArray(socialPosts.status, ["posted", "pending", "skipped"])
+        inArray(socialPosts.status, ["posted", "pending", "skipped", "failed"])
       )
     );
-  return new Set(rows.map(row => row.articleId));
+  return new Set(
+    rows
+      .filter(
+        row =>
+          row.status !== "failed" ||
+          (row.remotePostId ?? "").trim().length > 0
+      )
+      .map(row => row.articleId)
+  );
 }
 
-/** The most recent successful post on a network, used for the gap check. */
+/**
+ * The most recent post that actually reached the network, used for the gap check.
+ *
+ * Any row with a `postedAt` counts, whatever its final status: a post whose
+ * follow-up bookkeeping failed still occupied the Page at that minute, and
+ * ignoring it let the scheduler fire again immediately.
+ */
 export async function getLastPostedAt(
   network: SocialNetwork
 ): Promise<Date | null> {
@@ -86,7 +122,6 @@ export async function getLastPostedAt(
     .where(
       and(
         eq(socialPosts.network, network),
-        eq(socialPosts.status, "posted"),
         isNotNull(socialPosts.postedAt)
       )
     )
@@ -279,14 +314,33 @@ export async function listManualCandidates(options: {
  * Claims a story for a network *before* the network call happens, so a crash
  * mid-publish leaves a `pending` row behind instead of silently allowing a
  * duplicate on the next run.
+ *
+ * Reading the new id is fussier than it looks. `mysql2` resolves an insert to
+ * `[ResultSetHeader, null]`, so `result.insertId` is `undefined` and only
+ * `result[0].insertId` holds the value. Reading the wrong one returned `null` for
+ * every claim, which made every later write skip its `if (rowId)` guard in
+ * silence: rows stayed `pending` with no post id, the reaper flipped them to
+ * `failed`, and their stories were offered again. That is what limited the Page to
+ * four posts on 5 August while one story piled up fifteen attempts.
  */
 export async function claimSocialPost(
   values: InsertSocialPost
 ): Promise<number | null> {
   const db = await requireDb();
   const result = await db.insert(socialPosts).values(values);
-  const id = (result as unknown as { insertId?: number }).insertId;
-  return typeof id === "number" && id > 0 ? id : null;
+  return readInsertId(result);
+}
+
+/**
+ * Pulls the auto-increment id out of a Drizzle/mysql2 insert result, accepting
+ * either shape: the header itself or the `[header, null]` tuple it actually
+ * resolves to. Also tolerates the string form some drivers use for big ids.
+ */
+export function readInsertId(result: unknown): number | null {
+  const header = Array.isArray(result) ? result[0] : result;
+  const raw = (header as { insertId?: unknown } | null)?.insertId;
+  const id = typeof raw === "string" ? Number(raw) : raw;
+  return typeof id === "number" && Number.isFinite(id) && id > 0 ? id : null;
 }
 
 /** Records the outcome of a publish attempt. */
@@ -296,6 +350,53 @@ export async function updateSocialPost(
 ): Promise<void> {
   const db = await requireDb();
   await db.update(socialPosts).set(values).where(eq(socialPosts.id, id));
+}
+
+/**
+ * Reads back one ledger row. Used by the publish path to tell "nothing was
+ * published" apart from "the post exists and only the follow-up failed", which
+ * decides whether the row may be demoted to `failed`.
+ */
+export async function findSocialPostById(
+  id: number
+): Promise<{ status: string; remotePostId: string | null } | null> {
+  const db = await getDb();
+  if (!db) return null;
+  const rows = await db
+    .select({
+      status: socialPosts.status,
+      remotePostId: socialPosts.remotePostId,
+    })
+    .from(socialPosts)
+    .where(eq(socialPosts.id, id))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+/**
+ * Sections of the last `count` stories that reached a network, newest first.
+ *
+ * Used to spread the schedule across the newsroom instead of emptying whichever
+ * section happens to hold the highest-rated stories. Ordering by rating alone had
+ * the Page publishing politics all evening while nineteen technology stories and
+ * fourteen from sucesos waited untouched.
+ */
+export async function getRecentPostedSections(
+  network: SocialNetwork,
+  count = 6
+): Promise<string[]> {
+  const db = await getDb();
+  if (!db) return [];
+  const rows = await db
+    .select({ section: articles.section })
+    .from(socialPosts)
+    .innerJoin(articles, eq(socialPosts.articleId, articles.id))
+    .where(
+      and(eq(socialPosts.network, network), isNotNull(socialPosts.postedAt))
+    )
+    .orderBy(desc(socialPosts.postedAt))
+    .limit(count);
+  return rows.map(row => row.section).filter(Boolean) as string[];
 }
 
 /** Ledger rows joined with their story, newest first, for the admin panel. */
@@ -380,6 +481,9 @@ export async function getSocialStats(network: SocialNetwork) {
 /**
  * Clears rows abandoned in `pending` by an interrupted run so their stories can
  * be attempted again. Anything older than the timeout is considered dead.
+ *
+ * Rows that already carry a `remotePostId` are left alone: the post is on the
+ * Page, so releasing the story would publish it a second time.
  */
 export async function reapStalePending(
   network: SocialNetwork,
@@ -392,7 +496,11 @@ export async function reapStalePending(
     .select({ id: socialPosts.id })
     .from(socialPosts)
     .where(
-      and(eq(socialPosts.network, network), eq(socialPosts.status, "pending"))
+      and(
+        eq(socialPosts.network, network),
+        eq(socialPosts.status, "pending"),
+        isNull(socialPosts.remotePostId)
+      )
     );
   if (stale.length === 0) return 0;
   const result = await db
@@ -402,8 +510,18 @@ export async function reapStalePending(
       and(
         eq(socialPosts.network, network),
         eq(socialPosts.status, "pending"),
+        isNull(socialPosts.remotePostId),
         sql`${socialPosts.createdAt} < ${cutoff}`
       )
     );
-  return (result as unknown as { affectedRows?: number }).affectedRows ?? 0;
+  // Same tuple shape as inserts, so unwrap before reading the count.
+  return readAffectedRows(result);
+}
+
+/** Counterpart of `readInsertId` for updates and deletes. */
+export function readAffectedRows(result: unknown): number {
+  const header = Array.isArray(result) ? result[0] : result;
+  const raw = (header as { affectedRows?: unknown } | null)?.affectedRows;
+  const count = typeof raw === "string" ? Number(raw) : raw;
+  return typeof count === "number" && Number.isFinite(count) ? count : 0;
 }

@@ -483,6 +483,75 @@ medios que te pase, elimina las q no son reales".
       (client/src/lib/metaPixel.ts)
 - [x] Cubierto con 13 pruebas, incluida una que ejecuta el snippet servido en un
       DOM simulado y comprueba que encola init + PageView con el ID correcto
+
+## Ronda 33: nota 230, el pie de foto se volvio la nota
+
+Reportado: "a que te refieres con el titulo de la 230" y "por que tan pequenha".
+Diagnostico: el titular era "Imagen: componentes de Nvidia en una feria tecnologica
+(contexto)" y el cuerpo era la descripcion de esa foto con credito de AFP/Getty.
+La fuente (forbes.com) tiene muro de pago, asi que lo unico legible al leer la
+pagina fue el pie de foto; el redactor lo trato como si fuera el articulo. De ahi
+los 603 caracteres. Quedo en `pending`, no llego al publico.
+
+- [ ] Descartar pies de foto de agencia del material extraido (AFP, Getty, Reuters,
+      EFE, AP y el patron "(Foto de ...)")
+- [ ] Rechazar material insuficiente en vez de redactar sobre el: si tras limpiar
+      queda menos de un minimo razonable, no se genera nota
+- [ ] Evitar titulares que sean la descripcion de una imagen ("Imagen:", "Foto:")
+- [ ] Resolver la nota 230 (reescribir desde una fuente accesible o descartarla)
+- [ ] Cubrir todo con vitest
+
+## Ronda 34: Facebook publicaba la misma nota una y otra vez (GRAVE)
+
+Reportado: "estas publicando lo mismo una y otra vez en facebook". Confirmado en
+socialPosts: entre 19:24 y 22:13 solo rotaban tres articulos (3570001, 3570002,
+3600001), uno cada ~10 min, casi todos en `failed` con "Publicación interrumpida".
+
+Causa raiz: el post SI se creaba en Facebook, pero el proceso moria antes de
+`updateSocialPost`, dejando la fila en `pending` sin remotePostId. El tick
+siguiente la pasaba a `failed` via reapStalePending, y `getClaimedArticleIds`
+excluye `failed`, asi que el articulo volvia a la piscina y se republicaba.
+La puerta de separacion tampoco frenaba porque `getLastPostedAt` solo mira
+`posted`.
+
+- [x] Reparto apagado (socialEnabled=false) mientras se corrige, para no seguir
+      publicando duplicados
+- [ ] Guardar el remotePostId en cuanto Meta lo devuelve, ANTES de comentar
+- [ ] Un fallo al comentar no debe volver la operacion entera `failed`
+- [ ] `failed` con intentos previos debe contar como reclamado
+- [ ] La puerta de separacion debe mirar cualquier intento con postedAt
+- [ ] Unicidad en base por (articleId, network) para que el duplicado sea imposible
+- [x] Verificar la Pagina real: NO habia duplicados, solo 6 posts distintos.
+      El sintoma real era otro: la fila se trancaba reintentando las mismas notas
+- [x] CAUSA RAIZ: `claimSocialPost` leia `result.insertId`, pero mysql2 devuelve
+      `[header, null]`, asi que el id vive en `result[0].insertId`. Siempre daba
+      null -> toda escritura posterior (`if (rowId)`) se saltaba en silencio ->
+      la fila quedaba `pending` sin post id -> el reaper la pasaba a `failed` ->
+      el articulo volvia a la piscina. Un solo bug explicaba los 4 posts al dia,
+      los 15 intentos por nota y que la Pagina tuviera posts que la base ignoraba
+- [x] Corregido con `readInsertId` / `readAffectedRows`, tolerantes a ambas formas
+      y al id como texto (los ids de TiDB son grandes)
+- [x] 6 pruebas vitest de la lectura del insertId
+- [x] Reconciliadas las filas de los posts que si habian salido
+- [x] Borradas las filas `failed` sin post id que trancaban notas
+- [x] Reactivar el reparto y verificar: dos publicaciones reales seguidas,
+      politica -> nacionales, con la separacion respetandose
+
+## Ronda 35: el reparto solo cubre 3 o 4 notas
+
+Reportado: "desde ayer solo como 4 notas se han publicado, necesito publicar de
+todos los tipos de notas". Coincide con lo visto en socialPosts: siempre los
+mismos tres articulos. Hay que revisar por que la piscina de candidatas es tan
+pequeña y repartir entre secciones.
+
+- [x] Diagnosticar: hay 100 notas libres de 8 secciones. No falta material.
+      La causa es el orden `rating DESC`: decenas empatadas en 5, el desempate
+      elegia siempre la misma nota y al fallar volvia a salir en el tick siguiente
+- [x] Repartir entre secciones: se prefiere la seccion que lleva mas tiempo sin
+      salir, y dentro de ella manda calificacion y luego lo mas reciente
+- [x] Memoria de rotacion = 9 (mayor que las 8 secciones) para que ninguna se
+      repita antes de completar el ciclo
+- [x] Cubrir con vitest (7 pruebas de rotacion + 5 de duplicados)
 - [x] Exponer los tres valores en server/_core/env.ts
 - [x] Nuevas claves en CONFIG_KEYS: socialEnabled, socialMaxPerDay,
       socialMinGapMinutes, socialLinkInComment, socialToFacebook, socialToInstagram
