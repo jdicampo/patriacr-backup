@@ -230,6 +230,37 @@ Advertencias literales de la doc que explican el fallo de ayer:
   del Paso B es permanente salvo cambio de contrasena, revocacion de permisos,
   perdida de rol en la Pagina o baja de la app.
 
+### CORRECCION IMPORTANTE (5 ago 2026, 06:28 CST) - la app SI es 1967077070623502
+El usuario envio un token de USUARIO nuevo. Inspeccion con debug_token:
+
+    type: USER | app_id: 1967077070623502 | is_valid: true
+    expires_at            = 1785916800 -> 2026-08-05 08:00:00 UTC (02:00 CST)
+    data_access_expires_at = 1793687148 -> 2026-11-03 (esto es el "octubre/noviembre"
+                             que se confundio antes con la caducidad del token)
+
+Es decir: la nota anterior sobre "la app del token es 2017002815872008" estaba
+EQUIVOCADA. La app que emite los tokens del Explorador es **1967077070623502**,
+la misma de la clave secreta que el usuario habia enviado. El "Error validating
+client secret" de ayer no fue por desfase de app; hay que reintentar el canje con
+client_id=1967077070623502 y esa clave secreta.
+
+Usuario duenno del token: Diego Campos (id 4330769227174280).
+Permisos concedidos (todos granted): pages_show_list, pages_manage_posts,
+pages_manage_engagement, pages_read_engagement, pages_read_user_content,
+instagram_basic, instagram_manage_comments, instagram_content_publish.
+Tareas sobre la Pagina: MODERATE, MESSAGING, ANALYZE, ADVERTISE, CREATE_CONTENT,
+MANAGE. Es decir, permisos completos para publicar y comentar.
+
+Token de Pagina derivado de ese token de usuario y guardado en META_PAGE_TOKEN:
+type PAGE, profile_id 1626707244243538, valido. Prueba en vivo
+`server/socialMeta.test.ts` pasa. PERO hereda expires_at = 02:00 CST del 5 de
+agosto: es un puente de ~1 h, no la solucion definitiva.
+
+Instagram sigue sin vincular: `instagram_business_account` y
+`connected_instagram_account` vienen ambos vacios en la Pagina, pese a que los
+permisos de Instagram ya estan concedidos. Confirma que falta el paso del lado
+del usuario (cuenta profesional + vinculacion), no permisos.
+
 ### Endpoint de comentarios (doc oficial, actualizada 16 abr 2026)
 https://developers.facebook.com/documentation/pages-api/comments-mentions
 - POST /{page_post_id}/comments  con parametro `message` -> {"id": comment_id}
