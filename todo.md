@@ -470,6 +470,19 @@ medios que te pase, elimina las q no son reales".
       (Configuracion > Cuenta > Compartir en otras apps > Facebook) o desde el
       Business Suite. Facebook opera con normalidad mientras tanto; el reparto a
       Instagram esta apagado (socialToInstagram=false)
+
+## Ronda 32: pixel de Meta
+
+- [x] Instalar el pixel de Meta 2809194482783823 en todas las paginas del sitio
+      (codigo base en client/index.html, dentro del head, junto a AdSense y GA)
+- [x] El respaldo <noscript> va en el body, no en el head: un <img> dentro de
+      <noscript> en el head deja el documento sin poder parsearse y rompe el build
+      (error parse5 disallowed-content-in-noscript-in-head)
+- [x] Registrar PageView en cada cambio de ruta desde App.tsx con useLocation, sin
+      duplicar la primera carga que ya reporta el snippet
+      (client/src/lib/metaPixel.ts)
+- [x] Cubierto con 13 pruebas, incluida una que ejecuta el snippet servido en un
+      DOM simulado y comprueba que encola init + PageView con el ID correcto
 - [x] Exponer los tres valores en server/_core/env.ts
 - [x] Nuevas claves en CONFIG_KEYS: socialEnabled, socialMaxPerDay,
       socialMinGapMinutes, socialLinkInComment, socialToFacebook, socialToInstagram

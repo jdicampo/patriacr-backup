@@ -1,8 +1,10 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
-import { Route, Switch } from "wouter";
+import { Route, Switch, useLocation } from "wouter";
+import { useEffect, useRef } from "react";
 import ErrorBoundary from "./components/ErrorBoundary";
+import { shouldTrack, trackPageView } from "./lib/metaPixel";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { SiteConfigProvider } from "./contexts/SiteConfigContext";
 import Home from "./pages/Home";
@@ -50,6 +52,16 @@ function Router() {
 }
 
 function App() {
+  // Route changes never reload the document, so without this the Meta Pixel would
+  // only ever see the landing hit and every article read would go uncounted.
+  const [location] = useLocation();
+  const previous = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (shouldTrack(location, previous.current)) trackPageView(location);
+    previous.current = location;
+  }, [location]);
+
   return (
     <ErrorBoundary>
       <ThemeProvider defaultTheme="light">

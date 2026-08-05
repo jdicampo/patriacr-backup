@@ -41,6 +41,37 @@
       gtag("js", new Date());
       gtag("config", "G-1RV42TWQVY");
     </script>
+    <!-- Meta Pixel: base code. The PageView fired here covers the first load;
+         PatriaCR is a single-page app, so route changes are reported separately
+         from client/src/lib/metaPixel.ts (otherwise only the landing page would
+         ever be counted). -->
+    <script>
+      !(function (f, b, e, v, n, t, s) {
+        if (f.fbq) return;
+        n = f.fbq = function () {
+          n.callMethod
+            ? n.callMethod.apply(n, arguments)
+            : n.queue.push(arguments);
+        };
+        if (!f._fbq) f._fbq = n;
+        n.push = n;
+        n.loaded = !0;
+        n.version = "2.0";
+        n.queue = [];
+        t = b.createElement(e);
+        t.async = !0;
+        t.src = v;
+        s = b.getElementsByTagName(e)[0];
+        s.parentNode.insertBefore(t, s);
+      })(
+        window,
+        document,
+        "script",
+        "https://connect.facebook.net/en_US/fbevents.js"
+      );
+      fbq("init", "2809194482783823");
+      fbq("track", "PageView");
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -55,6 +86,16 @@
   </head>
 
   <body>
+    <!-- Meta Pixel fallback for browsers with JavaScript disabled. It lives in the
+         body because <noscript> may not contain an <img> inside <head>: placing it
+         there makes the HTML unparseable and breaks the build. -->
+    <noscript
+      ><img
+        height="1"
+        width="1"
+        style="display: none"
+        alt=""
+        src="https://www.facebook.com/tr?id=2809194482783823&ev=PageView&noscript=1" /></noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
     <script
