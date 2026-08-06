@@ -499,6 +499,32 @@ en vez de un anuncio real.
       queda solo como respaldo cuando un slot no tiene id (lateral y en contenido)
 - [x] 12 pruebas vitest; consola sin errores de AdSense y el espacio se mantiene
 
+## Ronda 39 — habilitar los demas espacios de AdSense (06-ago-2026)
+
+Pedido: "habilita todos los espacios de publicidad para adsense que inicialmente
+se habian creado para eso". Faltan el lateral y el en-contenido, que siguen con la
+creatividad de casa porque no tienen id de bloque guardado.
+
+- [x] Recibido el bloque en-contenido: slot 6440931593, tipo in-article
+      (data-ad-layout="in-article", data-ad-format="fluid"), distinto del
+      superior que es display auto
+- [x] Soportado el formato in-article: la unidad ahora recibe una variante por
+      espacio (display o in-article) en vez de emitir siempre display/auto
+- [x] Guardado adsenseSlotInContent = 6440931593; los 4 pozos en-contenido pasan
+      a la unidad real
+- [x] 15 pruebas de AdSense; consola sin errores propios de anuncios
+- [x] Recibido el bloque display 4917645091 para las bandas de portada; como el
+      6440931593 es solo para el cuerpo de las notas, se separo en dos espacios
+      distintos (adsenseSlotHomeMid vs adsenseSlotInContent) para no mezclar
+      formatos ni informes
+- [x] Las 3 bandas de listado (portada x2, seccion) y el cierre de nota pasan a
+      home-mid con 4917645091
+- [x] El bloque in-article ahora va DENTRO del cuerpo de la nota, entre parrafos
+      (3 antes / 2 despues como minimo); notas cortas se muestran enteras
+- [x] Nuevo espacio editable desde el panel de ajustes
+- [x] 21 pruebas de AdSense, 521 en total; consola sin errores de anuncios
+- [ ] Falta el id del lateral (8 posiciones); pedirlo al usuario
+
 ## Pendientes que dependen del usuario
 
 - [ ] Guardar META_IG_ID cuando @patriacr quede vinculada. Verificado el 05-ago-2026

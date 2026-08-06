@@ -19,6 +19,7 @@ const SLOT_KEY: Record<AdPlacement, ConfigKey> = {
   top: CONFIG_KEYS.adsenseSlotTop,
   sidebar: CONFIG_KEYS.adsenseSlotSidebar,
   "in-content": CONFIG_KEYS.adsenseSlotInContent,
+  "home-mid": CONFIG_KEYS.adsenseSlotHomeMid,
 };
 
 /**
@@ -34,7 +35,22 @@ const LIVE_MIN_HEIGHT: Record<AdPlacement, { desktop: number; mobile: number }> 
     top: { desktop: 90, mobile: 100 },
     sidebar: { desktop: 250, mobile: 250 },
     "in-content": { desktop: 250, mobile: 250 },
+    "home-mid": { desktop: 250, mobile: 250 },
   };
+
+/**
+ * AdSense unit type per placement, as created in the publisher's account.
+ *
+ * The in-content wells use Google's fluid "in-article" unit, which sizes itself
+ * from the surrounding text; forcing it into the responsive `auto` format would
+ * misrender it. The rest are ordinary display banners.
+ */
+const LIVE_VARIANT: Record<AdPlacement, "display" | "in-article"> = {
+  top: "display",
+  sidebar: "display",
+  "in-content": "in-article",
+  "home-mid": "display",
+};
 
 /**
  * Labelled advertising well, styled like the ad blocks on crhoy.com.
@@ -116,6 +132,7 @@ export function AdSlot({
             key={`${pathname}:${placement}:${slotId}`}
             clientId={clientId}
             slotId={slotId}
+            variant={LIVE_VARIANT[placement]}
             minHeight={liveHeight}
             className="w-full" />
         ) : house ? (

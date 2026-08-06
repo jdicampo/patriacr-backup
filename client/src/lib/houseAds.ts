@@ -7,7 +7,7 @@
  * here (not baked into the image) for the accessible alt text and for the
  * text-only fallback used on very narrow screens.
  */
-export type AdPlacement = "top" | "sidebar" | "in-content";
+export type AdPlacement = "top" | "sidebar" | "in-content" | "home-mid";
 
 export type HouseCreative = {
   /** Generated artwork for the placement. */
@@ -57,6 +57,15 @@ export const HOUSE_CREATIVES: Record<AdPlacement, HouseCreative> = {
     headline: "Aprenda a su ritmo y obtenga su certificacion",
     cta: "Conocer los cursos",
   },
+  // Same geometry as the in-content well, so it reuses that creative while its
+  // own AdSense unit is unset.
+  "home-mid": {
+    image: "/manus-storage/clc-ad-incontent_d74d11d5.png",
+    alt: "Cloud Learning Center: aprenda a su ritmo con certificacion. Conocer los cursos en cloudlearningcenter.lat",
+    kicker: "Formacion en tecnologia",
+    headline: "Aprenda a su ritmo y obtenga su certificacion",
+    cta: "Conocer los cursos",
+  },
 };
 
 /**
@@ -70,6 +79,7 @@ export const PLACEMENT_RATIO: Record<AdPlacement, string> = {
   top: "5.062 / 1",
   sidebar: "0.8 / 1",
   "in-content": "2.333 / 1",
+  "home-mid": "2.333 / 1",
 };
 
 /** What a given ad well should render right now. */

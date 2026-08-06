@@ -112,7 +112,7 @@ export default function Section() {
 
               {(page === 1 ? rest : items).length > 6 && (
                 <>
-                  <AdSlot placement="in-content" className="my-7" />
+                  <AdSlot placement="home-mid" className="my-7" />
                   <div className="space-y-4">
                     {(page === 1 ? rest : items).slice(6).map(article => (
                       <RowArticle key={article.id} article={article} />
@@ -192,4 +192,3 @@ export default function Section() {
     </PublicLayout>
   );
 }
-

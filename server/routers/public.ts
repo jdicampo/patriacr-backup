@@ -91,6 +91,7 @@ const PUBLIC_CONFIG_KEYS = [
   CONFIG_KEYS.adsenseSlotTop,
   CONFIG_KEYS.adsenseSlotSidebar,
   CONFIG_KEYS.adsenseSlotInContent,
+  CONFIG_KEYS.adsenseSlotHomeMid,
   CONFIG_KEYS.adsenseEnabled,
   CONFIG_KEYS.whatsappUrl,
   CONFIG_KEYS.facebookUrl,

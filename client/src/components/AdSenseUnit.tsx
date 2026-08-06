@@ -31,12 +31,19 @@ declare global {
 export function AdSenseUnit({
   clientId,
   slotId,
+  /**
+   * `display` is the responsive banner (auto format). `in-article` is Google's
+   * fluid unit for the middle of a story: it takes its own width and typography
+   * cues from the surrounding text, so it must not be forced into `auto`.
+   */
+  variant = "display",
   /** Reserved height in px, so the arriving ad does not shove content down. */
   minHeight,
   className,
 }: {
   clientId: string;
   slotId: string;
+  variant?: "display" | "in-article";
   minHeight: number;
   className?: string;
 }) {
@@ -84,15 +91,32 @@ export function AdSenseUnit({
     }
   }, [ready]);
 
+  const inArticle = variant === "in-article";
+
   return (
     <div ref={wrapRef} className={className} style={{ minHeight }}>
-      <ins
-        className="adsbygoogle"
-        style={{ display: "block", width: "100%", minHeight }}
-        data-ad-client={clientId}
-        data-ad-slot={slotId}
-        data-ad-format="auto"
-        data-full-width-responsive="true" />
+      {inArticle ? (
+        <ins
+          className="adsbygoogle"
+          style={{
+            display: "block",
+            textAlign: "center",
+            width: "100%",
+            minHeight,
+          }}
+          data-ad-layout="in-article"
+          data-ad-format="fluid"
+          data-ad-client={clientId}
+          data-ad-slot={slotId} />
+      ) : (
+        <ins
+          className="adsbygoogle"
+          style={{ display: "block", width: "100%", minHeight }}
+          data-ad-client={clientId}
+          data-ad-slot={slotId}
+          data-ad-format="auto"
+          data-full-width-responsive="true" />
+      )}
     </div>
   );
 }

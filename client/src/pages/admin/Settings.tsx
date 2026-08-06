@@ -94,7 +94,12 @@ const FIELD_GROUPS: {
       },
       {
         key: "adsenseSlotInContent",
-        label: "Bloque dentro del contenido",
+        label: "Bloque dentro de la nota (in-article)",
+        placeholder: "1234567890",
+      },
+      {
+        key: "adsenseSlotHomeMid",
+        label: "Bloque entre bloques (portada y secciones)",
         placeholder: "1234567890",
       },
     ],

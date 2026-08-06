@@ -18,6 +18,13 @@ const read = (relative: string) =>
 const indexHtml = read("client/index.html");
 const adSenseUnit = read("client/src/components/AdSenseUnit.tsx");
 const adSlot = read("client/src/components/AdSlot.tsx");
+const articlePage = read("client/src/pages/Article.tsx");
+const homePage = read("client/src/pages/Home.tsx");
+const sectionPage = read("client/src/pages/Section.tsx");
+const sharedSections = read("shared/sections.ts");
+const publicRouter = read("server/routers/public.ts");
+const adminRouter = read("server/routers/admin.ts");
+const settingsPage = read("client/src/pages/admin/Settings.tsx");
 
 const PUBLISHER = "ca-pub-3027867043533831";
 
@@ -71,6 +78,32 @@ describe("unidad de anuncio adaptada a la navegacion sin recarga", () => {
   });
 });
 
+describe("unidad fluida in-article para el cuerpo de las notas", () => {
+  it("usa el layout y el formato que exige Google, no display/auto", () => {
+    // A fluid unit sizes itself from the surrounding text; forcing `auto` on it
+    // misrenders the block.
+    expect(adSenseUnit).toContain('data-ad-layout="in-article"');
+    expect(adSenseUnit).toContain('data-ad-format="fluid"');
+    expect(adSenseUnit).toContain('textAlign: "center"');
+  });
+
+  it("no le aplica full-width-responsive, que es propio del banner", () => {
+    const fluidBlock = adSenseUnit.slice(
+      adSenseUnit.indexOf("inArticle ? ("),
+      adSenseUnit.indexOf(") : (")
+    );
+    expect(fluidBlock).not.toContain("data-full-width-responsive");
+    expect(fluidBlock).not.toContain('data-ad-format="auto"');
+  });
+
+  it("el pozo en-contenido pide la variante fluida y el resto la de display", () => {
+    expect(adSlot).toMatch(/top:\s*"display"/);
+    expect(adSlot).toMatch(/sidebar:\s*"display"/);
+    expect(adSlot).toMatch(/"in-content":\s*"in-article"/);
+    expect(adSlot).toContain("variant={LIVE_VARIANT[placement]}");
+  });
+});
+
 describe("integracion en el pozo publicitario", () => {
   it("remonta la unidad al cambiar de ruta", () => {
     // Without a fresh element per route Google throws "All ins elements already
@@ -92,5 +125,52 @@ describe("integracion en el pozo publicitario", () => {
 
   it("entrega el ancho completo a la unidad", () => {
     expect(adSlot).toContain('className="w-full"');
+  });
+});
+
+describe("separacion entre la banda de listados y el bloque de la nota", () => {
+  it("cada uno tiene su propia clave de configuracion", () => {
+    // One unit per position keeps the AdSense report per-position; merging them
+    // would also force one format onto a placement it does not suit.
+    expect(sharedSections).toContain("adsenseSlotHomeMid");
+    expect(sharedSections).toContain("adsenseSlotInContent");
+  });
+
+  it("la nueva clave viaja al navegador y es editable desde el panel", () => {
+    expect(publicRouter).toContain("CONFIG_KEYS.adsenseSlotHomeMid");
+    expect(adminRouter).toContain("adsenseSlotHomeMid: z.string()");
+    expect(settingsPage).toContain('key: "adsenseSlotHomeMid"');
+  });
+
+  it("las bandas de portada y seccion usan el espacio de listados", () => {
+    expect(homePage).not.toContain('placement="in-content"');
+    expect(sectionPage).not.toContain('placement="in-content"');
+    expect(homePage).toContain('placement="home-mid"');
+    expect(sectionPage).toContain('placement="home-mid"');
+  });
+
+  it("la unidad fluida queda solo dentro del cuerpo de la nota", () => {
+    const inContent = articlePage.match(/placement="in-content"/g) ?? [];
+    expect(inContent).toHaveLength(1);
+    // ...and it is placed between the two halves of the split body, not after
+    // the story, which is what the fluid format is designed for.
+    const adAt = articlePage.indexOf('placement="in-content"');
+    expect(articlePage.lastIndexOf("bodyParts[0]", adAt)).toBeGreaterThan(-1);
+    expect(articlePage.indexOf("bodyParts[1]", adAt)).toBeGreaterThan(adAt);
+  });
+});
+
+describe("corte del cuerpo para el anuncio dentro de la nota", () => {
+  it("exige parrafos suficientes antes y despues del anuncio", () => {
+    expect(articlePage).toContain("const MIN_BEFORE_AD = 3");
+    expect(articlePage).toContain("const MIN_AFTER_AD = 2");
+    expect(articlePage).toContain(
+      "if (paragraphs.length < MIN_BEFORE_AD + MIN_AFTER_AD) return null"
+    );
+  });
+
+  it("las notas cortas se muestran enteras y sin anuncio intercalado", () => {
+    expect(articlePage).toContain("bodyParts ? (");
+    expect(articlePage).toContain("<Streamdown>{article.body}</Streamdown>");
   });
 });

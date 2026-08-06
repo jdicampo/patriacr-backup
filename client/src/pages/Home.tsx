@@ -137,7 +137,7 @@ export default function Home() {
             </div>
             {spotlight.length > 4 && (
               <>
-                <AdSlot placement="in-content" className="my-7" />
+                <AdSlot placement="home-mid" className="my-7" />
                 <div className="grid gap-x-6 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
                   {spotlight.slice(4, 8).map(article => (
                     <StackedArticle
@@ -175,7 +175,7 @@ export default function Home() {
                       ))}
                     </div>
                   </div>
-                  {index === 2 && <AdSlot placement="in-content" className="mt-8" />}
+                  {index === 2 && <AdSlot placement="home-mid" className="mt-8" />}
                 </div>
               );
             })}

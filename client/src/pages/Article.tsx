@@ -19,6 +19,30 @@ import NotFound from "@/pages/NotFound";
 import { formatArticleDateTime, readingMinutes } from "@/lib/site";
 import { trpc } from "@/lib/trpc";
 
+/** Paragraphs that must precede and follow the in-article unit. */
+const MIN_BEFORE_AD = 3;
+const MIN_AFTER_AD = 2;
+
+/**
+ * Splits a story so the fluid in-article unit can sit between paragraphs.
+ *
+ * The unit is designed to be read as a pause inside the text, not as a footer,
+ * so it goes after the opening paragraphs — once the reader is committed — with
+ * enough story left below that the page does not end on an ad. Anything too
+ * short to satisfy both margins renders whole and takes no ad, since breaking a
+ * four-paragraph brief would leave the ad dominating it.
+ *
+ * Returns `null` when the story should not be split.
+ */
+function splitBodyForAd(body: string): [string, string] | null {
+  const paragraphs = body.split(/\n{2,}/).filter(part => part.trim() !== "");
+  if (paragraphs.length < MIN_BEFORE_AD + MIN_AFTER_AD) return null;
+  return [
+    paragraphs.slice(0, MIN_BEFORE_AD).join("\n\n"),
+    paragraphs.slice(MIN_BEFORE_AD).join("\n\n"),
+  ];
+}
+
 export default function Article() {
   const params = useParams<{ slug: string }>();
   const slug = params.slug ?? "";
@@ -62,6 +86,7 @@ export default function Article() {
   const meta = SECTIONS[article.section as SectionKey];
   const shareUrl =
     typeof window !== "undefined" ? window.location.href : "";
+  const bodyParts = splitBodyForAd(article.body);
 
   return (
     <PublicLayout>
@@ -141,9 +166,28 @@ export default function Article() {
               </figure>
             )}
 
-            <div className="article-prose mt-7">
-              <Streamdown>{article.body}</Streamdown>
-            </div>
+            {/*
+              The in-article unit is fluid and designed to sit between
+              paragraphs, so the body is split and the ad dropped at the seam
+              rather than parked after the story. Short pieces render whole:
+              interrupting three paragraphs would read as an ad with a story
+              attached.
+            */}
+            {bodyParts ? (
+              <>
+                <div className="article-prose mt-7">
+                  <Streamdown>{bodyParts[0]}</Streamdown>
+                </div>
+                <AdSlot placement="in-content" className="my-7" />
+                <div className="article-prose">
+                  <Streamdown>{bodyParts[1]}</Streamdown>
+                </div>
+              </>
+            ) : (
+              <div className="article-prose mt-7">
+                <Streamdown>{article.body}</Streamdown>
+              </div>
+            )}
 
             {article.sourceName ? (
               <div className="mt-6 border-l-2 border-border bg-muted/30 px-4 py-3">
@@ -182,7 +226,7 @@ export default function Article() {
               <SocialLinks size="lg" variant="solid" />
             </div>
 
-            <AdSlot placement="in-content" className="mt-7" />
+            <AdSlot placement="home-mid" className="mt-7" />
 
             {related.length > 0 && (
               <section className="mt-10">

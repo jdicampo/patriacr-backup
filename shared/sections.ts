@@ -127,6 +127,13 @@ export const CONFIG_KEYS = {
   adsenseSlotTop: "adsenseSlotTop",
   adsenseSlotSidebar: "adsenseSlotSidebar",
   adsenseSlotInContent: "adsenseSlotInContent",
+  /**
+   * Wide banner between blocks on listing pages. Separate from
+   * `adsenseSlotInContent`, which is the fluid in-article unit used inside a
+   * story: mixing them would report both positions as one and force one format
+   * on a placement it does not suit.
+   */
+  adsenseSlotHomeMid: "adsenseSlotHomeMid",
   adsenseEnabled: "adsenseEnabled",
   houseAdsEnabled: "houseAdsEnabled",
   whatsappUrl: "whatsappUrl",
@@ -169,6 +176,7 @@ export const CONFIG_DEFAULTS: Record<ConfigKey, string> = {
   adsenseSlotTop: "",
   adsenseSlotSidebar: "",
   adsenseSlotInContent: "",
+  adsenseSlotHomeMid: "",
   adsenseEnabled: "false",
   houseAdsEnabled: "true",
   whatsappUrl: "https://wa.me/50600000000",

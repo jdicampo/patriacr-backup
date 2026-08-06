@@ -48,6 +48,7 @@ const editableConfigSchema = z.object({
   adsenseSlotTop: z.string().max(60).optional(),
   adsenseSlotSidebar: z.string().max(60).optional(),
   adsenseSlotInContent: z.string().max(60).optional(),
+  adsenseSlotHomeMid: z.string().max(60).optional(),
   adsenseEnabled: z.enum(["true", "false"]).optional(),
   whatsappUrl: z.string().max(400).optional(),
   facebookUrl: z.string().max(400).optional(),
