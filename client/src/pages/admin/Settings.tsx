@@ -68,14 +68,19 @@ const FIELD_GROUPS: {
   {
     title: "Google AdSense",
     description:
-      "El ID de cliente ya esta configurado. Mientras AdSense revisa el sitio, los tres espacios muestran publicidad de CloudLearningCenter.lat bajo la etiqueta «Publicidad». En cuanto pegue aqui el ID de un bloque (10 digitos) y AdSense este activo, ese espacio pasa solo al anuncio real, sin tocar el codigo.",
+      "Mientras Google revisa el sitio, deje «Activar AdSense» apagado: los espacios muestran publicidad de CloudLearningCenter.lat bajo la etiqueta «Publicidad», sin huecos en blanco. Cuando su cuenta diga que patriacr.com esta «Listo», encienda ese interruptor y los espacios con un ID de bloque pasan solos al anuncio real, sin tocar el codigo. Si Google no tiene anuncio para un espacio, ese espacio vuelve por si solo a la publicidad propia.",
     fields: [
-      { key: "adsenseEnabled", label: "Activar AdSense", type: "switch" },
+      {
+        key: "adsenseEnabled",
+        label: "Activar AdSense",
+        type: "switch",
+        hint: "Enciendalo solo cuando AdSense confirme que el sitio esta aprobado. Apagado, todos los espacios usan la publicidad propia.",
+      },
       {
         key: "houseAdsEnabled",
-        label: "Publicidad propia mientras AdSense aprueba",
+        label: "Publicidad propia (CloudLearningCenter.lat)",
         type: "switch",
-        hint: "Activo: los espacios sin bloque de AdSense muestran las creatividades de CloudLearningCenter.lat. Apagado: queda el marco con la etiqueta «Publicidad», sin anuncio.",
+        hint: "Activo: los espacios sin anuncio de Google muestran las creatividades de CloudLearningCenter.lat. Apagado: queda el marco con la etiqueta «Publicidad», sin anuncio.",
       },
       {
         key: "adsenseClientId",

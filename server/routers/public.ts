@@ -93,6 +93,9 @@ const PUBLIC_CONFIG_KEYS = [
   CONFIG_KEYS.adsenseSlotInContent,
   CONFIG_KEYS.adsenseSlotHomeMid,
   CONFIG_KEYS.adsenseEnabled,
+  // Without this the switch in Settings is inert: the browser would fall back to
+  // the shared default and keep showing house creatives even when turned off.
+  CONFIG_KEYS.houseAdsEnabled,
   CONFIG_KEYS.whatsappUrl,
   CONFIG_KEYS.facebookUrl,
   CONFIG_KEYS.instagramUrl,

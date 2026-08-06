@@ -11,6 +11,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { resolveAdFill } from "../client/src/lib/houseAds";
 
 const read = (relative: string) =>
   readFileSync(join(process.cwd(), relative), "utf8");
@@ -200,6 +201,33 @@ const resolveWell = ({
 };
 
 describe("respaldo cuando Google no llena la unidad", () => {
+  it("el interruptor de publicidad propia llega al navegador", () => {
+    // Without this the switch in Settings is inert: configFlag falls back to the
+    // shared default and the site ignores whatever the editor chose.
+    expect(publicRouter).toContain("CONFIG_KEYS.houseAdsEnabled");
+  });
+
+  it("apagar AdSense manda a todos los espacios a la publicidad propia", () => {
+    // resolveAdFill returns "house" for every placement when adsenseEnabled is
+    // false, regardless of whether that placement has a slot id saved.
+    expect(
+      resolveAdFill({
+        adsenseEnabled: false,
+        clientId: PUBLISHER,
+        slotId: "6506058939",
+        houseAdsEnabled: true,
+      })
+    ).toBe("house");
+    expect(
+      resolveAdFill({
+        adsenseEnabled: false,
+        clientId: PUBLISHER,
+        slotId: "",
+        houseAdsEnabled: true,
+      })
+    ).toBe("house");
+  });
+
   it("escucha el veredicto que Google escribe en el ins", () => {
     expect(adSenseUnit).toContain('attributeFilter: ["data-ad-status"]');
     expect(adSenseUnit).toContain('status === "unfilled"');

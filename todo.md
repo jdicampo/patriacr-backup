@@ -540,6 +540,17 @@ creatividad de casa porque no tienen id de bloque guardado.
       cambiar de ruta
 - [x] Explicado al usuario que revise Sitios en su cuenta de AdSense
 
+## Ronda 41: interruptor de AdSense mientras Google aprueba
+
+- [x] Exponer houseAdsEnabled en PUBLIC_CONFIG_KEYS: el switch del panel no
+      llegaba al sitio publico, asi que moverlo no tenia efecto (el navegador
+      caia siempre al valor por defecto)
+- [x] Apagar adsenseEnabled mientras Google revisa, para que los 4 espacios
+      muestren Cloud Learning Center en vez de huecos en blanco
+- [x] Dejar claro en el panel cuando encender cada interruptor
+- [x] Verificado en portada y en seccion: superior, lateral, bandas y cuerpo de
+      nota con creatividad propia. 530 pruebas vitest, tipos limpios
+
 ## Pendientes que dependen del usuario
 
 - [ ] Guardar META_IG_ID cuando @patriacr quede vinculada. Verificado el 05-ago-2026
