@@ -523,7 +523,10 @@ creatividad de casa porque no tienen id de bloque guardado.
       (3 antes / 2 despues como minimo); notas cortas se muestran enteras
 - [x] Nuevo espacio editable desde el panel de ajustes
 - [x] 21 pruebas de AdSense, 521 en total; consola sin errores de anuncios
-- [ ] Falta el id del lateral (8 posiciones); pedirlo al usuario
+- [x] Lateral: el usuario decidio dejarlo con la creatividad de Cloud Learning
+      Center. adsenseSlotSidebar queda vacio a proposito, y como resolveAdFill
+      cae en la creatividad de casa cuando no hay slot, basta con pegar un id en
+      el panel el dia que quiera activarlo, sin tocar codigo
 
 ## Pendientes que dependen del usuario
 
