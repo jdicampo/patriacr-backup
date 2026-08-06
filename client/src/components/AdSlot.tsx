@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useLocation } from "wouter";
 import { CONFIG_KEYS, type ConfigKey } from "@shared/sections";
+import { AdSenseUnit } from "@/components/AdSenseUnit";
 import { useSiteConfig } from "@/contexts/SiteConfigContext";
 import { useIsMobile } from "@/hooks/useMobile";
 import { configFlag, configValue } from "@/lib/site";
@@ -20,11 +21,20 @@ const SLOT_KEY: Record<AdPlacement, ConfigKey> = {
   "in-content": CONFIG_KEYS.adsenseSlotInContent,
 };
 
-declare global {
-  interface Window {
-    adsbygoogle?: unknown[];
-  }
-}
+/**
+ * Height held for a live unit before it fills, per placement and breakpoint.
+ *
+ * A responsive AdSense unit has no height until Google answers, so without a
+ * floor the page would settle and then jolt when the ad lands. The top values
+ * match a standard leaderboard: ~90px on desktop, ~100px on a phone, where
+ * Google usually serves a taller format.
+ */
+const LIVE_MIN_HEIGHT: Record<AdPlacement, { desktop: number; mobile: number }> =
+  {
+    top: { desktop: 90, mobile: 100 },
+    sidebar: { desktop: 250, mobile: 250 },
+    "in-content": { desktop: 250, mobile: 250 },
+  };
 
 /**
  * Labelled advertising well, styled like the ad blocks on crhoy.com.
@@ -55,8 +65,7 @@ export function AdSlot({
   const clientId = configValue(config, CONFIG_KEYS.adsenseClientId);
   const slotId = configValue(config, SLOT_KEY[placement]);
   const houseEnabled = configFlag(config, CONFIG_KEYS.houseAdsEnabled);
-  const insRef = useRef<HTMLModElement | null>(null);
-  const pushedRef = useRef(false);
+  const [pathname] = useLocation();
 
   const fill = resolveAdFill({
     adsenseEnabled: enabled,
@@ -76,18 +85,9 @@ export function AdSlot({
   const ratio = useMobileTop
     ? HOUSE_MOBILE_TOP.ratio
     : PLACEMENT_RATIO[placement];
-
-  useEffect(() => {
-    if (!live) return;
-    if (pushedRef.current || !insRef.current) return;
-    pushedRef.current = true;
-    try {
-      window.adsbygoogle = window.adsbygoogle || [];
-      window.adsbygoogle.push({});
-    } catch {
-      /* AdSense retries on its own once the loader is ready */
-    }
-  }, [live, clientId, slotId]);
+  const liveHeight = isMobile
+    ? LIVE_MIN_HEIGHT[placement].mobile
+    : LIVE_MIN_HEIGHT[placement].desktop;
 
   return (
     <aside
@@ -109,18 +109,15 @@ export function AdSlot({
       </p>
       <div className="px-2 pb-2 pt-1">
         {live ? (
-          <div
-            className="flex w-full items-center justify-center"
-            style={{ aspectRatio: ratio }}>
-            <ins
-              ref={insRef}
-              className="adsbygoogle block w-full"
-              style={{ display: "block" }}
-              data-ad-client={clientId}
-              data-ad-slot={slotId}
-              data-ad-format="auto"
-              data-full-width-responsive="true" />
-          </div>
+          // Keyed by route and placement: client-side navigation must mount a
+          // fresh `<ins>`, or the push lands on one Google already filled and
+          // throws "All ins elements already have ads in them".
+          <AdSenseUnit
+            key={`${pathname}:${placement}:${slotId}`}
+            clientId={clientId}
+            slotId={slotId}
+            minHeight={liveHeight}
+            className="w-full" />
         ) : house ? (
           <a
             href={HOUSE_AD_URL}

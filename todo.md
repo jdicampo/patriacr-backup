@@ -478,6 +478,27 @@ asi que una foto del celular o del archivo propio no se puede usar.
 - [x] 17 pruebas vitest; verificada la subida real de extremo a extremo (guardado
       en S3 y descarga por /manus-storage con content-type correcto)
 
+## Ronda 38 — unidad real de AdSense en el header de la portada (05-ago-2026)
+
+El usuario entrego la unidad aprobada: client ca-pub-3027867043533831, slot
+6506058939, formato auto y responsive. Debe reemplazar el banner de casa del
+header de Home. El loader ya esta en el head de index.html: no se duplica.
+
+Estado actual: adsenseEnabled=true y adsenseClientId ya guardados, pero los tres
+slots estan vacios, por eso el header muestra la creatividad de CloudLearningCenter
+en vez de un anuncio real.
+
+- [x] Slot 6506058939 guardado en adsenseSlotTop: el pozo superior pasa de la
+      creatividad de casa a la unidad real sin cambiar codigo
+- [x] `AdSenseUnit`: componente propio que hace el push en useEffect, una vez por
+      montaje, con key `pathname:placement:slotId` desde AdSlot
+- [x] ResizeObserver espera ancho > 0 antes del push; salida por temporizador en
+      navegadores sin ResizeObserver
+- [x] Alto reservado 90px escritorio / 100px movil en el contenedor y en el `ins`
+- [x] Retirado el push y el `declare global` del pozo; la creatividad de casa
+      queda solo como respaldo cuando un slot no tiene id (lateral y en contenido)
+- [x] 12 pruebas vitest; consola sin errores de AdSense y el espacio se mantiene
+
 ## Pendientes que dependen del usuario
 
 - [ ] Guardar META_IG_ID cuando @patriacr quede vinculada. Verificado el 05-ago-2026
