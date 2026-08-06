@@ -1,4 +1,5 @@
 import { useLocation } from "wouter";
+import { useCallback, useEffect, useState } from "react";
 import { CONFIG_KEYS, type ConfigKey } from "@shared/sections";
 import { AdSenseUnit } from "@/components/AdSenseUnit";
 import { useSiteConfig } from "@/contexts/SiteConfigContext";
@@ -63,6 +64,11 @@ const LIVE_VARIANT: Record<AdPlacement, "display" | "in-article"> = {
  *     placeholder.
  *  3. A plain labelled frame, when house ads are switched off.
  *
+ * State 1 can degrade into state 2 at runtime: when Google answers a unit with
+ * no ad it marks it `unfilled`, and the reserved height would otherwise sit
+ * there empty under a "Publicidad" label. The house creative is better use of
+ * that space, and it is what the reader saw before AdSense went live anyway.
+ *
  * All three states occupy the same geometry, so the switch to live ads never
  * reflows the page. The AdSense loader is declared once in
  * `client/index.html`; this component only registers individual units.
@@ -89,8 +95,17 @@ export function AdSlot({
     slotId,
     houseAdsEnabled: houseEnabled,
   });
-  const live = fill === "adsense";
-  const house = fill === "house";
+  // Reset on navigation: the next route mounts a new unit, which deserves its
+  // own verdict rather than inheriting the previous page's.
+  const [unfilled, setUnfilled] = useState(false);
+  useEffect(() => setUnfilled(false), [pathname, placement, slotId]);
+  const markUnfilled = useCallback(() => setUnfilled(true), []);
+
+  const live = fill === "adsense" && !unfilled;
+  // An unfilled unit falls back to the house creative, but only if house ads are
+  // switched on; otherwise the well collapses to the plain labelled frame.
+  const house =
+    fill === "house" || (fill === "adsense" && unfilled && houseEnabled);
   const creative = HOUSE_CREATIVES[placement];
   const isMobile = useIsMobile();
   // The 5:1 leaderboard is unreadable on a phone, so the top well falls back to
@@ -134,6 +149,7 @@ export function AdSlot({
             slotId={slotId}
             variant={LIVE_VARIANT[placement]}
             minHeight={liveHeight}
+            onUnfilled={markUnfilled}
             className="w-full" />
         ) : house ? (
           <a

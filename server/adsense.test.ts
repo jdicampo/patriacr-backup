@@ -174,3 +174,71 @@ describe("corte del cuerpo para el anuncio dentro de la nota", () => {
     expect(articlePage).toContain("<Streamdown>{article.body}</Streamdown>");
   });
 });
+
+/**
+ * Fallback when Google answers a unit with no ad.
+ *
+ * Mirrors the resolution in AdSlot: an `unfilled` verdict demotes a live unit
+ * back to the house creative, so the reserved height is never left blank under
+ * a "Publicidad" label.
+ */
+const resolveWell = ({
+  fill,
+  unfilled,
+  houseAdsEnabled,
+}: {
+  fill: "adsense" | "house" | "empty";
+  unfilled: boolean;
+  houseAdsEnabled: boolean;
+}) => {
+  const live = fill === "adsense" && !unfilled;
+  const house =
+    fill === "house" || (fill === "adsense" && unfilled && houseAdsEnabled);
+  if (live) return "adsense" as const;
+  if (house) return "house" as const;
+  return "empty" as const;
+};
+
+describe("respaldo cuando Google no llena la unidad", () => {
+  it("escucha el veredicto que Google escribe en el ins", () => {
+    expect(adSenseUnit).toContain('attributeFilter: ["data-ad-status"]');
+    expect(adSenseUnit).toContain('status === "unfilled"');
+    expect(adSenseUnit).toContain("MutationObserver");
+  });
+
+  it("deja de observar en cuanto Google contesta, sea cual sea la respuesta", () => {
+    expect(adSenseUnit).toContain('return status === "filled";');
+    expect(adSenseUnit).toContain("observer.disconnect()");
+  });
+
+  it("el pozo olvida el veredicto al cambiar de ruta", () => {
+    // The next route mounts a new unit and deserves its own verdict.
+    expect(adSlot).toContain(
+      "useEffect(() => setUnfilled(false), [pathname, placement, slotId])"
+    );
+  });
+
+  it("muestra el anuncio real mientras Google no diga lo contrario", () => {
+    expect(
+      resolveWell({ fill: "adsense", unfilled: false, houseAdsEnabled: true })
+    ).toBe("adsense");
+  });
+
+  it("cae en la creatividad de casa cuando la unidad queda sin relleno", () => {
+    expect(
+      resolveWell({ fill: "adsense", unfilled: true, houseAdsEnabled: true })
+    ).toBe("house");
+  });
+
+  it("no resucita la creatividad de casa si el editor la apago", () => {
+    expect(
+      resolveWell({ fill: "adsense", unfilled: true, houseAdsEnabled: false })
+    ).toBe("empty");
+  });
+
+  it("deja intacto el pozo que ya era de casa", () => {
+    expect(
+      resolveWell({ fill: "house", unfilled: false, houseAdsEnabled: true })
+    ).toBe("house");
+  });
+});

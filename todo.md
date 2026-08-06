@@ -528,6 +528,18 @@ creatividad de casa porque no tienen id de bloque guardado.
       cae en la creatividad de casa cuando no hay slot, basta con pegar un id en
       el panel el dia que quiera activarlo, sin tocar codigo
 
+## Ronda 40: AdSense no muestra anuncios en produccion
+
+- [x] Verificado en patriacr.com con navegador real: script en head, ads.txt 200,
+      meta de verificacion, config con los 3 slots, 4 unidades <ins> en el DOM con
+      ancho > 0 y los 4 push encolados. La integracion del sitio esta completa
+- [x] Descartado availableWidth=0 y "All ins elements already have ads"
+- [x] Las unidades que Google marque data-ad-status="unfilled" caen en la
+      creatividad de casa, para que el hueco no quede en blanco bajo el rotulo
+      PUBLICIDAD. Respeta el interruptor houseAdsEnabled y olvida el veredicto al
+      cambiar de ruta
+- [x] Explicado al usuario que revise Sitios en su cuenta de AdSense
+
 ## Pendientes que dependen del usuario
 
 - [ ] Guardar META_IG_ID cuando @patriacr quede vinculada. Verificado el 05-ago-2026

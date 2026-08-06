@@ -27,6 +27,11 @@ declare global {
  *
  * The loader script itself lives once in `client/index.html`; this renders only
  * the unit.
+ *
+ * Google reports its verdict on each unit through `data-ad-status`, set to
+ * `"filled"` or `"unfilled"` once it answers. An unfilled unit stays blank and
+ * keeps its reserved height, so `onUnfilled` lets the caller reclaim the space
+ * for something worth showing.
  */
 export function AdSenseUnit({
   clientId,
@@ -40,14 +45,18 @@ export function AdSenseUnit({
   /** Reserved height in px, so the arriving ad does not shove content down. */
   minHeight,
   className,
+  /** Called once Google marks the unit `data-ad-status="unfilled"`. */
+  onUnfilled,
 }: {
   clientId: string;
   slotId: string;
   variant?: "display" | "in-article";
   minHeight: number;
   className?: string;
+  onUnfilled?: () => void;
 }) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
+  const insRef = useRef<HTMLModElement | null>(null);
   const pushedRef = useRef(false);
   const [ready, setReady] = useState(false);
 
@@ -91,12 +100,38 @@ export function AdSenseUnit({
     }
   }, [ready]);
 
+  // Watch for Google's verdict. `data-ad-status` is written asynchronously, and
+  // only when the loader actually runs, so this observer may simply never fire —
+  // in which case the reserved space stays, which is the safe default.
+  useEffect(() => {
+    const node = insRef.current;
+    if (!node || !onUnfilled) return;
+    const check = () => {
+      const status = node.getAttribute("data-ad-status");
+      if (status === "unfilled") {
+        onUnfilled();
+        return true;
+      }
+      return status === "filled";
+    };
+    if (check()) return;
+    const observer = new MutationObserver(() => {
+      if (check()) observer.disconnect();
+    });
+    observer.observe(node, {
+      attributes: true,
+      attributeFilter: ["data-ad-status"],
+    });
+    return () => observer.disconnect();
+  }, [onUnfilled]);
+
   const inArticle = variant === "in-article";
 
   return (
     <div ref={wrapRef} className={className} style={{ minHeight }}>
       {inArticle ? (
         <ins
+          ref={insRef}
           className="adsbygoogle"
           style={{
             display: "block",
@@ -110,6 +145,7 @@ export function AdSenseUnit({
           data-ad-slot={slotId} />
       ) : (
         <ins
+          ref={insRef}
           className="adsbygoogle"
           style={{ display: "block", width: "100%", minHeight }}
           data-ad-client={clientId}
