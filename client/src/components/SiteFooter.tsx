@@ -141,6 +141,19 @@ export function SiteFooter() {
             </Link>
           </div>
         </div>
+
+        {/*
+          Site-wide disclosure, deliberately the smallest type on the page. It
+          lives only here: no individual story carries the label, so the note
+          itself reads as editorial copy.
+        */}
+        <p className="mt-4 text-[10px] leading-relaxed text-muted-foreground/70">
+          PatriaCR elabora sus contenidos a partir de fuentes verificadas y se
+          apoya en herramientas tecnológicas, incluida la inteligencia
+          artificial, para la redacción, la edición y la ilustración de las
+          notas. Toda publicación pasa por revisión editorial antes de salir al
+          aire.
+        </p>
       </div>
     </footer>
   );

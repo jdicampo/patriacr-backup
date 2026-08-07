@@ -8,6 +8,7 @@ import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
 import { registerScheduledRoutes } from "../scheduled";
 import { registerWellKnownRoutes } from "../wellKnown";
+import { registerSitemapRoute } from "../sitemap";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 
@@ -33,13 +34,19 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 async function startServer() {
   const app = express();
   const server = createServer(app);
-  // Configure body parser with larger size limit for file uploads
-  app.use(express.json({ limit: "50mb" }));
-  app.use(express.urlencoded({ limit: "50mb", extended: true }));
+  // Configure body parser with larger size limit for file uploads.
+  // 64 MB of video arrives base64-encoded, which is ~86 MB on the wire, so the
+  // former 50mb ceiling would have rejected a legitimate upload at the parser
+  // before the procedure ever saw it.
+  app.use(express.json({ limit: "100mb" }));
+  app.use(express.urlencoded({ limit: "100mb", extended: true }));
   registerStorageProxy(app);
   registerOAuthRoutes(app);
   // ads.txt / robots.txt must win over the SPA catch-all
   registerWellKnownRoutes(app);
+  // Same reason: the SPA catch-all would answer /sitemap.xml with index.html,
+  // which is exactly what robots.txt has been pointing crawlers at until now.
+  registerSitemapRoute(app);
   // Heartbeat callbacks for the automated newsroom (3 editions per day)
   registerScheduledRoutes(app);
   // tRPC API

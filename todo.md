@@ -553,6 +553,67 @@ creatividad de casa porque no tienen id de bloque guardado.
 
 ## Pendientes que dependen del usuario
 
+## Ronda 42: la mencion de IA sale de las notas y queda solo en el pie
+
+- [x] Rastreo hecho. Lo unico que el lector ve en la nota es el pie de foto
+      "Imagen creada por patriacr.com con fines ilustrativos", en Article.tsx,
+      para las portadas con imageSource = generated. En los cuerpos guardados en
+      la base no hay ninguna declaracion de autoria por IA (las coincidencias con
+      "inteligencia artificial" son notas de tecnologia que hablan del tema). El
+      rotulo "Generada por IA" de la cola de revision es interno del panel y se
+      queda: le dice al editor de donde vino la nota
+- [x] Quitarla del pie de foto de la nota (Article.tsx)
+- [ ] Filtro en el redactor: ninguna nota NUEVA puede declarar que se hizo con
+      inteligencia artificial. Se limpia del material de origen antes de
+      redactar y del borrador antes de guardar, para cualquier fuente
+- [ ] Foco senialado por el editor: digital506.com trae esa declaracion dentro
+      del texto de origen y se copiaba al cuerpo
+- [ ] Aviso unico en el pie de pagina, en letra muy pequenia
+- [x] Alcance acordado con el editor: NO se tocan las notas ya publicadas, el
+      filtro rige de ahora en adelante
+
+## Ronda 43: correos autorizados editables desde Ajustes
+
+- [x] DESCARTADA por decision del editor: "no hagas la opcion de los correos".
+      Se revierte lo escrito a medias para no alterar el acceso vigente al panel.
+      La lista sigue viviendo en shared/editorAccess.ts
+
+- [x] Defecto encontrado de paso, corregido: houseAdsEnabled no estaba en
+      editableConfigSchema del router admin, asi que el switch se dibuja pero el
+      valor se descartaba al guardar. Ya esta en el esquema
+
+## Ronda 44: video en la nota, archivo propio o enlace de YouTube
+
+- [x] Subir un video desde la computadora al crear o editar una nota
+- [x] Verificar el formato por la firma real del archivo, no por lo que declara
+      el navegador, igual que se hizo con las imagenes
+- [x] Limite de 64 MB y mensaje claro en cada rechazo, incluido el .mov de iPhone
+- [x] Alternativa: pegar un enlace de YouTube y desplegarlo incrustado en la nota
+- [x] Aceptar las formas usuales del enlace (youtube.com/watch, youtu.be, shorts,
+      embed) y guardar solo el identificador del video
+- [x] Requisito del editor: el video debe ser compatible con los buscadores.
+      MP4 con H.264 para el archivo propio, marcado VideoObject en la nota con
+      miniatura y fecha, y entrada en el sitemap de video
+- [x] Vista previa antes de guardar y opcion de quitar el video
+- [x] Hallazgo grave corregido de paso: robots.txt anunciaba
+      patriacr.com/sitemap.xml desde el inicio, pero ese archivo nunca existio.
+      El catch-all de la aplicacion respondia con index.html, asi que ningun
+      buscador tenia indice de las notas. Ahora se genera de verdad, con portada,
+      las 8 secciones, archivo, contacto, principios y las 220 notas publicadas
+- [x] Limite del cuerpo de peticion elevado a 100mb: 64 MB de video en base64
+      pesan unos 86 MB y el tope anterior de 50mb los habria rechazado en el
+      parser, antes de llegar al procedimiento
+- [x] 30 pruebas nuevas de video y sitemap, 571 en total
+
+## Ronda 44: subir un video propio al crear o editar una nota
+
+- [ ] El editor no permite subir un video: revisar que existe hoy (videoUrl ya se
+      guarda y la nota ya lo reproduce) y agregar la subida desde la computadora
+- [ ] Verificar el formato por la firma real del archivo, no por lo que declara
+      el navegador, igual que se hizo con las imagenes
+- [ ] Limite de tamanio razonable y mensaje claro en cada rechazo
+- [ ] Vista previa antes de guardar y opcion de quitar el video
+
 - [ ] Guardar META_IG_ID cuando @patriacr quede vinculada. Verificado el 05-ago-2026
       con el token permanente: la Pagina no reporta instagram_business_account ni
       connected_instagram_account, o sea que el vinculo aun no existe del lado de

@@ -15,6 +15,12 @@ import {
   IMAGE_ERROR_MESSAGES,
   validateImagePayload,
 } from "../imageUpload";
+import {
+  buildVideoKey,
+  normalizeVideoUrl,
+  validateVideoPayload,
+  VIDEO_ERROR_MESSAGES,
+} from "../videoUpload";
 import { storagePut } from "../storage";
 import {
   buildUniqueSlug,
@@ -50,6 +56,9 @@ const editableConfigSchema = z.object({
   adsenseSlotInContent: z.string().max(60).optional(),
   adsenseSlotHomeMid: z.string().max(60).optional(),
   adsenseEnabled: z.enum(["true", "false"]).optional(),
+  // Missing here until now, so the switch in Ajustes was drawn but its value was
+  // dropped on save: an unlisted key never reaches setConfigValues.
+  houseAdsEnabled: z.enum(["true", "false"]).optional(),
   whatsappUrl: z.string().max(400).optional(),
   facebookUrl: z.string().max(400).optional(),
   instagramUrl: z.string().max(400).optional(),
@@ -128,6 +137,7 @@ export const adminRouter = router({
         rating: ratingSchema.default(3),
         status: statusSchema.default("published"),
         imageUrl: z.string().max(1000).optional(),
+        videoUrl: z.string().max(1000).optional(),
         author: z.string().max(120).optional(),
         tags: z.string().max(290).optional(),
         sourceName: z.string().max(160).optional(),
@@ -136,6 +146,13 @@ export const adminRouter = router({
     .mutation(async ({ input }) => {
       const slug = await buildUniqueSlug(input.title);
       const sourceName = normalizeSourceName(input.sourceName) || null;
+      // A YouTube link is reduced to its canonical watch URL, and anything a
+      // browser could not play is refused here — better a clear message to the
+      // editor than a dead player discovered by a reader.
+      const video = normalizeVideoUrl(input.videoUrl);
+      if (!video.ok) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: video.message });
+      }
       const id = await insertArticle({
         slug,
         title: input.title.trim(),
@@ -146,6 +163,7 @@ export const adminRouter = router({
         status: input.status,
         origin: "manual",
         imageUrl: input.imageUrl?.trim() || null,
+        videoUrl: video.url || null,
         author: input.author?.trim() || "Redaccion PatriaCR",
         tags: input.tags?.trim() || null,
         sourceName,
@@ -166,6 +184,7 @@ export const adminRouter = router({
         rating: ratingSchema.optional(),
         status: statusSchema.optional(),
         imageUrl: z.string().max(1000).optional(),
+        videoUrl: z.string().max(1000).optional(),
         author: z.string().max(120).optional(),
         tags: z.string().max(290).optional(),
         sourceName: z.string().max(160).optional(),
@@ -187,6 +206,13 @@ export const adminRouter = router({
       if (input.section !== undefined) values.section = input.section;
       if (input.imageUrl !== undefined)
         values.imageUrl = input.imageUrl.trim() || null;
+      if (input.videoUrl !== undefined) {
+        const video = normalizeVideoUrl(input.videoUrl);
+        if (!video.ok) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: video.message });
+        }
+        values.videoUrl = video.url || null;
+      }
       if (input.author !== undefined)
         values.author = input.author.trim() || "Redaccion PatriaCR";
       if (input.tags !== undefined) values.tags = input.tags.trim() || null;
@@ -330,6 +356,41 @@ export const adminRouter = router({
       );
       if (input.articleId) {
         await updateArticle(input.articleId, { imageUrl: url });
+      }
+      return { url };
+    }),
+
+  /**
+   * Stores a video the editor picked from their own device.
+   *
+   * Same authorised base64 path as the cover image, with a wider input cap: 64 MB
+   * of video is roughly 86 MB once base64-encoded. Longer material belongs on
+   * YouTube, which is why the editor can paste a link instead.
+   */
+  uploadArticleVideo: adminProcedure
+    .input(
+      z.object({
+        data: z.string().min(1).max(90_000_000),
+        contentType: z.string().max(100).default(""),
+        articleId: z.number().int().positive().optional(),
+      })
+    )
+    .mutation(async ({ input }) => {
+      const result = validateVideoPayload(input.data, input.contentType);
+      if (!result.ok) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: VIDEO_ERROR_MESSAGES[result.error],
+        });
+      }
+
+      const { url } = await storagePut(
+        buildVideoKey(result.type, input.articleId),
+        result.bytes,
+        result.type
+      );
+      if (input.articleId) {
+        await updateArticle(input.articleId, { videoUrl: url });
       }
       return { url };
     }),

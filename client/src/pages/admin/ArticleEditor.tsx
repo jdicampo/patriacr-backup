@@ -8,6 +8,8 @@ import {
   Sparkles,
   Trash2,
   Upload,
+  Video,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -40,6 +42,7 @@ type FormState = {
   rating: number;
   status: ArticleStatus;
   imageUrl: string;
+  videoUrl: string;
   author: string;
   tags: string;
   sourceName: string;
@@ -53,9 +56,26 @@ const EMPTY: FormState = {
   rating: 3,
   status: "published",
   imageUrl: "",
+  videoUrl: "",
   author: "Redacción PatriaCR",
   tags: "",
   sourceName: "",
+};
+
+/**
+ * Recognises the shapes of a YouTube link people actually paste, so the preview
+ * can show the embedded player before the note is saved. The server normalises
+ * and validates the value again on save; this is only for the preview.
+ */
+const youTubeId = (value: string): string | null => {
+  const raw = value.trim();
+  if (!raw) return null;
+  if (/^[A-Za-z0-9_-]{11}$/.test(raw)) return raw;
+  const match =
+    /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/))([A-Za-z0-9_-]{11})/.exec(
+      raw
+    );
+  return match ? match[1] : null;
 };
 
 export default function ArticleEditor() {
@@ -69,6 +89,7 @@ export default function ArticleEditor() {
   const [loadedId, setLoadedId] = useState<number | null>(null);
   // Held so the hidden file input can be opened from a styled button.
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
 
   const existing = trpc.admin.article.useQuery(
     { id: articleId as number },
@@ -86,6 +107,7 @@ export default function ArticleEditor() {
       rating: row.rating,
       status: row.status as ArticleStatus,
       imageUrl: row.imageUrl ?? "",
+      videoUrl: row.videoUrl ?? "",
       author: row.author ?? "Redacción PatriaCR",
       tags: row.tags ?? "",
       sourceName: row.sourceName ?? "",
@@ -145,6 +167,14 @@ export default function ArticleEditor() {
     onError: error => toast.error(error.message || "No se pudo subir la imagen"),
   });
 
+  const uploadVideo = trpc.admin.uploadArticleVideo.useMutation({
+    onSuccess: result => {
+      update({ videoUrl: result.url });
+      toast.success("Video subido");
+    },
+    onError: error => toast.error(error.message || "No se pudo subir el video"),
+  });
+
   const handleFilePicked = (file: File | undefined) => {
     if (!file) return;
     const reader = new FileReader();
@@ -156,6 +186,25 @@ export default function ArticleEditor() {
         return;
       }
       uploadImage.mutate({
+        data: value,
+        contentType: file.type,
+        articleId: isEdit ? (articleId as number) : undefined,
+      });
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleVideoPicked = (file: File | undefined) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onerror = () => toast.error("No se pudo leer el archivo");
+    reader.onload = () => {
+      const value = typeof reader.result === "string" ? reader.result : "";
+      if (!value) {
+        toast.error("No se pudo leer el archivo");
+        return;
+      }
+      uploadVideo.mutate({
         data: value,
         contentType: file.type,
         articleId: isEdit ? (articleId as number) : undefined,
@@ -187,6 +236,7 @@ export default function ArticleEditor() {
       rating: form.rating,
       status: form.status,
       imageUrl: form.imageUrl.trim(),
+      videoUrl: form.videoUrl.trim(),
       author: form.author.trim() || "Redacción PatriaCR",
       tags: form.tags.trim(),
       sourceName: form.sourceName.trim(),
@@ -199,6 +249,7 @@ export default function ArticleEditor() {
   };
 
   const previewSlug = slugify(form.title) || "título-de-la-nota";
+  const previewYouTube = youTubeId(form.videoUrl);
 
   return (
     <AdminShell
@@ -425,6 +476,81 @@ export default function ArticleEditor() {
                 Puede subir una imagen propia (JPG, PNG, WEBP o GIF, hasta 8 MB),
                 pegar cualquier URL, o generarla con IA. Generar con IA requiere un
                 título de al menos 10 caracteres.
+              </p>
+            </section>
+
+            {/*
+              Video is optional and independent of the cover image: a note can
+              have both. Two routes are offered because they solve different
+              cases — an own recording that must live on our domain, and material
+              already published on YouTube, where the link is preferable to
+              re-uploading it.
+            */}
+            <section className="space-y-3 clc-panel p-5">
+              <Label htmlFor="videoUrl">Video (opcional)</Label>
+              <div className="aspect-video w-full overflow-hidden bg-muted">
+                {previewYouTube ? (
+                  <iframe
+                    src={`https://www.youtube-nocookie.com/embed/${previewYouTube}`}
+                    title="Vista previa del video"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    className="h-full w-full" />
+                ) : form.videoUrl.trim() ? (
+                  <video
+                    src={form.videoUrl.trim()}
+                    controls
+                    preload="metadata"
+                    className="h-full w-full bg-black" />
+                ) : (
+                  <div className="flex h-full flex-col items-center justify-center gap-1 text-xs text-muted-foreground">
+                    <Video className="h-5 w-5" />
+                    Sin video
+                  </div>
+                )}
+              </div>
+              <Input
+                id="videoUrl"
+                value={form.videoUrl}
+                placeholder="https://www.youtube.com/watch?v=..."
+                onChange={event => update({ videoUrl: event.target.value })} />
+              <input
+                ref={videoInputRef}
+                type="file"
+                accept="video/mp4,video/webm"
+                className="hidden"
+                onChange={event => {
+                  handleVideoPicked(event.target.files?.[0]);
+                  // Cleared so picking the same file twice fires onChange again.
+                  event.target.value = "";
+                }} />
+              <Button
+                variant="outline"
+                className="w-full"
+                disabled={uploadVideo.isPending}
+                onClick={() => videoInputRef.current?.click()}>
+                {uploadVideo.isPending ? (
+                  <Loader2 className="animate-spin" />
+                ) : (
+                  <Upload />
+                )}
+                Subir un video
+              </Button>
+              {form.videoUrl.trim() ? (
+                <Button
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => update({ videoUrl: "" })}>
+                  <X />
+                  Quitar el video
+                </Button>
+              ) : null}
+              <p className="text-xs text-muted-foreground">
+                Dos opciones: pegue el enlace de YouTube y se muestra el
+                reproductor incrustado en la nota, o suba un archivo propio en MP4
+                (H.264) o WEBM, hasta 64 MB. No se admite .mov de iPhone porque no
+                todos los navegadores lo reproducen ni Google lo indexa;
+                conviértalo a MP4. Para material largo conviene YouTube.
               </p>
             </section>
           </div>

@@ -4,6 +4,7 @@ import { SECTIONS, type SectionKey } from "@shared/sections";
 import { Loader2 } from "lucide-react";
 import { Streamdown } from "streamdown";
 import { AdSlot } from "@/components/AdSlot";
+import { ArticleVideo } from "@/components/ArticleVideo";
 import {
   RowArticle,
   SectionHeading,
@@ -145,7 +146,7 @@ export default function Article() {
                     </>
                   ) : (
                     <>
-                      Imagen creada por patriacr.com con fines ilustrativos.
+                      Imagen de patriacr.com, con fines ilustrativos.
                     </>
                   )}
                 </figcaption>
@@ -153,17 +154,12 @@ export default function Article() {
             )}
 
             {article.videoUrl && (
-              <figure className="mt-6">
-                <video
-                  src={article.videoUrl}
-                  controls
-                  preload="metadata"
-                  className="w-full bg-black"
-                />
-                <figcaption className="mt-2 border-l-2 border-border pl-3 text-xs text-muted-foreground">
-                  Video aportado a la redaccion de PatriaCR.
-                </figcaption>
-              </figure>
+              <ArticleVideo
+                url={article.videoUrl}
+                title={article.title}
+                description={article.description}
+                posterUrl={article.imageUrl}
+                uploadDate={article.publishedAt} />
             )}
 
             {/*
