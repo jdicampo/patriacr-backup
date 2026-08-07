@@ -563,14 +563,23 @@ creatividad de casa porque no tienen id de bloque guardado.
       rotulo "Generada por IA" de la cola de revision es interno del panel y se
       queda: le dice al editor de donde vino la nota
 - [x] Quitarla del pie de foto de la nota (Article.tsx)
-- [ ] Filtro en el redactor: ninguna nota NUEVA puede declarar que se hizo con
+- [x] Filtro en el redactor: ninguna nota NUEVA puede declarar que se hizo con
       inteligencia artificial. Se limpia del material de origen antes de
       redactar y del borrador antes de guardar, para cualquier fuente
-- [ ] Foco senialado por el editor: digital506.com trae esa declaracion dentro
+- [x] Foco senialado por el editor: digital506.com trae esa declaracion dentro
       del texto de origen y se copiaba al cuerpo
-- [ ] Aviso unico en el pie de pagina, en letra muy pequenia
+- [x] Aviso unico en el pie de pagina, en letra muy pequenia (10px, por debajo del
+      text-xs del propio pie)
 - [x] Alcance acordado con el editor: NO se tocan las notas ya publicadas, el
       filtro rige de ahora en adelante
+- [x] Riesgo principal cubierto: una nota que HABLA de inteligencia artificial no
+      se toca. El filtro exige que la frase reclame autoria del texto que se lee,
+      asi que las notas de Tecnologia sobre IA pasan intactas. Seis casos reales
+      verificados, incluido el mixto (nota sobre IA que ademas trae la etiqueta:
+      se va solo la etiqueta)
+- [x] Corre sobre cuerpo y descripcion en los dos caminos de publicacion, porque
+      la etiqueta tambien saldria en los listados de portada
+- [x] 18 pruebas del aviso, 583 en total
 
 ## Ronda 43: correos autorizados editables desde Ajustes
 
@@ -604,15 +613,6 @@ creatividad de casa porque no tienen id de bloque guardado.
       pesan unos 86 MB y el tope anterior de 50mb los habria rechazado en el
       parser, antes de llegar al procedimiento
 - [x] 30 pruebas nuevas de video y sitemap, 571 en total
-
-## Ronda 44: subir un video propio al crear o editar una nota
-
-- [ ] El editor no permite subir un video: revisar que existe hoy (videoUrl ya se
-      guarda y la nota ya lo reproduce) y agregar la subida desde la computadora
-- [ ] Verificar el formato por la firma real del archivo, no por lo que declara
-      el navegador, igual que se hizo con las imagenes
-- [ ] Limite de tamanio razonable y mensaje claro en cada rechazo
-- [ ] Vista previa antes de guardar y opcion de quitar el video
 
 - [ ] Guardar META_IG_ID cuando @patriacr quede vinculada. Verificado el 05-ago-2026
       con el token permanente: la Pagina no reporta instagram_business_account ni

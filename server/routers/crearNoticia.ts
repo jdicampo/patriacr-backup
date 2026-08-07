@@ -35,6 +35,7 @@ import { writeManualDraft } from "../manualWriter";
 import { renderCoverImage, sanitizeBody } from "../newsroom";
 import { stripOutletVoice } from "../outletVoice";
 import { reviewReadability } from "../readability";
+import { stripAiDisclosure } from "../aiDisclosure";
 import { assessScene, buildScenePrompt } from "../scenePrompt";
 import { buildUniqueSlug, insertArticle } from "../newsroomDb";
 
@@ -307,10 +308,13 @@ export const crearNoticiaRouter = router({
       // The editor's draft comes from the source article, so the outlet's own
       // byline references ("UNIVERSIDAD tuvo acceso") are rewritten here too.
       const sourceDomain = normalizeSourceName(input.sourceName ?? "");
-      const cleanBody = stripOutletVoice(sanitizeBody(input.body), sourceDomain);
-      const cleanDescription = stripOutletVoice(
-        sanitizeBody(input.description),
-        sourceDomain
+      // And so is the source's own AI disclosure: on a PatriaCR page it reads as
+      // ours, and that notice belongs once in the footer.
+      const cleanBody = stripAiDisclosure(
+        stripOutletVoice(sanitizeBody(input.body), sourceDomain)
+      );
+      const cleanDescription = stripAiDisclosure(
+        stripOutletVoice(sanitizeBody(input.description), sourceDomain)
       ).slice(0, 800);
       const cleanTitle = input.title.trim().slice(0, 290);
 

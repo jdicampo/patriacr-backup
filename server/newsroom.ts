@@ -8,6 +8,7 @@ import {
 import { generateImage } from "./_core/imageGeneration";
 import { findFreePhoto } from "./freeImages";
 import { stripOutletVoice } from "./outletVoice";
+import { stripAiDisclosure } from "./aiDisclosure";
 import { reviewReadability } from "./readability";
 import { invokeLLM } from "./_core/llm";
 import { verifyDraft, type FactCheckVerdict } from "./factCheck";
@@ -777,12 +778,19 @@ export async function runNewsroomForSection(
       // must be rewritten before the body is stored: the writer is told not to
       // copy them, but the instruction alone is not a guarantee.
       const sourceDomain = normalizeSourceName(origin.domain);
-      const cleanBody = stripOutletVoice(sanitizeBody(draft.body), sourceDomain);
+      // The source's own AI disclosure goes too. Some outlets — digital506.com is
+      // the one the editor pointed at — append "esta nota fue redactada con
+      // inteligencia artificial" to their stories, and since the writer now
+      // follows the original paragraph by paragraph, that sentence travelled into
+      // our pages, where it reads as PatriaCR's own disclosure. The notice belongs
+      // once in the footer, not on individual notes.
+      const cleanBody = stripAiDisclosure(
+        stripOutletVoice(sanitizeBody(draft.body), sourceDomain)
+      );
       if (!cleanBody) continue;
       const cleanTitle = draft.title.trim().slice(0, 290);
-      const cleanDescription = stripOutletVoice(
-        sanitizeBody(draft.description ?? ""),
-        sourceDomain
+      const cleanDescription = stripAiDisclosure(
+        stripOutletVoice(sanitizeBody(draft.description ?? ""), sourceDomain)
       ).slice(0, 800);
 
       // Readability pass: the finished note is read the way a reader would read
