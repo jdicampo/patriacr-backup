@@ -30,12 +30,18 @@ export function ArticleVideo({
   description,
   posterUrl,
   uploadDate,
+  className,
 }: {
   url: string;
   title: string;
   description: string;
   posterUrl?: string | null;
   uploadDate?: string | Date | null;
+  /**
+   * Vertical spacing is decided by the page, not here: the player sits between
+   * paragraphs and how much air it needs depends on what surrounds it.
+   */
+  className?: string;
 }) {
   const youTube = youTubeIdFrom(url);
   const thumbnail = youTube
@@ -67,7 +73,7 @@ export function ArticleVideo({
   }
 
   return (
-    <figure className="mt-6">
+    <figure className={className ?? "mt-6"}>
       {youTube ? (
         <div className="relative w-full overflow-hidden bg-black pt-[56.25%]">
           <iframe

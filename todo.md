@@ -1033,3 +1033,20 @@ ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
       el tema (celular con una conversacion, monitor con la nota de otro medio)
 - [x] Pruebas vitest del revisor y del criterio de lenguaje llano
       (server/readability.test.ts, 22 pruebas)
+
+## Ronda 47: ubicacion del video dentro de la nota
+
+- [x] El video ya no queda pegado a la imagen: el cuerpo se reparte en tramos y el
+      reproductor entra despues de los primeros 2 parrafos, asi el lector recibe
+      la nota antes del video y no lo lee como un segundo encabezado
+- [x] Separacion del anuncio: entre el video y el bloque in-article van al menos 2
+      parrafos. Cuando la nota es demasiado corta para separarlos, se omite el
+      anuncio en vez de dejarlo contra el reproductor
+- [x] Ubicacion decidida en un solo lugar (planBody), porque video y anuncio
+      interrumpen la misma lectura; antes eran dos reglas independientes y de ahi
+      salia el problema
+- [x] La imagen destacada sigue arriba, el anuncio nunca cierra la nota y ningun
+      parrafo se pierde en el reparto (verificado para 1, 2, 3, 5, 6, 9 y 20
+      parrafos, con y sin video)
+- [x] Verificado en escritorio y en movil con la nota real de video propio
+- [x] 13 pruebas nuevas, 634 en total

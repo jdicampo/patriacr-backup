@@ -153,11 +153,11 @@ describe("separacion entre la banda de listados y el bloque de la nota", () => {
   it("la unidad fluida queda solo dentro del cuerpo de la nota", () => {
     const inContent = articlePage.match(/placement="in-content"/g) ?? [];
     expect(inContent).toHaveLength(1);
-    // ...and it is placed between the two halves of the split body, not after
-    // the story, which is what the fluid format is designed for.
+    // ...and it is placed between two runs of body text, not after the story,
+    // which is what the fluid format is designed for.
     const adAt = articlePage.indexOf('placement="in-content"');
-    expect(articlePage.lastIndexOf("bodyParts[0]", adAt)).toBeGreaterThan(-1);
-    expect(articlePage.indexOf("bodyParts[1]", adAt)).toBeGreaterThan(adAt);
+    expect(articlePage.lastIndexOf("layout.lead", adAt)).toBeGreaterThan(-1);
+    expect(articlePage.indexOf("layout.rest", adAt)).toBeGreaterThan(adAt);
   });
 });
 
@@ -166,13 +166,15 @@ describe("corte del cuerpo para el anuncio dentro de la nota", () => {
     expect(articlePage).toContain("const MIN_BEFORE_AD = 3");
     expect(articlePage).toContain("const MIN_AFTER_AD = 2");
     expect(articlePage).toContain(
-      "if (paragraphs.length < MIN_BEFORE_AD + MIN_AFTER_AD) return null"
+      "if (paragraphs.length < MIN_BEFORE_AD + MIN_AFTER_AD)"
     );
   });
 
   it("las notas cortas se muestran enteras y sin anuncio intercalado", () => {
-    expect(articlePage).toContain("bodyParts ? (");
-    expect(articlePage).toContain("<Streamdown>{article.body}</Streamdown>");
+    // planBody returns the whole body as `lead` and leaves `rest` null; the ad is
+    // only rendered when `rest` exists.
+    expect(articlePage).toContain("{ lead: body, middle: null, rest: null }");
+    expect(articlePage).toContain("{layout.rest && (");
   });
 });
 

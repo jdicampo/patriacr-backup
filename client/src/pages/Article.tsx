@@ -20,28 +20,68 @@ import NotFound from "@/pages/NotFound";
 import { formatArticleDateTime, readingMinutes } from "@/lib/site";
 import { trpc } from "@/lib/trpc";
 
-/** Paragraphs that must precede and follow the in-article unit. */
+/** Paragraphs of lead-in before the video, so it never abuts the cover image. */
+const MIN_BEFORE_VIDEO = 2;
+/** Paragraphs between the video and the ad, so the two never sit back to back. */
+const MIN_BETWEEN_VIDEO_AND_AD = 2;
+/** Paragraphs that must precede the in-article unit in a story with no video. */
 const MIN_BEFORE_AD = 3;
+/** Paragraphs that must follow the ad, so the story does not end on it. */
 const MIN_AFTER_AD = 2;
 
 /**
- * Splits a story so the fluid in-article unit can sit between paragraphs.
+ * Where the video and the in-article ad sit inside the body.
  *
- * The unit is designed to be read as a pause inside the text, not as a footer,
- * so it goes after the opening paragraphs — once the reader is committed — with
- * enough story left below that the page does not end on an ad. Anything too
- * short to satisfy both margins renders whole and takes no ad, since breaking a
- * four-paragraph brief would leave the ad dominating it.
+ * Both are interruptions of the same reading flow, so they are placed together
+ * rather than by two independent rules — that is what previously let the video
+ * land right under the cover image and, on short stories, immediately above the
+ * ad.
  *
- * Returns `null` when the story should not be split.
+ * `lead` is the text before the video, `middle` separates the video from the ad,
+ * and `rest` closes the story. A `null` slot means that element is not inserted
+ * into the body at that point.
  */
-function splitBodyForAd(body: string): [string, string] | null {
+function planBody(
+  body: string,
+  hasVideo: boolean
+): { lead: string; middle: string | null; rest: string | null } {
   const paragraphs = body.split(/\n{2,}/).filter(part => part.trim() !== "");
-  if (paragraphs.length < MIN_BEFORE_AD + MIN_AFTER_AD) return null;
-  return [
-    paragraphs.slice(0, MIN_BEFORE_AD).join("\n\n"),
-    paragraphs.slice(MIN_BEFORE_AD).join("\n\n"),
-  ];
+  const join = (from: number, to?: number) =>
+    paragraphs.slice(from, to).join("\n\n");
+
+  if (!hasVideo) {
+    // No video: the ad keeps its existing placement, after the opening
+    // paragraphs and with story left below it.
+    if (paragraphs.length < MIN_BEFORE_AD + MIN_AFTER_AD) {
+      return { lead: body, middle: null, rest: null };
+    }
+    return {
+      lead: join(0, MIN_BEFORE_AD),
+      middle: null,
+      rest: join(MIN_BEFORE_AD),
+    };
+  }
+
+  // With a video, the reader must get some story first: a player directly under
+  // the cover image reads as a second header, not as part of the report.
+  if (paragraphs.length < MIN_BEFORE_VIDEO + 1) {
+    // Too short to bury the video mid-text; it goes after whatever text exists.
+    return { lead: body, middle: null, rest: null };
+  }
+
+  const videoAt = MIN_BEFORE_VIDEO;
+  const remaining = paragraphs.length - videoAt;
+  // The ad only joins in when there is enough story left to keep it clear of the
+  // player AND to avoid ending the piece on it.
+  if (remaining < MIN_BETWEEN_VIDEO_AND_AD + MIN_AFTER_AD) {
+    return { lead: join(0, videoAt), middle: join(videoAt), rest: null };
+  }
+  const adAt = videoAt + MIN_BETWEEN_VIDEO_AND_AD;
+  return {
+    lead: join(0, videoAt),
+    middle: join(videoAt, adAt),
+    rest: join(adAt),
+  };
 }
 
 export default function Article() {
@@ -87,7 +127,7 @@ export default function Article() {
   const meta = SECTIONS[article.section as SectionKey];
   const shareUrl =
     typeof window !== "undefined" ? window.location.href : "";
-  const bodyParts = splitBodyForAd(article.body);
+  const layout = planBody(article.body, Boolean(article.videoUrl));
 
   return (
     <PublicLayout>
@@ -153,8 +193,18 @@ export default function Article() {
               </figure>
             )}
 
+            {/*
+              Body, video and in-article ad interleaved by planBody: the reader
+              gets story first, then the video, then more story, and only then the
+              ad. Slots the story is too short to support are simply absent.
+            */}
+            <div className="article-prose mt-7">
+              <Streamdown>{layout.lead}</Streamdown>
+            </div>
+
             {article.videoUrl && (
               <ArticleVideo
+                className="my-8"
                 url={article.videoUrl}
                 title={article.title}
                 description={article.description}
@@ -162,27 +212,19 @@ export default function Article() {
                 uploadDate={article.publishedAt} />
             )}
 
-            {/*
-              The in-article unit is fluid and designed to sit between
-              paragraphs, so the body is split and the ad dropped at the seam
-              rather than parked after the story. Short pieces render whole:
-              interrupting three paragraphs would read as an ad with a story
-              attached.
-            */}
-            {bodyParts ? (
+            {layout.middle && (
+              <div className="article-prose">
+                <Streamdown>{layout.middle}</Streamdown>
+              </div>
+            )}
+
+            {layout.rest && (
               <>
-                <div className="article-prose mt-7">
-                  <Streamdown>{bodyParts[0]}</Streamdown>
-                </div>
-                <AdSlot placement="in-content" className="my-7" />
+                <AdSlot placement="in-content" className="my-8" />
                 <div className="article-prose">
-                  <Streamdown>{bodyParts[1]}</Streamdown>
+                  <Streamdown>{layout.rest}</Streamdown>
                 </div>
               </>
-            ) : (
-              <div className="article-prose mt-7">
-                <Streamdown>{article.body}</Streamdown>
-              </div>
             )}
 
             {article.sourceName ? (
