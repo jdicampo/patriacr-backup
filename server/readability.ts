@@ -115,6 +115,7 @@ export const buildRewriteSystem = (
     "EL TITULAR NO LLEVA EXPLICACIONES: prohibido intercalar 'es decir' o una definicion entre comas en el titular. Devolve el titular tal como lo recibiste, salvo que puedas expresarlo con palabras mas comunes SIN alargarlo.",
     "Ademas podes partir oraciones de mas de 45 palabras y reemplazar lenguaje de expediente por lenguaje comun.",
     "PROHIBIDO: agregar, quitar o cambiar hechos, cifras, fechas, nombres, cargos o citas textuales; acortar la nota; eliminar parrafos; reordenar la nota.",
+    "Los subtitulos del cuerpo (las lineas que empiezan con ##) y las marcas de negrita se devuelven EXACTAMENTE como llegaron: no los borres, no los conviertas en parrafo y no agregues subtitulos nuevos.",
     "Respondes solo con el JSON del esquema.",
   ].join("\n");
 

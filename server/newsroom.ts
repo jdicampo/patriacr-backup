@@ -9,6 +9,7 @@ import { generateImage } from "./_core/imageGeneration";
 import { findFreePhoto } from "./freeImages";
 import { stripOutletVoice } from "./outletVoice";
 import { stripAiDisclosure } from "./aiDisclosure";
+import { normalizeSubheadings } from "./subheadings";
 import { reviewReadability } from "./readability";
 import { invokeLLM } from "./_core/llm";
 import { verifyDraft, type FactCheckVerdict } from "./factCheck";
@@ -160,7 +161,7 @@ const DRAFT_SCHEMA = {
             body: {
               type: "string",
               description:
-                "Cuerpo de la nota en markdown que sigue el material de la fuente parrafo por parrafo y en el mismo orden, con la MISMA extension y el MISMO nivel de detalle: si el material trae ocho parrafos, escribes ocho. Todos los datos, cifras, nombres y declaraciones textuales del material aparecen en el mismo punto del relato. Cambias el fraseo (sinonimos, construccion de las oraciones, conectores) para que el texto sea propio, sin resumir, condensar ni omitir parrafos. PROHIBIDO incluir enlaces, URLs, dominios, sintaxis markdown de enlace, o la linea de fuente: la atribucion va aparte en sourceName.",
+                "Cuerpo de la nota en markdown que sigue el material de la fuente parrafo por parrafo y en el mismo orden, con la MISMA extension y el MISMO nivel de detalle: si el material trae ocho parrafos, escribes ocho. Todos los datos, cifras, nombres y declaraciones textuales del material aparecen en el mismo punto del relato. Cambias el fraseo (sinonimos, construccion de las oraciones, conectores) para que el texto sea propio, sin resumir, condensar ni omitir parrafos. Si la nota pasa de seis parrafos, la divides con subtitulos cortos entre asteriscos en linea aparte, por ejemplo *Que dice el informe*. PROHIBIDO incluir enlaces, URLs, dominios, sintaxis markdown de enlace, o la linea de fuente: la atribucion va aparte en sourceName.",
             },
             tags: {
               type: "array",
@@ -326,6 +327,7 @@ export const buildUserPrompt = (
     "El medio de origen se refiere a si mismo dentro de su nota (por ejemplo 'una grabacion a la que UNIVERSIDAD tuvo acceso' o 'CRHoy consulto'). NUNCA copies el nombre del medio ni escribas como si PatriaCR hubiera hecho esas gestiones: conserva el hecho y atribuyelo en tercera persona, por ejemplo 'una grabacion a la que tuvo acceso el medio que revelo el caso'.",
     "LENGUAJE LLANO: la nota la tiene que entender cualquier persona sin estudios en la materia. La primera vez que uses un termino juridico, medico, financiero o tecnico, explicalo ahi mismo con una aposicion breve. Ejemplos: 'pidio el sobreseimiento definitivo, es decir, el cierre del caso sin llegar a juicio'; 'quedo en prision preventiva, una medida temporal mientras se investiga'; 'presentaron una querella, la acusacion que hace directamente el ofendido'. No elimines el termino tecnico: conservalo y aclara que significa. Si el titular incluye el termino, la explicacion va en el primer parrafo. Evita el lenguaje de expediente ('de conformidad con lo dispuesto', 'la causa sub judice'): escribe como se habla.",
     "Termina siempre la nota con una frase y un parrafo completos. Si el material se corta a media frase, cierras tu nota con el ultimo hecho completo que si tengas y nunca reproduces el corte.",
+    "SUBTITULOS: si la nota pasa de seis parrafos, divides la lectura con subtitulos cortos escritos entre asteriscos en una linea aparte, por ejemplo *Que dice el informe* o *Las reacciones*. Maximo cuatro palabras, sin punto final, y siempre describiendo lo que viene despues: nunca uses un subtitulo generico como *Contexto* o *Detalles*. Si la nota es corta no lleva subtitulos. Tambien puedes marcar entre asteriscos una cifra o un nombre decisivo dentro de un parrafo, pero con moderacion: si todo esta resaltado, nada resalta.",
     "No incluyas ningun enlace ni nombre de dominio dentro del cuerpo ni en la bajada. La atribucion va solo en sourceName.",
     "En sourceName escribe el dominio del medio del item que usaste, exactamente como aparece en el material.",
     "La calificación sugerida refleja la relevancia editorial: 5 solo para hechos de gran impacto nacional o mundial.",
@@ -435,12 +437,16 @@ export const sanitizeBody = (raw: string): string => {
     })
     .join("\n");
 
-  return text
+  text = text
     .replace(/[ \t]+([.,;:])/g, "$1")
     .replace(/[ \t]{2,}/g, " ")
     .replace(/\(\s*\)/g, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+
+  // Last step, so the asterisks the editor typed survive every cleanup above and
+  // reach the page as real headings instead of literal characters.
+  return normalizeSubheadings(text);
 };
 
 /**

@@ -321,6 +321,13 @@ export default function ArticleEditor() {
                 value={form.body}
                 placeholder="Escriba el cuerpo completo. Separe los parrafos con una linea en blanco."
                 onChange={event => update({ body: event.target.value })} />
+              <p className="text-xs text-muted-foreground">
+                Para un subtítulo, escríbalo entre asteriscos en una línea aparte:{" "}
+                <code className="rounded bg-muted px-1 py-0.5">
+                  *Qué dice el informe*
+                </code>
+                . Dentro de un párrafo, los asteriscos ponen el texto en negrita.
+              </p>
             </div>
           </div>
 

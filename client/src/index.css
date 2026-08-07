@@ -283,8 +283,24 @@
     @apply text-[1.075rem] leading-[1.75] mb-5;
   }
 
+  /*
+    Subheadings inside a story, which the editor writes with asterisks.
+
+    They must read as a break in the reading flow, not as a second headline, so
+    the size stays close to the body copy and the separation is carried by a
+    hairline rule above — the newspaper convention — rather than by sheer scale.
+  */
   .article-prose h2 {
-    @apply text-2xl mt-8 mb-3;
+    @apply mt-8 mb-3 border-t border-border pt-5 text-[1.3rem] font-bold leading-snug;
+  }
+
+  /* No rule on the first one: the lead paragraph already separates it. */
+  .article-prose h2:first-child {
+    @apply mt-0 border-t-0 pt-0;
+  }
+
+  .article-prose strong {
+    @apply font-bold text-foreground;
   }
 
   .article-prose h3 {

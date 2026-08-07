@@ -615,6 +615,32 @@ creatividad de casa porque no tienen id de bloque guardado.
 - [x] 30 pruebas nuevas de video y sitemap, 571 en total
 
 - [ ] Guardar META_IG_ID cuando @patriacr quede vinculada. Verificado el 05-ago-2026
+
+## Ronda 46: subtitulos y negritas en el cuerpo de la nota
+
+- [x] El editor pide poner en negrita lo que vaya entre asteriscos, para los
+      subtitulos dentro de la nota. Solo de ahora en adelante
+- [x] La normalizacion corre como ultimo paso de sanitizeBody, asi que los
+      asteriscos sobreviven el borrado de enlaces, de creditos de foto, la
+      neutralizacion de voz del medio y el filtro del aviso de IA
+- [x] Resuelto el conflicto con markdown: un solo par de asteriscos es CURSIVA en
+      markdown, no negrita, asi que la instruccion literal habria dado italica.
+      Ahora una linea marcada por si sola se promueve a subtitulo real (##) y unas
+      palabras marcadas dentro de una frase salen en negrita. Dos asteriscos siguen
+      funcionando igual, asi que nada de lo que ya se sabia se rompe
+- [x] Se promueve a encabezado y no a parrafo en negrita a proposito: un
+      encabezado es un punto de referencia del documento, asi que un lector de
+      pantalla puede saltar entre secciones y los buscadores ven la estructura.
+      Un parrafo en negrita se ve igual y no aporta nada de eso
+- [x] Guarda de longitud: una frase entera resaltada queda en negrita, no como
+      subtitulo, para que una cita destacada no se vuelva un rotulo de seccion
+- [x] Instruido el redactor automatico: subtitulos cuando la nota pasa de seis
+      parrafos, maximo cuatro palabras, y prohibidos los genericos tipo *Contexto*
+- [x] El revisor de legibilidad tiene prohibido borrarlos o convertirlos en parrafo
+- [x] Ayuda visible en el editor, junto al campo del cuerpo
+- [x] Estilo propio: filete fino arriba y tamanio cercano al cuerpo, para que el
+      subtitulo lea como pausa y no como un segundo titular. Verificado en pantalla
+- [x] 18 pruebas nuevas, 601 en total
       con el token permanente: la Pagina no reporta instagram_business_account ni
       connected_instagram_account, o sea que el vinculo aun no existe del lado de
       Meta. No es un problema de permisos ni de token: hay que convertir @patriacr
