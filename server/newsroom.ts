@@ -10,6 +10,11 @@ import { findFreePhoto } from "./freeImages";
 import { stripOutletVoice } from "./outletVoice";
 import { stripAiDisclosure } from "./aiDisclosure";
 import { normalizeSubheadings } from "./subheadings";
+import {
+  approvalReason,
+  DEFAULT_REVIEW_SOURCES,
+  requiresApproval,
+} from "../shared/reviewSources";
 import { reviewReadability } from "./readability";
 import { invokeLLM } from "./_core/llm";
 import { verifyDraft, type FactCheckVerdict } from "./factCheck";
@@ -673,7 +678,12 @@ export async function runNewsroomForSection(
   recentTitles: string[] = [],
   withImages = true,
   autoPublish = true,
-  freshnessHours = DEFAULT_FRESHNESS_HOURS
+  freshnessHours = DEFAULT_FRESHNESS_HOURS,
+  /**
+   * Outlets whose stories always wait for an editor. Passed in rather than read
+   * here so a whole run shares one snapshot of the setting.
+   */
+  reviewSources = DEFAULT_REVIEW_SOURCES
 ): Promise<SectionRunResult> {
   try {
     // Real headlines first. Without fresh material nothing is written at all,
@@ -846,7 +856,21 @@ export async function runNewsroomForSection(
           `[newsroom] ${section}: "${title.slice(0, 60)}" quedo cortada a media frase; retenida para revision.`
         );
       }
-      const publishable = goLive && !truncated;
+      // Source-level gate, independent of the verifier: the editor decided that
+      // stories from certain outlets — nacion.com and crhoy.com — are approved by
+      // hand. These are the newsrooms most likely to be quoted back at us, so a
+      // bad automatic publication costs the most there. A clean verdict does not
+      // override it.
+      const needsApproval = requiresApproval(
+        sourceName,
+        reviewSources
+      );
+      if (needsApproval && goLive) {
+        console.info(
+          `[newsroom] ${section}: "${title.slice(0, 60)}" viene de ${sourceName} y requiere aprobacion; queda en revision.`
+        );
+      }
+      const publishable = goLive && !truncated && !needsApproval;
       if (autoPublish) {
         if (publishable) published += 1;
         else held += 1;
@@ -878,6 +902,7 @@ export async function runNewsroomForSection(
             truncated
               ? "La nota quedo cortada a media frase; requiere revision y cierre manual."
               : "",
+            needsApproval ? approvalReason(sourceName) : "",
             verdict?.reason ?? "",
             verdict && verdict.problems.length > 0
               ? `Observaciones: ${verdict.problems.join(" | ")}`
@@ -946,6 +971,10 @@ export async function runNewsroom(options: {
       : DEFAULT_FRESHNESS_HOURS);
   const sections = options.sections ?? [...SECTION_KEYS];
   const recent = await listRecentTitles(10);
+  // One snapshot for the whole run, so a setting changed mid-run cannot make two
+  // sections of the same round behave differently.
+  const reviewSources =
+    config[CONFIG_KEYS.reviewSources] ?? DEFAULT_REVIEW_SOURCES;
 
   const results: SectionRunResult[] = [];
   for (const section of sections) {
@@ -956,7 +985,8 @@ export async function runNewsroom(options: {
       recent[section] ?? [],
       options.withImages ?? true,
       autoPublish,
-      freshnessHours
+      freshnessHours,
+      reviewSources
     );
     results.push(result);
   }

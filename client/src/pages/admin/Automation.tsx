@@ -7,10 +7,12 @@ import {
   RefreshCw,
   ScrollText,
   ShieldCheck,
+  ShieldQuestion,
 } from "lucide-react";
 import { toast } from "sonner";
 import { SECTION_LIST, type SectionKey } from "@shared/sections";
 import { TRUSTED_SOURCE_COUNT } from "@shared/trustedSources";
+import { DEFAULT_REVIEW_SOURCES } from "@shared/reviewSources";
 import {
   ALIGNED_GOVERNMENTS,
   PRIORITY_BLOC,
@@ -21,6 +23,7 @@ import { AdminShell } from "@/components/admin/AdminShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -71,6 +74,12 @@ export default function Automation() {
 
   const automationEnabled = config?.automationEnabled !== "false";
   const autoPublish = config?.autoPublish !== "false";
+  // Local copy so typing does not fire a save per keystroke.
+  const [reviewSources, setReviewSources] = useState<string | null>(null);
+  const storedReviewSources =
+    config?.reviewSources ?? DEFAULT_REVIEW_SOURCES;
+  const reviewSourcesValue = reviewSources ?? storedReviewSources;
+  const reviewSourcesDirty = reviewSourcesValue.trim() !== storedReviewSources.trim();
 
   const toggleSection = (slug: SectionKey) =>
     setSelected(current =>
@@ -159,6 +168,51 @@ export default function Automation() {
                   : "Modo actual: toda nota espera aprobación manual en la cola de revisión."}
               </p>
             </div>
+          </section>
+
+          {/*
+            A source-level exception to immediate publication. Kept next to the
+            auto-publish switch because that is the setting it overrides, and
+            editable rather than hard-coded so the list can change without a
+            deploy.
+          */}
+          <section className="clc-panel p-5">
+            <div className="flex items-start gap-2">
+              <ShieldQuestion className="mt-0.5 h-4 w-4 text-primary" />
+              <div className="flex-1">
+                <h2 className="clc-title text-lg">
+                  Medios que siempre requieren aprobación
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Toda nota cuyo origen sea uno de estos medios queda en la cola
+                  de revisión, aunque la publicación inmediata esté activa y la
+                  verificación no haya encontrado problemas. Separe los dominios
+                  con comas. Los subdominios cuentan: deportes.crhoy.com también
+                  espera aprobación.
+                </p>
+              </div>
+            </div>
+            <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+              <Input
+                value={reviewSourcesValue}
+                placeholder="nacion.com, crhoy.com"
+                onChange={event => setReviewSources(event.target.value)} />
+              <Button
+                variant="outline"
+                disabled={!reviewSourcesDirty || updateConfig.isPending}
+                onClick={() =>
+                  updateConfig.mutate({ reviewSources: reviewSourcesValue.trim() })
+                }>
+                {updateConfig.isPending ? (
+                  <Loader2 className="animate-spin" />
+                ) : null}
+                Guardar
+              </Button>
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Deje el campo vacío para que ningún medio requiera aprobación por
+              su origen.
+            </p>
           </section>
 
           <section className="clc-panel p-5">

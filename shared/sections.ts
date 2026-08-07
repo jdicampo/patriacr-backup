@@ -151,6 +151,11 @@ export const CONFIG_KEYS = {
   automationEnabled: "automationEnabled",
   automationPerSection: "automationPerSection",
   autoPublish: "autoPublish",
+  /**
+   * Outlets whose stories always wait for an editor, whatever `autoPublish` says
+   * and whatever the fact-check verdict is. Comma separated domains.
+   */
+  reviewSources: "reviewSources",
   newsFreshnessHours: "newsFreshnessHours",
   homeExpiryDays: "homeExpiryDays",
   sectionExpiryDays: "sectionExpiryDays",
@@ -196,6 +201,7 @@ export const CONFIG_DEFAULTS: Record<ConfigKey, string> = {
   automationEnabled: "true",
   automationPerSection: "3",
   autoPublish: "true",
+  reviewSources: "nacion.com, crhoy.com",
   newsFreshnessHours: "24",
   homeExpiryDays: "2",
   sectionExpiryDays: "7",

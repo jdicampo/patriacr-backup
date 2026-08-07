@@ -616,6 +616,26 @@ creatividad de casa porque no tienen id de bloque guardado.
 
 - [ ] Guardar META_IG_ID cuando @patriacr quede vinculada. Verificado el 05-ago-2026
 
+## Ronda 48: las notas de La Nacion y CRHoy requieren aprobacion
+
+- [x] De ahora en adelante, toda nota cuyo origen sea nacion.com o crhoy.com
+      queda en la cola de revision en vez de publicarse sola
+- [x] Aplicado en el flujo automatico (research 3 veces al dia y la corrida del
+      ejecutivo cada 2 horas) y en el de crear nota desde un enlace
+- [x] Reconoce el dominio con y sin www, como URL completa y en subdominios
+      (deportes.crhoy.com). No confunde parecidos: micrhoy.com, lanacion.com.ar
+      y crhoy.com.mx pasan de largo, porque se compara por etiqueta de dominio y
+      no por subcadena
+- [x] La puerta es independiente del verificador: un veredicto limpio NO libera
+      la nota, porque lo que el editor pidio es leerla el mismo
+- [x] La cola ahora muestra el medio de origen y el motivo de la retencion, para
+      un atasco sin explicacion
+- [x] Lista editable desde el panel de Automatizacion, junto al interruptor de
+      publicacion inmediata, que es justo el ajuste que esta regla anula.
+      Guardada en la base: nacion.com, crhoy.com
+- [x] No se toco lo ya publicado: rige de ahora en adelante
+- [x] 15 pruebas nuevas, 621 en total
+
 ## Ronda 47: el panel de video no se encuentra al editar una nota
 
 - [x] Reportado por el editor: "estoy en editar nota y no le veo ahi". Verificado

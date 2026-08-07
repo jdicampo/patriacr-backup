@@ -8,6 +8,7 @@ import {
 import {
   Check,
   CheckCheck,
+  Gavel,
   Loader2,
   Pencil,
   Trash2,
@@ -178,6 +179,11 @@ export default function ReviewQueue() {
                   <span className="text-xs text-muted-foreground">
                     {new Date(item.createdAt).toLocaleString("es-CR")}
                   </span>
+                  {item.sourceName ? (
+                    <span className="text-xs text-muted-foreground">
+                      Fuente: {item.sourceName}
+                    </span>
+                  ) : null}
                 </div>
 
                 <h2 className="mt-2 clc-title text-xl leading-snug">
@@ -189,6 +195,21 @@ export default function ReviewQueue() {
                 <p className="mt-2 truncate text-xs text-muted-foreground/80">
                   /noticia/{item.slug}
                 </p>
+
+                {/*
+                  Why this note is waiting. Without it the queue looks like an
+                  unexplained backlog, and an editor cannot tell a note held
+                  because of its outlet from one held because the verifier found
+                  a problem.
+                */}
+                {item.factCheckNote ? (
+                  <div className="mt-3 flex items-start gap-2 border-l-2 border-primary/60 bg-muted/50 px-3 py-2">
+                    <Gavel className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      {item.factCheckNote}
+                    </p>
+                  </div>
+                ) : null}
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
                   <div>

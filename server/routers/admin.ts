@@ -74,6 +74,11 @@ const editableConfigSchema = z.object({
   automationEnabled: z.enum(["true", "false"]).optional(),
   automationPerSection: z.string().max(2).optional(),
   autoPublish: z.enum(["true", "false"]).optional(),
+  /**
+   * Comma separated domains whose stories always wait for an editor, whatever
+   * autoPublish says and whatever the verifier concluded.
+   */
+  reviewSources: z.string().max(600).optional(),
   newsFreshnessHours: z.string().max(3).optional(),
   homeExpiryDays: z.string().max(3).optional(),
   sectionExpiryDays: z.string().max(3).optional(),

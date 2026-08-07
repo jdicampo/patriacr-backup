@@ -22,7 +22,11 @@
 
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { SECTION_KEYS, normalizeSourceName } from "../../shared/sections";
+import {
+  CONFIG_KEYS,
+  SECTION_KEYS,
+  normalizeSourceName,
+} from "../../shared/sections";
 import { adminProcedure, router } from "../_core/trpc";
 import { storagePut } from "../storage";
 import {
@@ -36,8 +40,13 @@ import { renderCoverImage, sanitizeBody } from "../newsroom";
 import { stripOutletVoice } from "../outletVoice";
 import { reviewReadability } from "../readability";
 import { stripAiDisclosure } from "../aiDisclosure";
+import {
+  approvalReason,
+  DEFAULT_REVIEW_SOURCES,
+  requiresApproval,
+} from "../../shared/reviewSources";
 import { assessScene, buildScenePrompt } from "../scenePrompt";
-import { buildUniqueSlug, insertArticle } from "../newsroomDb";
+import { buildUniqueSlug, getConfigMap, insertArticle } from "../newsroomDb";
 
 const sectionSchema = z.enum(SECTION_KEYS);
 
@@ -393,7 +402,17 @@ export const crearNoticiaRouter = router({
       }
 
       const slug = await buildUniqueSlug(title);
-      const goLive = input.publicar;
+      // Same source gate as the automated flow. An editor pasting a link from
+      // nacion.com or crhoy.com is not the approval the rule asks for: the note
+      // is written by a model from that outlet's text, so it lands in the queue
+      // to be read before it is public.
+      const config = await getConfigMap();
+      const source = normalizeSourceName(input.sourceName) || null;
+      const needsApproval = requiresApproval(
+        source ?? input.sourceUrl,
+        config[CONFIG_KEYS.reviewSources] ?? DEFAULT_REVIEW_SOURCES
+      );
+      const goLive = input.publicar && !needsApproval;
 
       const id = await insertArticle({
         slug,
@@ -414,13 +433,21 @@ export const crearNoticiaRouter = router({
         rating: input.rating,
         status: goLive ? "published" : "pending",
         publishedAt: goLive ? new Date() : null,
+        factCheckNote: needsApproval
+          ? approvalReason(source ?? input.sourceUrl)
+          : null,
         origin: "manual",
         author: "Redacción PatriaCR",
-        sourceName: normalizeSourceName(input.sourceName) || null,
+        sourceName: source,
         sourceUrl: input.sourceUrl?.trim() || null,
         tags: input.tags?.trim() || null,
       });
 
-      return { id, slug, status: goLive ? "published" : "pending" } as const;
+      return {
+        id,
+        slug,
+        status: goLive ? "published" : "pending",
+        heldForApproval: needsApproval,
+      } as const;
     }),
 });
