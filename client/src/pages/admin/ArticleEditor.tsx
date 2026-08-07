@@ -289,8 +289,16 @@ export default function ArticleEditor() {
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         </div>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-          <div className="space-y-5 clc-panel p-5">
+        <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[1fr_320px] lg:items-start">
+          {/*
+            The body of a real note runs to several thousand pixels, so on
+            desktop the side column used to end within the first screen and
+            everything below it was body text: scrolling to look for the video
+            panel scrolled right past it. The side column now travels with the
+            scroll, and on mobile it is ordered before the body so the media
+            panels are not buried under the full text.
+          */}
+          <div className="space-y-5 clc-panel p-5 order-2 lg:order-1">
             <div className="space-y-1.5">
               <Label htmlFor="title">Título</Label>
               <Input
@@ -331,7 +339,14 @@ export default function ArticleEditor() {
             </div>
           </div>
 
-          <div className="space-y-5">
+          {/*
+            Sticky, but deliberately WITHOUT an inner scroll: capping the height
+            and scrolling inside made the video panel reachable only by scrolling
+            with the cursor over this narrow column, which is exactly the kind of
+            hidden affordance that caused the report. The column travels with the
+            page instead, so the panels stay in the document's own scroll.
+          */}
+          <div className="order-1 space-y-5 lg:order-2 lg:sticky lg:top-6 lg:self-start">
             <section className="space-y-4 clc-panel p-5">
               <div className="space-y-1.5">
                 <Label>Sección</Label>

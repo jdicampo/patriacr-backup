@@ -616,6 +616,26 @@ creatividad de casa porque no tienen id de bloque guardado.
 
 - [ ] Guardar META_IG_ID cuando @patriacr quede vinculada. Verificado el 05-ago-2026
 
+## Ronda 47: el panel de video no se encuentra al editar una nota
+
+- [x] Reportado por el editor: "estoy en editar nota y no le veo ahi". Verificado
+      que el bloque SI esta publicado (aparece en el paquete que sirve
+      patriacr.com), asi que es un problema de ubicacion, no de codigo faltante
+- [x] Causa: el panel es el ultimo de la columna derecha, y el cuerpo de una nota
+      real mide miles de pixeles de alto. La columna derecha termina en la primera
+      pantalla y el resto del desplazamiento es solo cuerpo, asi que al bajar
+      buscandolo uno pasa de largo
+- [x] La columna de ajustes ahora acompania el desplazamiento (sticky), asi que
+      imagen y video quedan a la vista mientras se recorre el cuerpo
+- [x] Intento descartado: se probo limitar la altura de esa columna con
+      desplazamiento propio, y el panel quedaba alcanzable solo poniendo el cursor
+      sobre una columna angosta. Eso es justo el tipo de mecanismo escondido que
+      causo el reporte, asi que se quito: la columna viaja con la pagina
+- [x] En movil los paneles de ajustes, imagen y video van AHORA ANTES del cuerpo.
+      Antes quedaban al fondo, despues de miles de pixeles de texto
+- [x] Verificado con la nota 5910001, de cuerpo largo real, en escritorio y movil
+- [x] 5 pruebas nuevas que fijan la ubicacion, 606 en total
+
 ## Ronda 46: subtitulos y negritas en el cuerpo de la nota
 
 - [x] El editor pide poner en negrita lo que vaya entre asteriscos, para los
