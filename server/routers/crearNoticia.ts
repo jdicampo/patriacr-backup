@@ -368,8 +368,15 @@ export const crearNoticiaRouter = router({
         }
       }
 
-      // No editor image: fall back to the newsroom's own cover policy.
-      if (!imageUrl) {
+      const config = await getConfigMap();
+      const mayIllustrate =
+        (config[CONFIG_KEYS.imageGenerationEnabled] ?? "false") === "true";
+
+      // No editor image. The newsroom used to illustrate it here; that is now off
+      // by editorial decision, so the note is stored uncovered and waits for the
+      // editor's own photograph. The generated-scene checkbox is honoured only
+      // while illustration is enabled.
+      if (!imageUrl && mayIllustrate) {
         // When the editor ticked the box, the cover recreates the scene the
         // source showed instead of illustrating the headline in the abstract.
         // `people` is deliberately dropped in that mode: pulling a free
@@ -406,13 +413,14 @@ export const crearNoticiaRouter = router({
       // nacion.com or crhoy.com is not the approval the rule asks for: the note
       // is written by a model from that outlet's text, so it lands in the queue
       // to be read before it is public.
-      const config = await getConfigMap();
       const source = normalizeSourceName(input.sourceName) || null;
       const needsApproval = requiresApproval(
         source ?? input.sourceUrl,
         config[CONFIG_KEYS.reviewSources] ?? DEFAULT_REVIEW_SOURCES
       );
-      const goLive = input.publicar && !needsApproval;
+      // No cover, no publication: the editor attaches the photograph, and a note
+      // without one on the front page is exactly what this change avoids.
+      const goLive = input.publicar && !needsApproval && Boolean(imageUrl);
 
       const id = await insertArticle({
         slug,
@@ -433,9 +441,13 @@ export const crearNoticiaRouter = router({
         rating: input.rating,
         status: goLive ? "published" : "pending",
         publishedAt: goLive ? new Date() : null,
-        factCheckNote: needsApproval
-          ? approvalReason(source ?? input.sourceUrl)
-          : null,
+        factCheckNote:
+          [
+            needsApproval ? approvalReason(source ?? input.sourceUrl) : "",
+            imageUrl ? "" : "Falta la imagen: subala antes de publicar.",
+          ]
+            .filter(Boolean)
+            .join(" ") || null,
         origin: "manual",
         author: "Redacción PatriaCR",
         sourceName: source,
@@ -448,6 +460,8 @@ export const crearNoticiaRouter = router({
         slug,
         status: goLive ? "published" : "pending",
         heldForApproval: needsApproval,
+        /** True when the note waits only because it has no cover image. */
+        heldForImage: !imageUrl,
       } as const;
     }),
 });

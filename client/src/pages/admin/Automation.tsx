@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   Bot,
   Clock,
+  ImageOff,
   Loader2,
   Play,
   RefreshCw,
@@ -45,7 +46,8 @@ export default function Automation() {
   const utils = trpc.useUtils();
   const [selected, setSelected] = useState<SectionKey[]>(["nacionales"]);
   const [perSection, setPerSection] = useState("3");
-  const [withImages, setWithImages] = useState(true);
+  // Per-run override of the stored preference. Starts off, like the setting.
+  const [withImages, setWithImages] = useState(false);
 
   const { data: config } = trpc.admin.config.useQuery();
   const { data: runs, isLoading } = trpc.admin.automationRuns.useQuery();
@@ -74,6 +76,8 @@ export default function Automation() {
 
   const automationEnabled = config?.automationEnabled !== "false";
   const autoPublish = config?.autoPublish !== "false";
+  // Off by default: the editor attaches the photograph for every note.
+  const imageGenerationEnabled = config?.imageGenerationEnabled === "true";
   // Local copy so typing does not fire a save per keystroke.
   const [reviewSources, setReviewSources] = useState<string | null>(null);
   const storedReviewSources =
@@ -166,6 +170,43 @@ export default function Automation() {
                 {autoPublish
                   ? `Modo actual: publicación directa, únicamente con fuentes de la lista confiable (${TRUSTED_SOURCE_COUNT} medios y dominios oficiales).`
                   : "Modo actual: toda nota espera aprobación manual en la cola de revisión."}
+              </p>
+            </div>
+          </section>
+
+          {/*
+            Illustration is a separate decision from publication, and switching it
+            off is what makes every note wait: a note with no cover cannot go live,
+            by design.
+          */}
+          <section className="clc-panel p-5">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="clc-title text-lg">
+                  Generar la imagen de la nota
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Apagado, ninguna nota se ilustra sola: ni se busca una
+                  fotografía libre ni se crea una imagen de contexto. Cada nota se
+                  guarda sin portada y espera en la cola hasta que usted suba la
+                  imagen relacionada, porque una nota sin imagen no se puede
+                  publicar.
+                </p>
+              </div>
+              <Switch
+                checked={imageGenerationEnabled}
+                onCheckedChange={checked =>
+                  updateConfig.mutate({
+                    imageGenerationEnabled: checked ? "true" : "false",
+                  })
+                } />
+            </div>
+            <div className="mt-4 flex items-center gap-2">
+              <ImageOff className="h-4 w-4 text-primary" />
+              <p className="text-xs text-muted-foreground">
+                {imageGenerationEnabled
+                  ? "Modo actual: se busca primero una fotografía libre y, si no existe, se crea una imagen de contexto sin rostros."
+                  : "Modo actual: usted sube la imagen de cada nota desde el editor."}
               </p>
             </div>
           </section>
@@ -399,8 +440,14 @@ export default function Automation() {
             </Select>
           </div>
 
-          <label className="flex items-center justify-between text-sm">
-            Generar imágenes con IA
+          <label className="flex items-start justify-between gap-3 text-sm">
+            <span>
+              Ilustrar estas notas
+              <span className="mt-0.5 block text-xs text-muted-foreground">
+                Solo para esta corrida. Apagado, las notas quedan sin portada y
+                esperan su imagen.
+              </span>
+            </span>
             <Switch checked={withImages} onCheckedChange={setWithImages} />
           </label>
 

@@ -870,15 +870,25 @@ export async function runNewsroomForSection(
           `[newsroom] ${section}: "${title.slice(0, 60)}" viene de ${sourceName} y requiere aprobacion; queda en revision.`
         );
       }
-      const publishable = goLive && !truncated && !needsApproval;
+      // Cover first, because whether one exists decides publishability below.
+      const cover = withImages
+        ? await renderCoverImage({ ...draft, body, description }, section)
+        : undefined;
+      // A note with no photograph never goes live on its own. The editor asked to
+      // attach the image by hand, so publishing an unillustrated note would defeat
+      // the request rather than honour it.
+      const publishable =
+        goLive && !truncated && !needsApproval && Boolean(cover);
       if (autoPublish) {
         if (publishable) published += 1;
         else held += 1;
       }
 
-      const cover = withImages
-        ? await renderCoverImage({ ...draft, body, description }, section)
-        : undefined;
+      if (!cover) {
+        console.info(
+          `[newsroom] ${section}: "${title.slice(0, 60)}" queda sin portada; el editor sube la imagen.`
+        );
+      }
       const slug = await buildUniqueSlug(title);
       await insertArticle({
         slug,
@@ -903,6 +913,7 @@ export async function runNewsroomForSection(
               ? "La nota quedo cortada a media frase; requiere revision y cierre manual."
               : "",
             needsApproval ? approvalReason(sourceName) : "",
+            cover ? "" : "Falta la imagen: subala antes de publicar.",
             verdict?.reason ?? "",
             verdict && verdict.problems.length > 0
               ? `Observaciones: ${verdict.problems.join(" | ")}`
@@ -961,6 +972,10 @@ export async function runNewsroom(options: {
   const autoPublish =
     options.autoPublish ??
     (config[CONFIG_KEYS.autoPublish] ?? "true") === "true";
+  // Illustration follows the stored preference unless a manual run overrides it.
+  const withImages =
+    options.withImages ??
+    (config[CONFIG_KEYS.imageGenerationEnabled] ?? "false") === "true";
   const configuredFreshness = Number(
     config[CONFIG_KEYS.newsFreshnessHours] ?? DEFAULT_FRESHNESS_HOURS
   );
@@ -983,7 +998,7 @@ export async function runNewsroom(options: {
       options.slot,
       perSection,
       recent[section] ?? [],
-      options.withImages ?? true,
+      withImages,
       autoPublish,
       freshnessHours,
       reviewSources

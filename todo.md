@@ -1050,3 +1050,22 @@ ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
       parrafos, con y sin video)
 - [x] Verificado en escritorio y en movil con la nota real de video propio
 - [x] 13 pruebas nuevas, 634 en total
+
+## Ronda 48: sin generacion de imagenes y aprobacion obligatoria
+
+- [x] Sin ilustracion automatica: ni busqueda de fotografia libre ni creacion de
+      imagen de contexto. Nueva preferencia imageGenerationEnabled, apagada por
+      defecto y guardada asi en la base; editable en Automatizacion
+- [x] autoPublish tambien queda apagado por defecto, de modo que toda nota nueva
+      espera en la cola
+- [x] Una nota sin portada no se puede publicar por ningun camino: corrida
+      automatica, flujo desde enlace, guardado del editor, atajo de la cola y
+      aprobar en lote (requireCoverToPublish en el servidor, no solo en la UI)
+- [x] El aprobar en lote salta las notas sin imagen en vez de abortar la tanda, e
+      informa cuantas quedaron esperando
+- [x] La cola explica el motivo ("Falta la imagen: subala antes de publicar"), el
+      hueco de la portada es un boton que lleva al editor, y el boton de publicar
+      queda inhabilitado sin imagen
+- [x] Crear nota desde enlace avisa que falta la imagen y ya no promete
+      "publicada" cuando el servidor retuvo la nota
+- [x] Verificado en el panel; 19 pruebas nuevas, 653 en total

@@ -119,8 +119,11 @@ describe("checkDraft", () => {
 });
 
 describe("configuracion de publicacion automatica", () => {
-  it("expone la llave autoPublish activada por defecto", () => {
+  it("la publicacion automatica viene apagada", () => {
+    // El editor sube la imagen de cada nota, asi que nada sale sin su mano: una
+    // nota sin portada no se puede publicar, y de ahi el cambio del valor por
+    // defecto.
     expect(CONFIG_KEYS.autoPublish).toBe("autoPublish");
-    expect(CONFIG_DEFAULTS[CONFIG_KEYS.autoPublish]).toBe("true");
+    expect(CONFIG_DEFAULTS[CONFIG_KEYS.autoPublish]).toBe("false");
   });
 });

@@ -44,6 +44,28 @@ import {
 import { runNewsroom, sanitizeBody, SLOT_LABELS } from "../newsroom";
 
 const sectionSchema = z.enum(SECTION_KEYS);
+/**
+ * A published note must carry a cover image.
+ *
+ * The editor supplies the photograph for every note, so the newsroom no longer
+ * illustrates anything; without this gate an approval click would put an
+ * uncovered note on the front page, which is the failure the whole change is
+ * meant to prevent. Enforced on the server because the queue button is not the
+ * gate: `updateArticle`, `setStatus` and the bulk approval all pass through it.
+ */
+function requireCoverToPublish(
+  status: string | undefined,
+  imageUrl: string | null | undefined
+): void {
+  if (status !== "published") return;
+  if ((imageUrl ?? "").trim() !== "") return;
+  throw new TRPCError({
+    code: "BAD_REQUEST",
+    message:
+      "La nota no tiene imagen. Suba la imagen relacionada antes de publicarla.",
+  });
+}
+
 const statusSchema = z.enum(["pending", "published", "rejected"]);
 const ratingSchema = z.number().int().min(RATING_MIN).max(RATING_MAX);
 
@@ -74,6 +96,11 @@ const editableConfigSchema = z.object({
   automationEnabled: z.enum(["true", "false"]).optional(),
   automationPerSection: z.string().max(2).optional(),
   autoPublish: z.enum(["true", "false"]).optional(),
+  /**
+   * Whether the newsroom illustrates a note on its own. Off means the editor
+   * attaches the photograph, and an uncovered note cannot be published.
+   */
+  imageGenerationEnabled: z.enum(["true", "false"]).optional(),
   /**
    * Comma separated domains whose stories always wait for an editor, whatever
    * autoPublish says and whatever the verifier concluded.
@@ -239,6 +266,14 @@ export const adminRouter = router({
 
       if (input.status !== undefined) {
         values.status = input.status;
+        // Against the cover the row will END UP with, so clearing the image and
+        // publishing in the same save is caught too.
+        requireCoverToPublish(
+          input.status,
+          input.imageUrl !== undefined
+            ? (values.imageUrl as string | null)
+            : existing.imageUrl
+        );
         if (input.status === "published" && !existing.publishedAt) {
           values.publishedAt = new Date();
         }
@@ -272,6 +307,7 @@ export const adminRouter = router({
         throw new TRPCError({ code: "NOT_FOUND", message: "Nota no encontrada" });
       }
       const values: Record<string, unknown> = { status: input.status };
+      requireCoverToPublish(input.status, existing.imageUrl);
       if (input.rating !== undefined) {
         values.rating = applySourceCeiling(input.rating, existing.sourceName);
       }
@@ -525,7 +561,13 @@ export const adminRouter = router({
       }
     }),
 
-  /** Bulk approve every pending draft with a rating at or above the threshold. */
+  /**
+   * Bulk approve every pending draft with a rating at or above the threshold.
+   *
+   * Notes with no cover are skipped rather than rejected: they are waiting for
+   * the editor's photograph, not for a verdict, and throwing here would abort the
+   * whole batch over one uncovered row.
+   */
   approvePending: adminProcedure
     .input(z.object({ minRating: ratingSchema.default(3) }))
     .mutation(async ({ input }) => {
@@ -534,8 +576,14 @@ export const adminRouter = router({
         limit: 60,
       });
       let approved = 0;
+      let sinImagen = 0;
       for (const item of items) {
-        if (item.rating >= input.minRating) {
+        if (item.rating < input.minRating) continue;
+        if ((item.imageUrl ?? "").trim() === "") {
+          sinImagen += 1;
+          continue;
+        }
+        {
           await updateArticle(item.id, {
             status: "published",
             publishedAt: item.publishedAt ?? new Date(),
@@ -543,7 +591,7 @@ export const adminRouter = router({
           approved += 1;
         }
       }
-      return { approved };
+      return { approved, sinImagen };
     }),
 
   /** Ensures the promo settings point at the generated CloudLearningCenter art. */

@@ -152,6 +152,12 @@ export const CONFIG_KEYS = {
   automationPerSection: "automationPerSection",
   autoPublish: "autoPublish",
   /**
+   * Whether the newsroom is allowed to illustrate a note on its own — free
+   * photograph first, generated context artwork second. Off means every note is
+   * stored with no cover so the editor attaches the real photograph.
+   */
+  imageGenerationEnabled: "imageGenerationEnabled",
+  /**
    * Outlets whose stories always wait for an editor, whatever `autoPublish` says
    * and whatever the fact-check verdict is. Comma separated domains.
    */
@@ -200,7 +206,10 @@ export const CONFIG_DEFAULTS: Record<ConfigKey, string> = {
   promoCta: "Conocer los cursos",
   automationEnabled: "true",
   automationPerSection: "3",
-  autoPublish: "true",
+  // The editor supplies the photograph for every note, so neither the free-photo
+  // search nor the artwork generator runs, and nothing publishes unattended.
+  autoPublish: "false",
+  imageGenerationEnabled: "false",
   reviewSources: "nacion.com, crhoy.com",
   newsFreshnessHours: "24",
   homeExpiryDays: "2",

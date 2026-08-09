@@ -9,6 +9,7 @@ import {
   Check,
   CheckCheck,
   Gavel,
+  ImagePlus,
   Loader2,
   Pencil,
   Trash2,
@@ -53,7 +54,10 @@ export default function ReviewQueue() {
       );
       refresh();
     },
-    onError: () => toast.error("No se pudo actualizar la nota"),
+    // The server refuses to publish a note with no cover; surfacing its own
+    // message tells the editor what to do instead of a generic failure.
+    onError: error =>
+      toast.error(error.message || "No se pudo actualizar la nota"),
   });
 
   const setRating = trpc.admin.setRating.useMutation({
@@ -70,10 +74,16 @@ export default function ReviewQueue() {
 
   const approveAll = trpc.admin.approvePending.useMutation({
     onSuccess: result => {
+      const skipped =
+        result.sinImagen > 0
+          ? ` ${result.sinImagen} ${
+              result.sinImagen === 1 ? "quedo" : "quedaron"
+            } en espera de imagen.`
+          : "";
       toast.success(
-        result.approved > 0
-          ? `${result.approved} notas públicadas`
-          : "Ninguna nota alcanzo la calificación minima"
+        (result.approved > 0
+          ? `${result.approved} notas públicadas.`
+          : "Ninguna nota se publico.") + skipped
       );
       refresh();
     },
@@ -154,9 +164,14 @@ export default function ReviewQueue() {
                     alt={item.title}
                     className="h-full w-full object-cover" />
                 ) : (
-                  <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-                    Sin imagen
-                  </div>
+                  <Link
+                    href={`/dashboard/noticias/${item.id}`}
+                    className="flex h-full flex-col items-center justify-center gap-1.5 border border-dashed border-primary/50 bg-primary/5 text-center transition-colors hover:bg-primary/10">
+                    <ImagePlus className="h-5 w-5 text-primary" />
+                    <span className="px-2 text-xs font-semibold leading-tight text-primary">
+                      Subir la imagen
+                    </span>
+                  </Link>
                 )}
               </div>
 
@@ -244,7 +259,14 @@ export default function ReviewQueue() {
                     </Button>
                     <Button
                       size="sm"
-                      disabled={setStatus.isPending}
+                      // No cover, no publication. The server enforces it too; this
+                      // just keeps the editor from clicking into an error.
+                      disabled={setStatus.isPending || !item.imageUrl}
+                      title={
+                        item.imageUrl
+                          ? undefined
+                          : "Suba la imagen relacionada antes de publicar"
+                      }
                       onClick={() =>
                         setStatus.mutate({ id: item.id, status: "published" })
                       }>

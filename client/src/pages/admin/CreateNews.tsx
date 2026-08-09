@@ -399,10 +399,20 @@ export default function CreateNews() {
       utils.admin.articles.invalidate();
       utils.admin.stats.invalidate();
       utils.site.invalidate();
-      toast.success(
-        goLive ? "Nota publicada" : "Nota guardada en la cola de revisión"
-      );
-      navigate(goLive ? `/noticia/${result.slug}` : "/dashboard/revision");
+      // The server may hold a note the editor asked to publish — no cover, or an
+      // outlet that always needs approval. Reporting "publicada" then would send
+      // them to a page that is not public.
+      const live = result.status === "published";
+      if (live) {
+        toast.success("Nota publicada");
+      } else if (result.heldForImage) {
+        toast.success(
+          "Nota guardada en la cola: suba la imagen relacionada para publicarla."
+        );
+      } else {
+        toast.success("Nota guardada en la cola de revisión");
+      }
+      navigate(live ? `/noticia/${result.slug}` : "/dashboard/revision");
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "No se pudo publicar la nota"
@@ -556,11 +566,13 @@ export default function CreateNews() {
               ) : null}
             </div>
           ) : (
-            <p className="border border-dashed border-border p-4 text-sm text-muted-foreground">
-              Sin imagen propia, PatriaCR resuelve la portada por su cuenta:
-              primero una fotografía de licencia libre de las personas
-              mencionadas y, si no existe, una ilustración de contexto sin
-              rostros. Nunca un pantallazo.
+            <p className="border border-dashed border-primary/50 bg-primary/5 p-4 text-sm">
+              <span className="font-semibold">Falta la imagen de la nota.</span>{" "}
+              <span className="text-muted-foreground">
+                PatriaCR ya no ilustra las notas por su cuenta: suba la imagen
+                relacionada. Sin ella la nota se guarda y espera en la cola de
+                revisión en lugar de publicarse. Nunca un pantallazo.
+              </span>
             </p>
           )}
 
