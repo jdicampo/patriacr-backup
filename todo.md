@@ -1069,3 +1069,20 @@ ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
 - [x] Crear nota desde enlace avisa que falta la imagen y ya no promete
       "publicada" cuando el servidor retuvo la nota
 - [x] Verificado en el panel; 19 pruebas nuevas, 653 en total
+
+## Ronda 48 · La automatizacion seguia ilustrando las notas
+
+- [x] Causa raiz: la corrida programada (`server/scheduled.ts`) pasaba
+      `withImages: true` de forma fija, y ese argumento explicito pisaba la
+      preferencia guardada. La ronda 47 solo cambio el valor efectivo dentro de
+      `runNewsroom`, asi que la preferencia mandaba en la corrida manual del panel
+      pero nunca en la automatica, que es la que produce casi todas las notas
+- [x] Quitado el argumento: la corrida programada ya no opina, `runNewsroom` lee
+      `imageGenerationEnabled` y esa es la unica decision
+- [x] `runAutomation` del panel tenia `withImages: z.boolean().default(true)`, que
+      reactivaba la ilustracion cuando la UI omitia el campo; ahora es opcional y
+      cae en la preferencia
+- [x] Pruebas de regresion: ningun invocador puede forzar la ilustracion, y solo
+      hay una lectura de la preferencia en todo el codigo. 657 pruebas, 4 nuevas
+- [ ] Token de Meta invalidado: la Graph API responde "Cannot call API for app ...
+      on behalf of user". Falta un token nuevo del dueno para reanudar Facebook

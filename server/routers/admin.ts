@@ -511,7 +511,9 @@ export const adminRouter = router({
       z.object({
         sections: z.array(sectionSchema).min(1).max(8),
         perSection: z.number().int().min(1).max(3).default(3),
-        withImages: z.boolean().default(true),
+        // No default: an omitted value must fall through to the stored
+        // preference instead of silently re-enabling illustration.
+        withImages: z.boolean().optional(),
         /** Omitted means "use the stored autoPublish preference". */
         autoPublish: z.boolean().optional(),
       })

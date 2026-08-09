@@ -17,6 +17,7 @@ const crearNoticia = read("server/routers/crearNoticia.ts");
 const reviewQueue = read("client/src/pages/admin/ReviewQueue.tsx");
 const automation = read("client/src/pages/admin/Automation.tsx");
 const createNews = read("client/src/pages/admin/CreateNews.tsx");
+const scheduled = read("server/scheduled.ts");
 
 /** Mirrors requireCoverToPublish in the admin router. */
 const publishAllowed = (status: string, imageUrl: string | null) =>
@@ -51,6 +52,34 @@ describe("la redaccion ya no ilustra por su cuenta", () => {
     expect(adminRouter).toContain(
       'imageGenerationEnabled: z.enum(["true", "false"]).optional()'
     );
+  });
+});
+
+/**
+ * The regression that mattered: the preference was read correctly, but the
+ * scheduled round passed `withImages: true` explicitly, so every automatic note
+ * kept being illustrated. Whoever CALLS the newsroom must not decide this.
+ */
+describe("ninguna corrida fuerza la ilustracion", () => {
+  it("la corrida programada no pasa withImages", () => {
+    expect(scheduled).not.toContain("withImages: true");
+    expect(scheduled).not.toMatch(/withImages\s*:/);
+  });
+
+  it("la corrida manual del panel no impone un valor por omision", () => {
+    // `.default(true)` reactivaba la ilustracion cuando la UI no mandaba el campo.
+    expect(adminRouter).not.toContain("withImages: z.boolean().default(true)");
+    expect(adminRouter).toContain("withImages: z.boolean().optional()");
+  });
+
+  it("y el interruptor de la corrida manual arranca apagado", () => {
+    expect(automation).toContain("useState(false)");
+  });
+
+  it("solo runNewsroom decide, leyendo la configuracion", () => {
+    // Un unico lugar resuelve el valor efectivo.
+    const reads = newsroom.match(/CONFIG_KEYS\.imageGenerationEnabled/g) ?? [];
+    expect(reads.length).toBe(1);
   });
 });
 

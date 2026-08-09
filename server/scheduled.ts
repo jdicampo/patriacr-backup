@@ -84,11 +84,15 @@ export async function handleScheduledNewsroom(req: Request, res: Response) {
 
   const runId = await startAutomationRun(slot);
   try {
+    // `withImages` is deliberately NOT passed: the scheduled round used to force
+    // it to true, which overrode the stored preference and kept illustrating every
+    // note after the editor turned it off. Omitting it lets runNewsroom read
+    // `imageGenerationEnabled` from the configuration, which is the single place
+    // that decision belongs.
     const { results, created, published, held, skipped } = await runNewsroom({
       slot,
       sections,
       perSection,
-      withImages: true,
     });
     const failures = results.filter(item => item.error);
     if (runId) {
