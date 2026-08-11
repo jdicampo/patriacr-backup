@@ -33,12 +33,16 @@ export default function ReviewQueue() {
   const [section, setSection] = useState<"all" | SectionKey>("all");
   const utils = trpc.useUtils();
 
-  const { data, isLoading } = trpc.admin.articles.useQuery({
+  // Same object the mutation addresses, so the optimistic write lands on the entry
+  // this list renders.
+  const listInput = {
     status: "pending",
     section: section === "all" ? undefined : section,
     page: 1,
     pageSize: 60,
-  });
+  } as const;
+
+  const { data, isLoading } = trpc.admin.articles.useQuery(listInput);
 
   const refresh = () => {
     utils.admin.articles.invalidate();
@@ -61,8 +65,28 @@ export default function ReviewQueue() {
   });
 
   const setRating = trpc.admin.setRating.useMutation({
-    onSuccess: () => utils.admin.articles.invalidate(),
-    onError: () => toast.error("No se pudo guardar la calificación"),
+    onMutate: async ({ id, rating }) => {
+      await utils.admin.articles.cancel(listInput);
+      const previous = utils.admin.articles.getData(listInput);
+      utils.admin.articles.setData(listInput, current =>
+        current
+          ? {
+              ...current,
+              items: current.items.map(row =>
+                row.id === id ? { ...row, rating } : row
+              ),
+            }
+          : current
+      );
+      return { previous };
+    },
+    onError: (_error, _vars, context) => {
+      if (context?.previous) {
+        utils.admin.articles.setData(listInput, context.previous);
+      }
+      toast.error("No se pudo guardar la calificación");
+    },
+    onSettled: () => utils.admin.articles.invalidate(),
   });
 
   const removeArticle = trpc.admin.deleteArticle.useMutation({
@@ -234,7 +258,6 @@ export default function ReviewQueue() {
                     <RatingPicker
                       size="sm"
                       value={item.rating}
-                      disabled={setRating.isPending}
                       onChange={rating =>
                         setRating.mutate({ id: item.id, rating })
                       } />

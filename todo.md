@@ -1100,3 +1100,19 @@ ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
 - [x] Se mantienen alias de los nombres viejos para no romper importaciones
 - [x] Pruebas reescritas al nuevo criterio, incluida una de regresion que verifica
       que ningun camino del panel recorte. 661 pruebas, 14 en este archivo
+
+## Ronda 50 · Segunda causa: el listado no repintaba la calificacion
+
+- [x] Con el servidor ya corregido, el clic seguia sin verse. La mutacion llamaba
+      `utils.admin.articles.invalidate()` sin argumentos, que no coincidia con la
+      entrada de cache del listado (la consulta lleva status, seccion, busqueda,
+      rango de fechas y pagina), asi que la tabla seguia pintando el valor viejo
+- [x] La consulta y la mutacion comparten ahora un unico `listInput`, y se hace
+      escritura optimista en `onMutate` con reversion en `onError` y reconciliacion
+      en `onSettled`: la estrella se pinta al instante
+- [x] Quitado `disabled={setRating.isPending}`, que congelaba las estrellas de
+      TODAS las filas mientras se guardaba una
+- [x] Aplicado igual en el listado y en la cola de revision
+- [x] Comprobado aparte que la capa de datos si guardaba: subir la 507 a 5 con
+      updateArticle persiste y se relee como 5
+- [x] 15 pruebas nuevas, 676 en total

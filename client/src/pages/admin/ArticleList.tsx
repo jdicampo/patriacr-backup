@@ -68,7 +68,10 @@ export default function ArticleList() {
   const pageSize = 25;
   const utils = trpc.useUtils();
 
-  const { data, isLoading } = trpc.admin.articles.useQuery({
+  // Held in one object so the mutation can address the exact cache entry this
+  // table is reading. `invalidate()` with no argument matched nothing here, so the
+  // list kept rendering the stale rating and the stars appeared frozen.
+  const listInput = {
     status: status === "all" ? undefined : status,
     section: section === "all" ? undefined : section,
     search: search.trim() || undefined,
@@ -76,11 +79,35 @@ export default function ArticleList() {
     to: to || undefined,
     page,
     pageSize,
-  });
+  };
+
+  const { data, isLoading } = trpc.admin.articles.useQuery(listInput);
 
   const setRating = trpc.admin.setRating.useMutation({
-    onSuccess: () => utils.admin.articles.invalidate(),
-    onError: () => toast.error("No se pudo guardar la calificación"),
+    // Paint the new value at once: the star is a direct manipulation and waiting
+    // for a round trip reads as a dead control.
+    onMutate: async ({ id, rating }) => {
+      await utils.admin.articles.cancel(listInput);
+      const previous = utils.admin.articles.getData(listInput);
+      utils.admin.articles.setData(listInput, current =>
+        current
+          ? {
+              ...current,
+              items: current.items.map(row =>
+                row.id === id ? { ...row, rating } : row
+              ),
+            }
+          : current
+      );
+      return { previous };
+    },
+    onError: (_error, _vars, context) => {
+      if (context?.previous) {
+        utils.admin.articles.setData(listInput, context.previous);
+      }
+      toast.error("No se pudo guardar la calificación");
+    },
+    onSettled: () => utils.admin.articles.invalidate(),
   });
 
   const setArticleStatus = trpc.admin.setStatus.useMutation({
@@ -311,7 +338,8 @@ export default function ArticleList() {
                       <RatingPicker
                         size="sm"
                         value={item.rating}
-                        disabled={setRating.isPending}
+                        // Not gated on isPending: one slow save used to freeze the
+                        // stars of every row in the table.
                         onChange={rating =>
                           setRating.mutate({ id: item.id, rating })
                         } />
