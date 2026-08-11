@@ -1086,3 +1086,17 @@ ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
       hay una lectura de la preferencia en todo el codigo. 657 pruebas, 4 nuevas
 - [ ] Token de Meta invalidado: la Graph API responde "Cannot call API for app ...
       on behalf of user". Falta un token nuevo del dueno para reanudar Facebook
+
+## Ronda 49 · La calificacion de digital506 era un techo y debia ser un inicio
+
+- [x] Causa: applySourceCeiling se aplicaba en los cuatro caminos del panel
+      (createArticle, updateArticle, setStatus y setRating), asi que el servidor
+      recortaba a 2 cada valor que el editor escribia y la pantalla volvia a 2 sin
+      explicar nada. La instruccion original era que naciera en 2, no que quedara fija
+- [x] SOURCE_RATING_CEILINGS pasa a SOURCE_INITIAL_RATINGS y applyInitialSourceRating
+      queda invocado solo por el redactor automatico, en ratingForSlot
+- [x] Los cuatro caminos del panel guardan la calificacion tal cual; se elimino
+      tambien el recalculo al editar el medio de una nota existente (effectiveSource)
+- [x] Se mantienen alias de los nombres viejos para no romper importaciones
+- [x] Pruebas reescritas al nuevo criterio, incluida una de regresion que verifica
+      que ningun camino del panel recorte. 661 pruebas, 14 en este archivo

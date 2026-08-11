@@ -7,7 +7,6 @@ import {
   RATING_MIN,
   SECTION_KEYS,
 } from "../../shared/sections";
-import { applySourceCeiling } from "../../shared/sourceRatings";
 import { adminProcedure, router } from "../_core/trpc";
 import { generateImage } from "../_core/imageGeneration";
 import {
@@ -191,7 +190,9 @@ export const adminRouter = router({
         description: sanitizeBody(input.description).slice(0, 800),
         body: sanitizeBody(input.body),
         section: input.section,
-        rating: applySourceCeiling(input.rating, sourceName),
+        // No source preset here: a note the editor typed carries the rating the
+        // editor chose. The preset only seeds what the writer proposes.
+        rating: input.rating,
         status: input.status,
         origin: "manual",
         imageUrl: input.imageUrl?.trim() || null,
@@ -252,16 +253,10 @@ export const adminRouter = router({
         values.sourceName = normalizeSourceName(input.sourceName) || null;
       if (input.featured !== undefined) values.featured = input.featured;
 
-      // The ceiling is evaluated against the source the row will END UP with, so
-      // editing the source of an existing story also re-caps its rating.
-      const effectiveSource =
-        input.sourceName !== undefined
-          ? (values.sourceName as string | null)
-          : existing.sourceName;
       if (input.rating !== undefined) {
-        values.rating = applySourceCeiling(input.rating, effectiveSource);
-      } else if (input.sourceName !== undefined) {
-        values.rating = applySourceCeiling(existing.rating, effectiveSource);
+        // Stored as typed. Re-capping on save was what made the stars snap back to
+        // 2 on digital506 stories with no explanation.
+        values.rating = input.rating;
       }
 
       if (input.status !== undefined) {
@@ -309,7 +304,7 @@ export const adminRouter = router({
       const values: Record<string, unknown> = { status: input.status };
       requireCoverToPublish(input.status, existing.imageUrl);
       if (input.rating !== undefined) {
-        values.rating = applySourceCeiling(input.rating, existing.sourceName);
+        values.rating = input.rating;
       }
       if (input.status === "published" && !existing.publishedAt) {
         values.publishedAt = new Date();
@@ -328,7 +323,7 @@ export const adminRouter = router({
         throw new TRPCError({ code: "NOT_FOUND", message: "Nota no encontrada" });
       }
       await updateArticle(input.id, {
-        rating: applySourceCeiling(input.rating, existing.sourceName),
+        rating: input.rating,
       });
       return { success: true } as const;
     }),

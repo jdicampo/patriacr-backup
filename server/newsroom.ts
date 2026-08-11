@@ -30,7 +30,7 @@ import {
   insertArticle,
   listRecentTitles,
 } from "./newsroomDb";
-import { applySourceCeiling } from "../shared/sourceRatings";
+import { applyInitialSourceRating } from "../shared/sourceRatings";
 import {
   collectFreshItems,
   DEFAULT_FRESHNESS_HOURS,
@@ -372,9 +372,10 @@ const ratingForSlot = (
   const rating = clampRating(value);
   const floored =
     slot === "executive" ? Math.max(rating, EXECUTIVE_SLOT_RATING) : rating;
-  // The source ceiling is applied last so it also overrides the executive floor:
-  // a capped outlet must never be promoted to the front page.
-  return applySourceCeiling(floored, sourceName);
+  // The source preset is applied last so it also overrides the executive floor: a
+  // preset outlet must not reach the front page on the writer's word alone. The
+  // editor can still raise it afterwards from the panel.
+  return applyInitialSourceRating(floored, sourceName);
 };
 
 /** Domains that must never be promoted inside the body copy. */
