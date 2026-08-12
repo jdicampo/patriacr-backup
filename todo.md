@@ -1116,3 +1116,25 @@ ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
 - [x] Comprobado aparte que la capa de datos si guardaba: subir la 507 a 5 con
       updateArticle persiste y se relee como 5
 - [x] 15 pruebas nuevas, 676 en total
+
+## Ronda 51 · OpenAI en el editor, bajo control editorial
+- [x] Guardar la clave de OpenAI como secreto del proyecto y verificarla sin exponerla
+- [x] Añadir una acción manual para mejorar el titular, bajada y cuerpo sin incorporar
+      ningún hecho, cifra, cita, fecha o conclusión que no esté en la fuente entregada
+- [x] Añadir una acción manual para generar una imagen contextual desde el texto completo,
+      sin texto incrustado, rostros inventados de personas reales, logos ni hechos no confirmados
+- [x] Exigir revisión y aceptación explícita del editor antes de reemplazar texto o portada
+- [x] Cubrir los controles de fidelidad con pruebas y verificar la interfaz en escritorio y móvil
+- [ ] Validar una respuesta real de texto e imagen después de habilitar saldo o límite de uso
+      en la cuenta de OpenAI; la clave se autentica, pero OpenAI respondió 429 al pedir texto
+### Alcance ampliado por el editor
+- [x] Pedir a OpenAI título, descripción y cuerpo mejorados en un único resultado,
+      con **negritas** y subtítulos `##` dentro del cuerpo
+- [x] Contrastar los hechos contra el texto fuente guardado cuando exista; si la nota
+      no trae fuente verificable, informar la limitación y nunca afirmar que quedó comprobada
+- [x] Generar además un post revisable para redes, con el cierre exacto
+      "Ver la nota en el siguiente link:" antes de las etiquetas
+- [x] Añadir el área de post de redes al editor sin publicar ni guardar cambios sin
+      una acción expresa del editor
+- [x] Mantener toda nota generada o mejorada por OpenAI en estado Pendiente; solo el
+      editor puede aprobarla y publicarla después de revisar el texto, imagen y post

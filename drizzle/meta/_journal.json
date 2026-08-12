@@ -64,6 +64,13 @@
       "when": 1785969738833,
       "tag": "0008_silly_agent_zero",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "5",
+      "when": 1786570173864,
+      "tag": "0009_stiff_anita_blake",
+      "breakpoints": true
     }
   ]
 }

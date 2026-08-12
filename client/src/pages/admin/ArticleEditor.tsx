@@ -43,6 +43,7 @@ type FormState = {
   status: ArticleStatus;
   imageUrl: string;
   videoUrl: string;
+  socialCopy: string;
   author: string;
   tags: string;
   sourceName: string;
@@ -54,9 +55,10 @@ const EMPTY: FormState = {
   body: "",
   section: "nacionales",
   rating: 3,
-  status: "published",
+  status: "pending",
   imageUrl: "",
   videoUrl: "",
+  socialCopy: "",
   author: "Redacción PatriaCR",
   tags: "",
   sourceName: "",
@@ -87,6 +89,7 @@ export default function ArticleEditor() {
   const utils = trpc.useUtils();
   const [form, setForm] = useState<FormState>(EMPTY);
   const [loadedId, setLoadedId] = useState<number | null>(null);
+  const [verificationNote, setVerificationNote] = useState<string | null>(null);
   // Held so the hidden file input can be opened from a styled button.
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
@@ -108,6 +111,7 @@ export default function ArticleEditor() {
       status: row.status as ArticleStatus,
       imageUrl: row.imageUrl ?? "",
       videoUrl: row.videoUrl ?? "",
+      socialCopy: row.socialCopy ?? "",
       author: row.author ?? "Redacción PatriaCR",
       tags: row.tags ?? "",
       sourceName: row.sourceName ?? "",
@@ -152,9 +156,29 @@ export default function ArticleEditor() {
   const generateImage = trpc.admin.generateArticleImage.useMutation({
     onSuccess: result => {
       update({ imageUrl: result.url });
-      toast.success("Imagen generada");
+      toast.success("Imagen propuesta. Revísela y guarde la nota para aceptarla.");
     },
-    onError: () => toast.error("No se pudo generar la imagen"),
+    onError: error =>
+      toast.error(error.message || "No se pudo generar la imagen"),
+  });
+
+  const improveWriting = trpc.admin.improveArticleWriting.useMutation({
+    onSuccess: result => {
+      update({
+        title: result.title,
+        description: result.description,
+        body: result.body,
+        socialCopy: result.socialPost,
+      });
+      setVerificationNote(result.verificationNote);
+      toast.success(
+        result.verificationStatus === "verificada_con_fuente"
+          ? "Propuesta aplicada y cotejada con la fuente disponible"
+          : "Propuesta aplicada. Revise el aviso de cotejo antes de aprobar."
+      );
+    },
+    onError: error =>
+      toast.error(error.message || "No se pudo mejorar la redacción"),
   });
 
   const uploadImage = trpc.admin.uploadArticleImage.useMutation({
@@ -237,6 +261,7 @@ export default function ArticleEditor() {
       status: form.status,
       imageUrl: form.imageUrl.trim(),
       videoUrl: form.videoUrl.trim(),
+      socialCopy: form.socialCopy.trim(),
       author: form.author.trim() || "Redacción PatriaCR",
       tags: form.tags.trim(),
       sourceName: form.sourceName.trim(),
@@ -334,7 +359,7 @@ export default function ArticleEditor() {
                 <code className="rounded bg-muted px-1 py-0.5">
                   *Qué dice el informe*
                 </code>
-                . Dentro de un párrafo, los asteriscos ponen el texto en negrita.
+                . Dentro de un párrafo, use <code className="rounded bg-muted px-1 py-0.5">**texto**</code> para negrita. Los subtítulos generados por OpenAI se escriben como <code className="rounded bg-muted px-1 py-0.5">## Subtítulo</code>.
               </p>
             </div>
           </div>
@@ -347,6 +372,49 @@ export default function ArticleEditor() {
             page instead, so the panels stay in the document's own scroll.
           */}
           <div className="order-1 space-y-5 lg:order-2 lg:sticky lg:top-6 lg:self-start">
+            <section className="rounded-lg border border-primary/25 bg-primary/[0.04] p-4">
+              <div className="flex flex-col gap-3">
+                <div>
+                  <p className="text-sm font-semibold">Revisión editorial con OpenAI</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Mejora el título, la bajada y el cuerpo solo con los hechos que
+                    ya están aquí. También prepara un post de redes. Nada se publica
+                    ni se guarda hasta que usted lo revise y presione Guardar.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  disabled={
+                    improveWriting.isPending ||
+                    form.title.trim().length < 6 ||
+                    form.description.trim().length < 10 ||
+                    form.body.trim().length < 120
+                  }
+                  onClick={() =>
+                    improveWriting.mutate({
+                      articleId: isEdit ? (articleId as number) : undefined,
+                      title: form.title.trim(),
+                      description: form.description.trim(),
+                      body: form.body.trim(),
+                    })
+                  }>
+                  {improveWriting.isPending ? (
+                    <Loader2 className="animate-spin" />
+                  ) : (
+                    <Sparkles />
+                  )}
+                  Mejorar texto y crear post
+                </Button>
+              </div>
+              {verificationNote && (
+                <p className="mt-3 rounded-md border border-amber-500/25 bg-amber-500/5 px-3 py-2 text-xs text-foreground">
+                  <strong>Resultado del cotejo:</strong> {verificationNote}
+                </p>
+              )}
+            </section>
+
             <section className="space-y-4 clc-panel p-5">
               <div className="space-y-1.5">
                 <Label>Sección</Label>
@@ -420,6 +488,21 @@ export default function ArticleEditor() {
               </div>
 
               <div className="space-y-1.5">
+                <Label htmlFor="socialCopy">Post para redes sociales</Label>
+                <Textarea
+                  id="socialCopy"
+                  rows={8}
+                  value={form.socialCopy}
+                  placeholder={`Resumen breve de la nota\n\nVer la nota en el siguiente link:\n\n#CostaRica #Noticias #PatriaCR`}
+                  onChange={event => update({ socialCopy: event.target.value })} />
+                <p className="text-xs text-muted-foreground">
+                  Revise y ajuste este texto antes de usarlo. El enlace se agrega
+                  después de la frase “Ver la nota en el siguiente link:”; esta
+                  nota sigue pendiente hasta que usted la apruebe.
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
                 <Label htmlFor="sourceName">Fuente (dominio)</Label>
                 <Input
                   id="sourceName"
@@ -479,12 +562,16 @@ export default function ArticleEditor() {
                 variant="outline"
                 className="w-full"
                 disabled={
-                  generateImage.isPending || form.title.trim().length < 10
+                  generateImage.isPending ||
+                  form.title.trim().length < 6 ||
+                  form.description.trim().length < 10 ||
+                  form.body.trim().length < 120
                 }
                 onClick={() =>
                   generateImage.mutate({
-                    prompt: `${form.title.trim()}. ${form.description.trim()}`,
-                    articleId: isEdit ? (articleId as number) : undefined,
+                    title: form.title.trim(),
+                    description: form.description.trim(),
+                    body: form.body.trim(),
                   })
                 }>
                 {generateImage.isPending ? (
@@ -492,12 +579,12 @@ export default function ArticleEditor() {
                 ) : (
                   <Sparkles />
                 )}
-                Generar imagen con IA
+                Crear imagen contextual con OpenAI
               </Button>
               <p className="text-xs text-muted-foreground">
                 Puede subir una imagen propia (JPG, PNG, WEBP o GIF, hasta 8 MB),
-                pegar cualquier URL, o generarla con IA. Generar con IA requiere un
-                título de al menos 10 caracteres.
+                pegar una URL o crear una propuesta desde el texto completo. No se
+                guarda ni publica hasta que usted la revise y presione Guardar.
               </p>
             </section>
 

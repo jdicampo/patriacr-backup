@@ -123,6 +123,11 @@ export const articles = mysqlTable(
     sourcePublishedAt: timestamp("sourcePublishedAt"),
     /** Comma separated tags for future filtering. */
     tags: varchar("tags", { length: 300 }),
+    /**
+     * Editor-approved draft for the social team. Kept separately from actual
+     * network posts: it is never sent to Facebook merely by saving the article.
+     */
+    socialCopy: text("socialCopy"),
     views: int("views").default(0).notNull(),
     featured: boolean("featured").default(false).notNull(),
     /**

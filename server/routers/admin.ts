@@ -8,7 +8,10 @@ import {
   SECTION_KEYS,
 } from "../../shared/sections";
 import { adminProcedure, router } from "../_core/trpc";
-import { generateImage } from "../_core/imageGeneration";
+import {
+  generateCoverWithOpenAi,
+  improveArticleWithOpenAi,
+} from "../openaiEditorial";
 import {
   buildImageKey,
   IMAGE_ERROR_MESSAGES,
@@ -166,11 +169,15 @@ export const adminRouter = router({
         body: z.string().min(40),
         section: sectionSchema,
         rating: ratingSchema.default(3),
-        status: statusSchema.default("published"),
+        // A newly authored or AI-polished note always starts in review. Publishing
+        // remains a separate, explicit editor action once text, cover and post have
+        // been checked.
+        status: statusSchema.default("pending"),
         imageUrl: z.string().max(1000).optional(),
         videoUrl: z.string().max(1000).optional(),
         author: z.string().max(120).optional(),
         tags: z.string().max(290).optional(),
+        socialCopy: z.string().max(5000).optional(),
         sourceName: z.string().max(160).optional(),
       })
     )
@@ -199,6 +206,7 @@ export const adminRouter = router({
         videoUrl: video.url || null,
         author: input.author?.trim() || "Redaccion PatriaCR",
         tags: input.tags?.trim() || null,
+        socialCopy: input.socialCopy?.trim() || null,
         sourceName,
         publishedAt: input.status === "published" ? new Date() : null,
       });
@@ -220,6 +228,7 @@ export const adminRouter = router({
         videoUrl: z.string().max(1000).optional(),
         author: z.string().max(120).optional(),
         tags: z.string().max(290).optional(),
+        socialCopy: z.string().max(5000).optional(),
         sourceName: z.string().max(160).optional(),
         featured: z.boolean().optional(),
         regenerateSlug: z.boolean().default(false),
@@ -249,6 +258,8 @@ export const adminRouter = router({
       if (input.author !== undefined)
         values.author = input.author.trim() || "Redaccion PatriaCR";
       if (input.tags !== undefined) values.tags = input.tags.trim() || null;
+      if (input.socialCopy !== undefined)
+        values.socialCopy = input.socialCopy.trim() || null;
       if (input.sourceName !== undefined)
         values.sourceName = normalizeSourceName(input.sourceName) || null;
       if (input.featured !== undefined) values.featured = input.featured;
@@ -335,26 +346,50 @@ export const adminRouter = router({
       return { success: true } as const;
     }),
 
-  /** Generates a cover image on demand for the editor form. */
-  generateArticleImage: adminProcedure
+  /**
+   * Runs only when an editor requests it. The response is a draft proposal: it
+   * does not overwrite the note until the editor reviews it and presses Guardar.
+   */
+  improveArticleWriting: adminProcedure
     .input(
       z.object({
-        prompt: z.string().min(10).max(1200),
         articleId: z.number().int().positive().optional(),
+        title: z.string().min(6).max(290),
+        description: z.string().min(10).max(800),
+        body: z.string().min(120).max(30_000),
       })
     )
     .mutation(async ({ input }) => {
-      const { url } = await generateImage({
-        prompt: `${input.prompt}. Editorial photojournalism style, natural lighting, documentary framing, 16:9 composition. No text, no captions, no watermarks, no logos.`,
+      const existing = input.articleId
+        ? await getArticleById(input.articleId)
+        : undefined;
+      return improveArticleWithOpenAi({
+        title: input.title,
+        description: input.description,
+        body: input.body,
+        sourceUrl: existing?.sourceUrl,
       });
+    }),
+
+  /**
+   * Creates one contextual cover from the full note, only on request. The URL is
+   * returned to the form but not persisted until the editor accepts it by saving.
+   */
+  generateArticleImage: adminProcedure
+    .input(
+      z.object({
+        title: z.string().min(6).max(290),
+        description: z.string().min(10).max(800),
+        body: z.string().min(120).max(30_000),
+      })
+    )
+    .mutation(async ({ input }) => {
+      const { url } = await generateCoverWithOpenAi(input);
       if (!url) {
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",
           message: "No se pudo generar la imagen",
         });
-      }
-      if (input.articleId) {
-        await updateArticle(input.articleId, { imageUrl: url });
       }
       return { url };
     }),
