@@ -1125,8 +1125,10 @@ ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
       sin texto incrustado, rostros inventados de personas reales, logos ni hechos no confirmados
 - [x] Exigir revisión y aceptación explícita del editor antes de reemplazar texto o portada
 - [x] Cubrir los controles de fidelidad con pruebas y verificar la interfaz en escritorio y móvil
-- [ ] Validar una respuesta real de texto e imagen después de habilitar saldo o límite de uso
-      en la cuenta de OpenAI; la clave se autentica, pero OpenAI respondió 429 al pedir texto
+- [x] Validar una respuesta real de texto: OpenAI devolvió título, bajada, cuerpo y
+      post estructurados sin alterar la cifra de la nota de prueba
+- [x] Validar una generación real de imagen contextual: OpenAI creó y guardó un JPEG
+      de prueba sin asociarlo a ninguna nota
 ### Alcance ampliado por el editor
 - [x] Pedir a OpenAI título, descripción y cuerpo mejorados en un único resultado,
       con **negritas** y subtítulos `##` dentro del cuerpo
