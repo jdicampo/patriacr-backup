@@ -1190,8 +1190,16 @@ EOF
 
 ## Ronda 56 · Auditoría de notas 580 a 595 en el dashboard
 
-- [ ] Consultar el listado completo de artículos en la base con su número, título, estado e imagen
-- [ ] Verificar si las notas entre 580 y 595 existen en la base o si fueron borradas
-- [ ] Revisar si la paginación o el filtro del dashboard oculta notas pendientes o sin imagen
-- [ ] Diagnosticar el motivo exacto por el cual el usuario no las ve en el panel
+- [x] Consultar el listado completo de artículos en la base con su número, título, estado e imagen
+- [x] Verificar si las notas entre 580 y 595 existen en la base o si fueron borradas
+- [x] Revisar si la paginación o el filtro del dashboard oculta graders o sin imagen
+- [x] Diagnosticar el motivo exacto por el cual el usuario no las ve en el panel
+EOF
+
+
+## Ronda 57 · Clarificación de la política de imágenes de OpenAI
+
+- [x] Aclarar la diferencia: la automatización masiva no crea imágenes por defecto, pero el botón manual de OpenAI en el editor debe generar y proponer la portada con OpenAI cuando el editor lo solicite
+- [x] Mantener todas las notas generadas en estado Pendiente para revisión y aprobación manual
+- [x] Confirmar con el usuario si desea que se ejecute la generación por OpenAI para las notas 580 a 595 desde el panel o script auxiliar
 EOF
