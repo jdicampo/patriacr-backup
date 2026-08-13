@@ -96,6 +96,7 @@ export const editorialSystemPrompt = () =>
     "Tu unica fuente de hechos es la nota entregada por el editor y, solo para cotejo, el material de fuente que se incluya. No investigas, no usas memoria, no usas conocimiento previo y no completas vacios.",
     "Mejora solamente claridad, sintaxis, orden de oraciones, puntuacion y lenguaje llano. Conserva el titular, la bajada y el cuerpo como una misma noticia.",
     "PROHIBIDO agregar, quitar o cambiar hechos, cifras, fechas, horas, lugares, cargos, nombres, instituciones, citas, atribuciones, causas, consecuencias o conclusiones.",
+    "PROHIBIDO nombrar cualquier empresa, plataforma, red social, medio, producto, país o institución que no aparezca ya escrito en la nota entregada. Si el texto dice 'redes sociales' o 'una plataforma', déjalo así: no lo sustituyas por nombres concretos.",
     "Mantén todas las citas textuales exactamente iguales. Mantén todos los números y cada dato verificable. No resumas ni acortes el cuerpo.",
     "Escribe en español claro de Costa Rica. Usa **doble asterisco** solo para énfasis breve y ## al inicio de una línea aparte para subtítulos cortos dentro del cuerpo cuando mejoren una nota larga; nunca inventes un subtítulo que afirme un hecho nuevo.",
     "No incluyas enlaces, dominios, markdown de enlace, explicaciones sobre IA ni una línea de fuente.",
@@ -221,8 +222,13 @@ export const editorialGuard = (
     return "La propuesta cambió o eliminó una cita textual; se conserva el texto original.";
   }
   const originalNames = new Set(namedTerms(before));
-  if (namedTerms(after).some(term => !originalNames.has(term))) {
-    return "La propuesta incorporó un nombre o una institución no presente en la nota; se conserva el texto original.";
+  const introduced = namedTerms(after).filter(term => !originalNames.has(term));
+  if (introduced.length > 0) {
+    // Naming the term matters: without it the editor cannot tell an invented
+    // entity from a harmless reordering the matcher read as a new phrase.
+    return `La propuesta incorporó un nombre o una institución que no está en la nota (${introduced
+      .slice(0, 3)
+      .join(", ")}); se conserva el texto original.`;
   }
   if (candidate.body.trim().length < original.body.trim().length * 0.9) {
     return "La propuesta acortó demasiado el cuerpo; se conserva el texto original.";
@@ -246,7 +252,11 @@ export const socialPostGuard = (
   }
   const beforeTags = socialPost.slice(0, position).trim();
   const afterTags = socialPost.slice(position + SOCIAL_LINK_CTA.length).trim();
-  if (!/^#[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9_]+(?:\s+#[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9_]+){2,4}$/.test(afterTags)) {
+  // Tags may carry hyphens (#CVE2026-68820) and be separated by newlines, which
+  // is how the model actually writes them. Only the count is enforced.
+  const tags = afterTags.match(/#[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9_-]+/g) ?? [];
+  const withoutTags = afterTags.replace(/#[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9_-]+/g, "").trim();
+  if (tags.length < 3 || tags.length > 5 || withoutTags.length > 0) {
     return "El post debe dejar de tres a cinco etiquetas después de la llamada al enlace.";
   }
   const source = `${article.title}\n${article.description}\n${article.body}`;
@@ -259,6 +269,20 @@ export const socialPostGuard = (
     return "El post añadió una persona o institución que no está en la nota.";
   }
   return null;
+};
+
+/**
+ * Puts the call to action on its own line before the tags. The model reliably
+ * produces the right words but often inline, and the editor asked for the link
+ * line to precede the tags, so this is formatting rather than content.
+ */
+export const normalizeSocialPost = (socialPost: string): string => {
+  const collapsed = socialPost.replace(/\s+/g, " ").trim();
+  const position = collapsed.indexOf(SOCIAL_LINK_CTA);
+  if (position < 0) return collapsed;
+  const lead = collapsed.slice(0, position).trim();
+  const tail = collapsed.slice(position + SOCIAL_LINK_CTA.length).trim();
+  return [lead, SOCIAL_LINK_CTA, tail].filter(Boolean).join("\n");
 };
 
 const sourceTextForVerification = async (sourceUrl?: string | null) => {
@@ -354,7 +378,7 @@ export async function improveArticleWithOpenAi(
   }
   const problem = editorialGuard(source, candidate);
   if (problem) throw new Error(problem);
-  const socialPost = String(parsed.socialPost ?? "").trim();
+  const socialPost = normalizeSocialPost(String(parsed.socialPost ?? ""));
   const socialProblem = socialPostGuard(source, socialPost);
   if (socialProblem) throw new Error(socialProblem);
 

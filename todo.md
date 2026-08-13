@@ -1129,6 +1129,27 @@ ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
       post estructurados sin alterar la cifra de la nota de prueba
 - [x] Validar una generación real de imagen contextual: OpenAI creó y guardó un JPEG
       de prueba sin asociarlo a ninguna nota
+
+## Ronda 52: dos notas de Tecnología para revisión del editor
+
+- [ ] Correr el flujo real de Tecnología y obtener dos notas con fuente verificable
+- [ ] Pasarlas por la revisión editorial de OpenAI (título, bajada, cuerpo con
+      subtítulos ## y negritas, más el post de redes)
+- [ ] Generar la portada de cada nota con OpenAI desde el texto completo (decisión del
+      editor para esta corrida), sin texto incrustado, logos ni rostros inventados
+- [ ] Dejarlas en Pendiente de aprobar; la publicación sigue siendo decisión del editor
+- [ ] Verificar el resultado en el panel y avisar al editor con los números de nota
+
+### Hallazgos de la corrida (defectos reales, no solo de esta prueba)
+- [ ] Reuters (401) y PCMag (403) bloquean la descarga del artículo, así que sus notas
+      se escribían con el resumen del feed: cuerpos de un párrafo
+- [ ] The Hacker News se leía por el puente de Google News, que devolvía un solo
+      titular al día y enlaces de redirección ilegibles; con su feed propio entrega
+      50 items y entre 5.700 y 7.900 caracteres de artículo
+- [ ] La selección de sección ordena solo por hora, así que las ofertas comerciales
+      de PCMag (aspiradoras, laptops, transmisiones de fútbol) desplazaban al material
+      periodístico legible
+- [ ] Descartar las piezas comerciales y preferir el material que sí se puede leer
 ### Alcance ampliado por el editor
 - [x] Pedir a OpenAI título, descripción y cuerpo mejorados en un único resultado,
       con **negritas** y subtítulos `##` dentro del cuerpo

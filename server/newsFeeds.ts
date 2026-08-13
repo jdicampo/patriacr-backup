@@ -64,13 +64,12 @@ export const PRIORITY_FEED_SOURCES: FeedSource[] = [
   // ---- Tecnología --------------------------------------------------------
   {
     domain: "thehackernews.com",
-    // The Blogger feed intermittently returns an empty document to our agent, so
-    // the outlet is read through the Google News bridge instead.
-    url: googleNewsFeedUrl("thehackernews.com", { spanish: false }),
+    // Read from the outlet's own FeedBurner feed. The Google News bridge was
+    // yielding a single item per day and its redirect links cannot be read, so
+    // notes from this outlet were being written off a headline alone.
+    url: "https://feeds.feedburner.com/TheHackersNews",
     sections: ["tecnologia"],
     tier: "priority",
-    viaGoogleNews: true,
-    outletNames: ["The Hacker News", "TheHackerNews"],
   },
   {
     domain: "pcmag.com",
@@ -804,6 +803,55 @@ export const isCostaRicanOutlet = (item: FeedItem): boolean =>
  */
 const SECTION_SCORE_TOLERANCE = 3;
 
+/**
+ * Outlets whose article pages cannot be downloaded by this server. Reuters
+ * answers 401 and PCMag 403, so a note built from one of them is written off the
+ * feed's own summary — which produced the one-paragraph Technology notes the
+ * editor rejected. They stay in the registry (their headlines are still a valid
+ * signal of what happened) but rank below outlets we can actually read.
+ */
+const UNREADABLE_DOMAINS = new Set(["reuters.com", "pcmag.com", "ft.com", "economist.com"]);
+
+/** True when the outlet's article body cannot be fetched, only its headline. */
+export const isUnreadableOutlet = (item: FeedItem): boolean =>
+  UNREADABLE_DOMAINS.has(item.domain.toLowerCase());
+
+/**
+ * Shopping and listings content: discounts, "best deals", buying guides and
+ * "how to watch" streaming notices. PCMag publishes dozens of these a day and,
+ * because selection sorted purely by time, they crowded out real reporting.
+ * None of it is news, so none of it should ever become a PatriaCR note.
+ */
+const COMMERCIAL_PATTERNS = [
+  /\bdeals?\b/i,
+  /\b\d{1,3}%\s*off\b/i,
+  /\bsave\s+\$?\d/i,
+  /\bcoupon|discount|price drop|lowest price\b/i,
+  /\bhow to watch\b/i,
+  /\blivestream\b/i,
+  /\bbest\b.*\b(laptops?|monitors?|deals?|phones?|tablets?|headphones?)\b/i,
+  /\bofertas?\b|\bdescuento/i,
+  /\bc[oó]mo ver\b.*\b(en vivo|online)\b/i,
+];
+
+/** True when the item is shopping, listings or streaming-guide content. */
+export const isCommercialItem = (item: FeedItem): boolean => {
+  const haystack = `${item.title} ${item.summary ?? ""}`;
+  if (/\/deals\//i.test(item.link)) return true;
+  return COMMERCIAL_PATTERNS.some(pattern => pattern.test(haystack));
+};
+
+/**
+ * Newest first, but outlets we can read come ahead of outlets we cannot, so a
+ * readable article three hours older wins over a headline-only one. Writing from
+ * a full article is what keeps a note faithful to its source.
+ */
+export const rankItems = (a: FeedItem, b: FeedItem): number => {
+  const readable = Number(isUnreadableOutlet(a)) - Number(isUnreadableOutlet(b));
+  if (readable !== 0) return readable;
+  return b.publishedAt - a.publishedAt;
+};
+
 export const isBestSection = (item: FeedItem, section: SectionKey): boolean => {
   const own = sectionScore(item, section);
   if (own === 0) return false;
@@ -826,13 +874,17 @@ export const selectForSection = (
   // qualifies, regardless of which thematic section scores highest for it.
   if (section === "nacionales") {
     return items
-      .filter(item => isCostaRicanOutlet(item) || isBestSection(item, section))
+      .filter(
+        item =>
+          !isCommercialItem(item) &&
+          (isCostaRicanOutlet(item) || isBestSection(item, section))
+      )
       .sort((a, b) => b.publishedAt - a.publishedAt);
   }
 
   return items
-    .filter(item => isBestSection(item, section))
-    .sort((a, b) => b.publishedAt - a.publishedAt);
+    .filter(item => !isCommercialItem(item) && isBestSection(item, section))
+    .sort(rankItems);
 };
 
 /**
