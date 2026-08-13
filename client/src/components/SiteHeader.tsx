@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+
+import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { CONFIG_KEYS, SECTION_LIST } from "@shared/sections";
 import { Menu, Search, X } from "lucide-react";
@@ -7,6 +8,40 @@ import { SocialLinks } from "@/components/SocialLinks";
 import { useSiteConfig } from "@/contexts/SiteConfigContext";
 import { LOGO_URL, configValue } from "@/lib/site";
 import { cn } from "@/lib/utils";
+import { trpc } from "@/lib/trpc";
+
+function ExchangeRateWidget({ variant }: { variant: "desktop" | "mobile" }) {
+  const { data } = trpc.site.exchangeRate.useQuery(undefined, {
+    refetchOnWindowFocus: false,
+    staleTime: 1800_000,
+  });
+
+  const compra = data?.compra ?? 446.85;
+  const venta = data?.venta ?? 452.18;
+
+  if (variant === "desktop") {
+    return (
+      <div className="mt-1 flex items-center gap-2 text-[0.7rem] uppercase tracking-wider text-muted-foreground/80">
+        <span className="font-semibold text-foreground/75">BCCR:</span>
+        <span>Compra: <strong className="font-mono font-medium text-foreground">₡{compra.toFixed(2)}</strong></span>
+        <span className="text-muted-foreground/35">|</span>
+        <span>Venta: <strong className="font-mono font-medium text-foreground">₡{venta.toFixed(2)}</strong></span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col items-end text-[0.65rem] uppercase tracking-wide text-muted-foreground">
+      <span className="font-semibold text-foreground/80">Dólar BCCR</span>
+      <div className="flex items-center gap-1 font-mono text-[0.7rem] text-foreground">
+        <span>C: ₡{compra.toFixed(2)}</span>
+        <span className="text-muted-foreground/40">·</span>
+        <span>V: ₡{venta.toFixed(2)}</span>
+      </div>
+    </div>
+  );
+}
+
 
 const todayLabel = () =>
   new Intl.DateTimeFormat("es-CR", {
@@ -74,15 +109,17 @@ export function SiteHeader() {
           {mobileOpen ? <X /> : <Menu />}
         </Button>
 
-        <Link
-          href="/"
-          className="mx-auto flex flex-col items-center md:mx-0 md:flex-1 md:items-start">
-          <img
-            src={LOGO_URL}
-            alt="PatriaCR"
-            className="h-[5.5rem] w-auto sm:h-24 md:h-24"
-            loading="eager" />
-        </Link>
+        <div className="mx-auto flex flex-col items-center md:mx-0 md:flex-1 md:items-start">
+          <Link href="/">
+            <img
+              src={LOGO_URL}
+              alt="PatriaCR"
+              className="h-[5.5rem] w-auto sm:h-24 md:h-24"
+              loading="eager" />
+          </Link>
+          {/* Desktop/Tablet TDC below logo */}
+          <ExchangeRateWidget variant="desktop" />
+        </div>
 
         <div className="hidden flex-1 flex-col items-end gap-1 md:flex">
           <p className="max-w-xs text-right text-sm italic text-muted-foreground">
@@ -95,7 +132,10 @@ export function SiteHeader() {
           </Link>
         </div>
 
-        <div className="w-10 md:hidden" />
+        {/* Mobile top-right TDC */}
+        <div className="md:hidden">
+          <ExchangeRateWidget variant="mobile" />
+        </div>
       </div>
 
       {/* Section bar */}

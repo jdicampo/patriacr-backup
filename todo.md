@@ -1261,3 +1261,10 @@ EOF
 - [x] Fortalecer la deduplicación basada en URL de origen, similitud de titular y dominio
 - [x] Añadir prueba unitaria para evitar inserción de duplicados en rondas automáticas
 - [x] Guardar checkpoint y confirmar al usuario
+
+
+## Ronda 65 · Tipo de cambio del dólar del Banco Central en portada
+- [x] Crear servicio de obtención de tipo de cambio (compra y venta) con respaldo/fallback seguro
+- [x] Exponer procedimiento tRPC o endpoint para que la portada lea el tipo de cambio actualizado
+- [x] Ubicar el widget debajo del logo en tablet/desktop y en la esquina superior derecha en mobile
+- [x] Verificar con pruebas y publicar checkpoint

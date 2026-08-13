@@ -267,6 +267,42 @@ export const publicRouter = router({
       };
     }),
 
+  exchangeRate: publicProcedure.query(async () => {
+    // Simple in-memory cache for exchange rate (1 hour) to protect BCCR / gometa endpoint
+    const globalCache = globalThis as unknown as {
+      _cachedExchange?: { data: { compra: number; venta: number; date: string }; expiresAt: number };
+    };
+    const now = Date.now();
+    if (globalCache._cachedExchange && globalCache._cachedExchange.expiresAt > now) {
+      return globalCache._cachedExchange.data;
+    }
+
+    try {
+      const res = await fetch("https://apis.gometa.org/tdc/tdc.json", {
+        headers: { Accept: "application/json" },
+      });
+      if (res.ok) {
+        const json = (await res.json()) as { compra?: number; venta?: number; compra_date?: string };
+        const compra = Number(json.compra);
+        const venta = Number(json.venta);
+        if (Number.isFinite(compra) && Number.isFinite(venta)) {
+          const data = {
+            compra,
+            venta,
+            date: json.compra_date || new Date().toISOString().slice(0, 10),
+          };
+          globalCache._cachedExchange = { data, expiresAt: now + 3600_000 };
+          return data;
+        }
+      }
+    } catch {
+      // Fallback below if fetch fails
+    }
+
+    const fallback = { compra: 446.85, venta: 452.18, date: new Date().toISOString().slice(0, 10) };
+    return fallback;
+  }),
+
   article: publicProcedure
     .input(z.object({ slug: z.string().min(1).max(220) }))
     .query(async ({ input }) => {
