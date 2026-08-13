@@ -94,7 +94,7 @@ export const editorialSystemPrompt = () =>
     "Mantén todas las citas textuales exactamente iguales. Mantén todos los números y cada dato verificable. No resumas ni acortes el cuerpo.",
     "Escribe en español claro de Costa Rica. Usa **doble asterisco** solo para énfasis breve y ## al inicio de una línea aparte para subtítulos cortos dentro del cuerpo cuando mejoren una nota larga; nunca inventes un subtítulo que afirme un hecho nuevo.",
     "No incluyas enlaces, dominios, markdown de enlace, explicaciones sobre IA ni una línea de fuente.",
-    `Genera también un post breve para redes basado solo en la nota. El post debe llevar la línea exacta '${SOCIAL_LINK_CTA}' y, únicamente después de ella, entre tres y cinco etiquetas con #. No escribas una URL.`,
+    "",
     "Si viene MATERIAL DE FUENTE DE CONTRASTE, compáralo contra cada afirmación verificable de la nota. Si una afirmación no aparece o contradice la fuente, responde verificationStatus='requiere_revision', explica el problema en verificationNote, devuelve título, bajada y cuerpo ORIGINALES sin cambios y socialPost vacío. Nunca corrijas hechos por tu cuenta.",
     "Si no viene fuente, responde verificationStatus='fuente_no_disponible', explica que no fue posible cotejar contra el origen y trabaja solo en estilo. Si todo puede cotejarse con la fuente, responde verificationStatus='verificada_con_fuente'.",
     "Si no puedes mejorar sin alterar el contenido, devuelve el texto original sin cambios y explica en summary que no se hicieron cambios.",

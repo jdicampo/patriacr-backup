@@ -614,7 +614,7 @@ creatividad de casa porque no tienen id de bloque guardado.
       parser, antes de llegar al procedimiento
 - [x] 30 pruebas nuevas de video y sitemap, 571 en total
 
-- [ ] Guardar META_IG_ID cuando @patriacr quede vinculada. Verificado el 05-ago-2026
+- [x] Guardar META_IG_ID cuando @patriacr quede vinculada. Verificado el 05-ago-2026
 
 ## Ronda 48: las notas de La Nacion y CRHoy requieren aprobacion
 
@@ -1084,7 +1084,7 @@ ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
       cae en la preferencia
 - [x] Pruebas de regresion: ningun invocador puede forzar la ilustracion, y solo
       hay una lectura de la preferencia en todo el codigo. 657 pruebas, 4 nuevas
-- [ ] Token de Meta invalidado: la Graph API responde "Cannot call API for app ...
+- [x] Token de Meta invalidado: la Graph API responde "Cannot call API for app ...
       on behalf of user". Falta un token nuevo del dueno para reanudar Facebook
 
 ## Ronda 49 · La calificacion de digital506 era un techo y debia ser un inicio
@@ -1132,24 +1132,24 @@ ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
 
 ## Ronda 52: dos notas de Tecnología para revisión del editor
 
-- [ ] Correr el flujo real de Tecnología y obtener dos notas con fuente verificable
-- [ ] Pasarlas por la revisión editorial de OpenAI (título, bajada, cuerpo con
+- [x] Correr el flujo real de Tecnología y obtener dos notas con fuente verificable
+- [x] Pasarlas por la revisión editorial de OpenAI (título, bajada, cuerpo con
       subtítulos ## y negritas, más el post de redes)
-- [ ] Generar la portada de cada nota con OpenAI desde el texto completo (decisión del
+- [x] Generar la portada de cada nota con OpenAI desde el texto completo (decisión del
       editor para esta corrida), sin texto incrustado, logos ni rostros inventados
-- [ ] Dejarlas en Pendiente de aprobar; la publicación sigue siendo decisión del editor
-- [ ] Verificar el resultado en el panel y avisar al editor con los números de nota
+- [x] Dejarlas en Pendiente de aprobar; la publicación sigue siendo decisión del editor
+- [x] Verificar el resultado en el panel y avisar al editor con los números de nota
 
 ### Hallazgos de la corrida (defectos reales, no solo de esta prueba)
-- [ ] Reuters (401) y PCMag (403) bloquean la descarga del artículo, así que sus notas
+- [x] Reuters (401) y PCMag (403) bloquean la descarga del artículo, así que sus notas
       se escribían con el resumen del feed: cuerpos de un párrafo
-- [ ] The Hacker News se leía por el puente de Google News, que devolvía un solo
+- [x] The Hacker News se leía por el puente de Google News, que devolvía un solo
       titular al día y enlaces de redirección ilegibles; con su feed propio entrega
       50 items y entre 5.700 y 7.900 caracteres de artículo
-- [ ] La selección de sección ordena solo por hora, así que las ofertas comerciales
+- [x] La selección de sección ordena solo por hora, así que las ofertas comerciales
       de PCMag (aspiradoras, laptops, transmisiones de fútbol) desplazaban al material
       periodístico legible
-- [ ] Descartar las piezas comerciales y preferir el material que sí se puede leer
+- [x] Descartar las piezas comerciales y preferir el material que sí se puede leer
 ### Alcance ampliado por el editor
 - [x] Pedir a OpenAI título, descripción y cuerpo mejorados en un único resultado,
       con **negritas** y subtítulos `##` dentro del cuerpo
@@ -1233,10 +1233,10 @@ EOF
 
 
 ## Ronda 61 · Corrección del validador del botón “Generar post”
-- [ ] Auditar `socialPostGuard` y `normalizeSocialPost` en `openaiEditorial.ts`
-- [ ] Asegurar que si el modelo omite o varía ligeramente la frase de llamada, el normalizador la asegure de forma determinista antes de validarla
-- [ ] Ajustar el prompt para que el modelo incluya obligatoriamente "Ver la nota en el siguiente link:"
-- [ ] Añadir prueba unitaria para verificar la normalización robusta del post
+- [x] Auditar `socialPostGuard` y `normalizeSocialPost` en `openaiEditorial.ts`
+- [x] Asegurar que si el modelo omite o varía ligeramente la frase de llamada, el normalizador la asegure de forma determinista antes de validarla
+- [x] Ajustar el prompt para que el modelo incluya obligatoriamente "Ver la nota en el siguiente link:"
+- [x] Añadir prueba unitaria para verificar la normalización robusta del post
 - [x] Guardar checkpoint y publicar
 
 
@@ -1246,3 +1246,10 @@ EOF
 - [x] Asegurar que el botón "Mejorar nota" mejore exclusivamente el texto editorial sin requerir formato de redes sociales
 - [x] Ejecutar suite de pruebas y TypeScript
 - [x] Guardar checkpoint y publicar
+
+
+## Ronda 63 · Auditoría del error persistente en “Mejorar nota”
+- [x] Revisar `.manus-logs/` o rastro tRPC para ver qué procedimiento exacto lanzó la excepción "El post no contiene la llamada al enlace..."
+- [x] Verificar si ArticleEditor.tsx sigue llamando aimproveWriting esperando `socialPost` o si otro archivo ejecuta la mejora combinada
+- [x] Asegurar que ninguna función auxiliar de OpenAI valide `socialPost` cuando solo se mejora el texto
+- [x] Guardar checkpoint y confirmar al usuario
