@@ -377,9 +377,9 @@ export default function ArticleEditor() {
                 <div>
                   <p className="text-sm font-semibold">Revisión editorial con OpenAI</p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Mejora el título, la bajada y el cuerpo solo con los hechos que
-                    ya están aquí. También prepara un post de redes. Nada se publica
-                    ni se guarda hasta que usted lo revise y presione Guardar.
+                    Genera una portada usando únicamente el título y la descripción.
+                    La solicitud es manual: no se ejecuta para todas las notas. La
+                    imagen queda como propuesta hasta que usted revise y presione Guardar.
                   </p>
                 </div>
                 <Button
@@ -389,8 +389,7 @@ export default function ArticleEditor() {
                   disabled={
                     improveWriting.isPending ||
                     form.title.trim().length < 6 ||
-                    form.description.trim().length < 10 ||
-                    form.body.trim().length < 120
+                    form.description.trim().length < 10
                   }
                   onClick={() =>
                     improveWriting.mutate({
@@ -564,27 +563,25 @@ export default function ArticleEditor() {
                 disabled={
                   generateImage.isPending ||
                   form.title.trim().length < 6 ||
-                  form.description.trim().length < 10 ||
-                  form.body.trim().length < 120
+                  form.description.trim().length < 10
                 }
                 onClick={() =>
                   generateImage.mutate({
                     title: form.title.trim(),
                     description: form.description.trim(),
-                    body: form.body.trim(),
                   })
                 }>
-                {generateImage.isPending ? (
-                  <Loader2 className="animate-spin" />
-                ) : (
-                  <Sparkles />
-                )}
-                Crear imagen contextual con OpenAI
+                  {generateImage.isPending ? (
+                    <Loader2 className="animate-spin" />
+                  ) : (
+                    <Sparkles />
+                  )}
+                  Solicitar a OpenAI
               </Button>
               <p className="text-xs text-muted-foreground">
                 Puede subir una imagen propia (JPG, PNG, WEBP o GIF, hasta 8 MB),
-                pegar una URL o crear una propuesta desde el texto completo. No se
-                guarda ni publica hasta que usted la revise y presione Guardar.
+                pegar una URL o solicitar una portada a OpenAI usando el título y la
+                descripción. No se guarda ni publica hasta que usted la revise y presione Guardar.
               </p>
             </section>
 

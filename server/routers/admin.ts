@@ -372,19 +372,19 @@ export const adminRouter = router({
     }),
 
   /**
-   * Creates one contextual cover from the full note, only on request. The URL is
-   * returned to the form but not persisted until the editor accepts it by saving.
+   * Creates one contextual cover only when the editor requests it. The prompt
+   * intentionally uses the title and description, not the whole article body,
+   * and the URL is returned to the form but not persisted until Save.
    */
   generateArticleImage: adminProcedure
     .input(
       z.object({
         title: z.string().min(6).max(290),
         description: z.string().min(10).max(800),
-        body: z.string().min(120).max(30_000),
       })
     )
     .mutation(async ({ input }) => {
-      const { url } = await generateCoverWithOpenAi(input);
+      const { url } = await generateCoverWithOpenAi({ ...input, body: "" });
       if (!url) {
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",

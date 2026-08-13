@@ -1203,3 +1203,13 @@ EOF
 - [x] Mantener todas las notas generadas en estado Pendiente para revisión y aprobación manual
 - [x] Confirmar con el usuario si desea que se ejecute la generación por OpenAI para las notas 580 a 595 desde el panel o script auxiliar
 EOF
+
+
+## Ronda 58 · Botón manual “Solicitar a OpenAI”
+
+- [x] Revisar el flujo actual de generación manual y el componente de imagen
+- [x] Agregar debajo de la imagen el botón “Solicitar a OpenAI”
+- [x] Generar usando título y descripción solo al presionar el botón
+- [x] Mantener la imagen como propuesta local hasta que el editor guarde
+- [x] Verificar que no exista generación masiva automática
+- [x] Añadir pruebas y publicar checkpoint

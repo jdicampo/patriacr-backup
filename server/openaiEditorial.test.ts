@@ -114,6 +114,38 @@ describe("contrato con OpenAI", () => {
     expect(editor).toContain('status: "pending"');
   });
 
+  it("ofrece la solicitud manual debajo de la imagen", () => {
+    const imagePanel = editor.slice(
+      editor.indexOf("Subir una imagen"),
+      editor.indexOf("Video is optional")
+    );
+    expect(imagePanel).toContain("Solicitar a OpenAI");
+    expect(imagePanel).toContain("title: form.title.trim()");
+    expect(imagePanel).toContain("description: form.description.trim()");
+    expect(imagePanel).not.toContain("body: form.body.trim()");
+  });
+
+  it("permite una portada basada solo en título y descripción", () => {
+    const prompt = imagePromptFromArticle({
+      title: source.title,
+      description: source.description,
+      body: "",
+    });
+    expect(prompt).toContain(source.title);
+    expect(prompt).toContain(source.description);
+    expect(prompt).not.toContain("CUERPO COMPLETO:");
+  });
+
+  it("el procedimiento de portada no exige el cuerpo completo", () => {
+    const imageProcedure = admin.slice(
+      admin.indexOf("generateArticleImage"),
+      admin.indexOf("uploadArticleImage")
+    );
+    expect(imageProcedure).toContain("title: z.string().min(6).max(290)");
+    expect(imageProcedure).toContain("description: z.string().min(10).max(800)");
+    expect(imageProcedure).not.toContain("body: z.string()");
+  });
+
   it("no guarda una propuesta hasta que el editor pulsa Guardar", () => {
     const proposal = editor.slice(
       editor.indexOf("const improveWriting"),

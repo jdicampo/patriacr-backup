@@ -116,8 +116,9 @@ export const imagePromptFromArticle = (article: EditorialFields): string =>
     "",
     `TÍTULO: ${article.title.trim()}`,
     `BAJADA: ${article.description.trim()}`,
-    "CUERPO COMPLETO:",
-    article.body.trim(),
+    ...(article.body.trim()
+      ? ["CUERPO COMPLETO:", article.body.trim()]
+      : []),
   ].join("\n");
 
 const keyForGeneratedCover = () => {
