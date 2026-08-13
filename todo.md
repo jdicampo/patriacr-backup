@@ -1253,3 +1253,11 @@ EOF
 - [x] Verificar si ArticleEditor.tsx sigue llamando aimproveWriting esperando `socialPost` o si otro archivo ejecuta la mejora combinada
 - [x] Asegurar que ninguna función auxiliar de OpenAI valide `socialPost` cuando solo se mejora el texto
 - [x] Guardar checkpoint y confirmar al usuario
+
+
+## Ronda 64 · Auditoría y prevención de noticias duplicadas
+- [x] Consultar el título, fuente, URL de origen y fecha de las notas 537, 622, 638, 640, 642, 643, 644 y 645
+- [x] Revisar `server/newsFeeds.ts` y el mecanismo de selección para ver por qué se repitieron
+- [x] Fortalecer la deduplicación basada en URL de origen, similitud de titular y dominio
+- [x] Añadir prueba unitaria para evitar inserción de duplicados en rondas automáticas
+- [x] Guardar checkpoint y confirmar al usuario
