@@ -1161,3 +1161,18 @@ ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
       una acción expresa del editor
 - [x] Mantener toda nota generada o mejorada por OpenAI en estado Pendiente; solo el
       editor puede aprobarla y publicarla después de revisar el texto, imagen y post
+
+## Ronda 53 · Imágenes faltantes en las notas 580 y 581
+
+- [x] Verificar por qué las notas 580 y 581 no tenían imagen mientras 578 y 579 sí
+- [x] Generar y asociar portadas de OpenAI sin cambiar texto ni estado pendiente
+- [x] Regenerar la portada 580 sin personas ni rostros inventados
+- [x] Verificar visualmente la portada 581 y confirmar que corresponde al tema
+- [x] Verificar en la base que ambas notas tienen imagen y siguen pendientes
+
+## Ronda 54 · Relevancia visual y fidelidad de portadas
+
+- [x] Reforzar el prompt para prohibir personas, siluetas y cuerpos cuando la nota nombra personas
+- [x] Añadir prueba de regresión del prompt visual
+- [x] Ejecutar la prueba específica de OpenAI: 14 pruebas exitosas
+- [ ] Guardar checkpoint y avisar al editor

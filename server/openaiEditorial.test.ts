@@ -106,6 +106,7 @@ describe("contrato con OpenAI", () => {
     expect(prompt).toMatch(/rostros identificables/i);
     expect(prompt).toMatch(/logotipos/i);
     expect(prompt).toMatch(/sin texto/i);
+    expect(prompt).toMatch(/no muestres personas, rostros, siluetas ni cuerpos/i);
   });
 
   it("deja el nuevo artículo pendiente de aprobación", () => {

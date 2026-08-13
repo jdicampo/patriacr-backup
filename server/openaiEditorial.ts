@@ -110,7 +110,7 @@ export const imagePromptFromArticle = (article: EditorialFields): string =>
   [
     "Crea una fotografía editorial horizontal de contexto para una noticia de PatriaCR.",
     "La imagen debe tomar como única referencia el contenido de la nota incluida abajo, sin añadir hechos ni sugerir eventos que el texto no confirme.",
-    "No representes rostros identificables de personas reales, incluso si el artículo nombra a alguien. Si hay protagonistas reales, muestra solo el contexto, objetos, espacios o una escena documental sin rasgos reconocibles.",
+    "No representes rostros identificables de personas reales, incluso si el artículo nombra a alguien. Si la nota nombra o cita a personas, no muestres personas, rostros, siluetas ni cuerpos: muestra únicamente el contexto, objetos, espacios o una escena documental vacía, porque una cara inventada no representa a la persona real.",
     "No incluyas palabras, rótulos, logotipos, marcas de agua, emblemas, pantallas legibles ni interfaz. No recrees capturas de pantalla. Iluminación natural, encuadre documental sobrio, sin estética de afiche ni ilustración caricaturesca.",
     "Composición 3:2 con espacio visual equilibrado; sin texto incrustado.",
     "",
