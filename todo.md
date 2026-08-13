@@ -1175,4 +1175,14 @@ ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
 - [x] Reforzar el prompt para prohibir personas, siluetas y cuerpos cuando la nota nombra personas
 - [x] Añadir prueba de regresión del prompt visual
 - [x] Ejecutar la prueba específica de OpenAI: 14 pruebas exitosas
-- [ ] Guardar checkpoint y avisar al editor
+- [x] Guardar checkpoint y avisar al editor
+
+
+## Ronda 55 · Auditoría de desaparición de portadas en notas 580 y 581
+
+- [ ] Consultar el estado exacto en la base de datos de las notas 580 y 581 (imageUrl, imageSource, status)
+- [ ] Revisar los registros de servidor y tRPC para detectar si algún guardado o reescritura limpió el campo imageUrl
+- [ ] Revisar el comportamiento del componente ArticleEditor al abrir notas sin imagen o con imagen persistida
+- [ ] Identificar si la pérdida ocurre al guardar desde el panel o al procesar la entidad
+- [ ] Aplicar solución definitiva y registrar prueba de regresión
+EOF
