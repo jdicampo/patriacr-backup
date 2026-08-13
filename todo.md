@@ -1180,9 +1180,18 @@ ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
 
 ## Ronda 55 · Auditoría de desaparición de portadas en notas 580 y 581
 
-- [ ] Consultar el estado exacto en la base de datos de las notas 580 y 581 (imageUrl, imageSource, status)
-- [ ] Revisar los registros de servidor y tRPC para detectar si algún guardado o reescritura limpió el campo imageUrl
-- [ ] Revisar el comportamiento del componente ArticleEditor al abrir notas sin imagen o con imagen persistida
-- [ ] Identificar si la pérdida ocurre al guardar desde el panel o al procesar la entidad
-- [ ] Aplicar solución definitiva y registrar prueba de regresión
+- [x] Consultar el estado exacto en la base de datos de las notas 580 y 581 (imageUrl, imageSource, status)
+- [x] Revisar los registros de servidor y tRPC para detectar si algún guardado o reescritura limpió el campo imageUrl
+- [x] Revisar el comportamiento del componente ArticleEditor al abrir notas sin imagen o con imagen persistida
+- [x] Identificar si la pérdida ocurre al guardar desde el panel o al procesar la entidad
+- [x] Aplicar solución definitiva y registrar prueba de regresión
+EOF
+
+
+## Ronda 56 · Auditoría de notas 580 a 595 en el dashboard
+
+- [ ] Consultar el listado completo de artículos en la base con su número, título, estado e imagen
+- [ ] Verificar si las notas entre 580 y 595 existen en la base o si fueron borradas
+- [ ] Revisar si la paginación o el filtro del dashboard oculta notas pendientes o sin imagen
+- [ ] Diagnosticar el motivo exacto por el cual el usuario no las ve en el panel
 EOF
