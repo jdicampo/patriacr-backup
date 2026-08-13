@@ -1213,3 +1213,12 @@ EOF
 - [x] Mantener la imagen como propuesta local hasta que el editor guarde
 - [x] Verificar que no exista generación masiva automática
 - [x] Añadir pruebas y publicar checkpoint
+
+
+## Ronda 59 · Separación de acciones: “Mejorar nota” y “Generar post”
+- [x] Auditar por qué el botón anterior no rellenaba los campos o dejaba inglés
+- [x] Dividir en dos botones independientes en el editor: “Mejorar nota” y “Generar post”
+- [x] Asegurar que “Mejorar nota” llene título, descripción y cuerpo en español con negritas y subtítulos ##
+- [x] Asegurar que “Generar post” llene únicamente el post para redes
+- [x] Pruebas unitarias de separación y fidelidad en español
+- [x] Guardar checkpoint y publicar

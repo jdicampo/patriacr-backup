@@ -125,6 +125,13 @@ describe("contrato con OpenAI", () => {
     expect(imagePanel).not.toContain("body: form.body.trim()");
   });
 
+  it("ofrece botones separados para mejorar nota y generar post", () => {
+    expect(editor).toContain("Mejorar nota");
+    expect(editor).toContain("Generar post");
+    expect(admin).toContain("improveArticleWriting");
+    expect(admin).toContain("generateSocialPost");
+  });
+
   it("permite una portada basada solo en título y descripción", () => {
     const prompt = imagePromptFromArticle({
       title: source.title,

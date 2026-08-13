@@ -308,6 +308,15 @@ const validStatuses: readonly VerificationStatus[] = [
   "fuente_no_disponible",
 ];
 
+const SOCIAL_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["socialPost"],
+  properties: {
+    socialPost: { type: "string" },
+  },
+} as const;
+
 export async function improveArticleWithOpenAi(
   article: EditorialFields & { sourceUrl?: string | null }
 ): Promise<EditorialImprovement> {
@@ -325,7 +334,7 @@ export async function improveArticleWithOpenAi(
       {
         role: "user",
         content: [
-          "Mejora esta nota sin alterar ningún hecho. Este texto completo es tu única fuente de redacción:",
+          "Mejora el título, la bajada y el cuerpo de esta nota en español neutral de Costa Rica. Conserva todos los hechos, cifras y datos sin inventar nada. Mantén términos técnicos en inglés (como zero-day, backdoor) cuando correspondan, pero todo el redactado editorial debe ser en español fluido.",
           `TÍTULO:\n${source.title}`,
           `BAJADA:\n${source.description}`,
           `CUERPO:\n${source.body}`,
@@ -393,6 +402,54 @@ export async function improveArticleWithOpenAi(
         ? "No se pudo descargar una fuente original para el cotejo. La mejora usa únicamente el texto que estaba en el editor."
         : verificationNote || "Cotejada contra el texto disponible de la fuente original.",
   };
+}
+
+export async function generateSocialPostWithOpenAi(article: EditorialFields): Promise<string> {
+  const source: EditorialFields = {
+    title: article.title.trim(),
+    description: article.description.trim(),
+    body: article.body.trim(),
+  };
+  const response = await postOpenAi<OpenAiResponse>("/responses", {
+    model: OPENAI_TEXT_MODEL,
+    store: false,
+    input: [
+      {
+        role: "developer",
+        content:
+          "Eres redactor de redes sociales de PatriaCR. Genera un post breve en español para redes basado estrictamente en la nota provista. Incluye la línea exacta 'Ver la nota en el siguiente link:' seguida de tres a cinco etiquetas con #. No incluyas URLs ni inventes hechos.",
+      },
+      {
+        role: "user",
+        content: [
+          `TÍTULO:\n${source.title}`,
+          `BAJADA:\n${source.description}`,
+          `CUERPO:\n${source.body}`,
+        ].join("\n\n"),
+      },
+    ],
+    text: {
+      format: {
+        type: "json_schema",
+        name: "patriacr_social_post",
+        strict: true,
+        schema: SOCIAL_SCHEMA,
+      },
+    },
+    max_output_tokens: 2_000,
+  });
+  const raw = textFromResponse(response);
+  if (!raw) throw new Error("OpenAI no devolvió el post para redes.");
+  let parsed: { socialPost?: string };
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new Error("No se pudo leer la respuesta del post.");
+  }
+  const socialPost = normalizeSocialPost(String(parsed.socialPost ?? ""));
+  const socialProblem = socialPostGuard(source, socialPost);
+  if (socialProblem) throw new Error(socialProblem);
+  return socialPost;
 }
 
 export async function generateCoverWithOpenAi(article: EditorialFields) {

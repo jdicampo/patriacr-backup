@@ -168,17 +168,27 @@ export default function ArticleEditor() {
         title: result.title,
         description: result.description,
         body: result.body,
-        socialCopy: result.socialPost,
       });
       setVerificationNote(result.verificationNote);
       toast.success(
         result.verificationStatus === "verificada_con_fuente"
-          ? "Propuesta aplicada y cotejada con la fuente disponible"
-          : "Propuesta aplicada. Revise el aviso de cotejo antes de aprobar."
+          ? "Nota mejorada y cotejada con la fuente disponible"
+          : "Nota mejorada. Revise el aviso de cotejo antes de aprobar."
       );
     },
     onError: error =>
-      toast.error(error.message || "No se pudo mejorar la redacción"),
+      toast.error(error.message || "No se pudo mejorar la nota"),
+  });
+
+  const generateSocialPost = trpc.admin.generateSocialPost.useMutation({
+    onSuccess: result => {
+      update({
+        socialCopy: result.socialPost,
+      });
+      toast.success("Post para redes generado correctamente");
+    },
+    onError: error =>
+      toast.error(error.message || "No se pudo generar el post"),
   });
 
   const uploadImage = trpc.admin.uploadArticleImage.useMutation({
@@ -382,30 +392,55 @@ export default function ArticleEditor() {
                     imagen queda como propuesta hasta que usted revise y presione Guardar.
                   </p>
                 </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full"
-                  disabled={
-                    improveWriting.isPending ||
-                    form.title.trim().length < 6 ||
-                    form.description.trim().length < 10
-                  }
-                  onClick={() =>
-                    improveWriting.mutate({
-                      articleId: isEdit ? (articleId as number) : undefined,
-                      title: form.title.trim(),
-                      description: form.description.trim(),
-                      body: form.body.trim(),
-                    })
-                  }>
-                  {improveWriting.isPending ? (
-                    <Loader2 className="animate-spin" />
-                  ) : (
-                    <Sparkles />
-                  )}
-                  Mejorar texto y crear post
-                </Button>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <Button
+                    type="button"
+                    variant="default"
+                    className="w-full"
+                    disabled={
+                      improveWriting.isPending ||
+                      form.title.trim().length < 6 ||
+                      form.description.trim().length < 10
+                    }
+                    onClick={() =>
+                      improveWriting.mutate({
+                        articleId: isEdit ? (articleId as number) : undefined,
+                        title: form.title.trim(),
+                        description: form.description.trim(),
+                        body: form.body.trim(),
+                      })
+                    }>
+                    {improveWriting.isPending ? (
+                      <Loader2 className="animate-spin" />
+                    ) : (
+                      <Sparkles />
+                    )}
+                    Mejorar nota
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full"
+                    disabled={
+                      generateSocialPost.isPending ||
+                      form.title.trim().length < 6 ||
+                      form.description.trim().length < 10
+                    }
+                    onClick={() =>
+                      generateSocialPost.mutate({
+                        title: form.title.trim(),
+                        description: form.description.trim(),
+                        body: form.body.trim(),
+                      })
+                    }>
+                    {generateSocialPost.isPending ? (
+                      <Loader2 className="animate-spin" />
+                    ) : (
+                      <Sparkles />
+                    )}
+                    Generar post
+                  </Button>
+                </div>
               </div>
               {verificationNote && (
                 <p className="mt-3 rounded-md border border-amber-500/25 bg-amber-500/5 px-3 py-2 text-xs text-foreground">

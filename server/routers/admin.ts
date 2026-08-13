@@ -10,6 +10,7 @@ import {
 import { adminProcedure, router } from "../_core/trpc";
 import {
   generateCoverWithOpenAi,
+  generateSocialPostWithOpenAi,
   improveArticleWithOpenAi,
 } from "../openaiEditorial";
 import {
@@ -369,6 +370,19 @@ export const adminRouter = router({
         body: input.body,
         sourceUrl: existing?.sourceUrl,
       });
+    }),
+
+  generateSocialPost: adminProcedure
+    .input(
+      z.object({
+        title: z.string().min(6).max(290),
+        description: z.string().min(10).max(800),
+        body: z.string().min(120).max(30_000),
+      })
+    )
+    .mutation(async ({ input }) => {
+      const socialPost = await generateSocialPostWithOpenAi(input);
+      return { socialPost };
     }),
 
   /**
