@@ -1222,3 +1222,11 @@ EOF
 - [x] Asegurar que “Generar post” llene únicamente el post para redes
 - [x] Pruebas unitarias de separación y fidelidad en español
 - [x] Guardar checkpoint y publicar
+
+
+## Ronda 60 · Verificación del botón único en el editor
+- [x] Revisar si ArticleEditor.tsx tiene múltiples secciones de IA o si el cambio se hizo en otro archivo
+- [x] Comprobar si hay componentes duplicados o vistas de edición separadas (crear vs editar)
+- [x] Asegurar que ambos botones (“Mejorar nota” y “Generar post”) aparezcan tanto al crear como al editar una nota
+- [x] Verificar con captura de pantalla interna y prueba de compilación
+- [x] Guardar checkpoint y confirmar al usuario

@@ -519,18 +519,20 @@ export default function CreateNews() {
                 </SelectContent>
               </Select>
             </div>
-            <Button
-              type="button"
-              onClick={runExtract}
-              disabled={!canExtract || extract.isPending}
-            >
-              {extract.isPending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <Sparkles className="mr-2 h-4 w-4" />
-              )}
-              {draft ? "Rehacer borrador" : "Leer fuente y redactar"}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                onClick={runExtract}
+                disabled={!canExtract || extract.isPending}
+              >
+                {extract.isPending ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Sparkles className="mr-2 h-4 w-4" />
+                )}
+                {draft ? "Rehacer borrador" : "Leer fuente y redactar"}
+              </Button>
+            </div>
           </div>
         </Panel>
 
@@ -671,17 +673,19 @@ export default function CreateNews() {
                 falta antes de publicar.
               </p>
             </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="bg-background"
-              onClick={runExtract}
-              disabled={extract.isPending}
-            >
-              <RefreshCw className="mr-2 h-4 w-4" />
-              Rehacer
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="bg-background"
+                onClick={runExtract}
+                disabled={extract.isPending}
+              >
+                <RefreshCw className="mr-2 h-4 w-4" />
+                Rehacer borrador
+              </Button>
+            </div>
           </header>
 
           <div className="grid gap-5 px-5 py-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">

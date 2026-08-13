@@ -385,11 +385,9 @@ export default function ArticleEditor() {
             <section className="rounded-lg border border-primary/25 bg-primary/[0.04] p-4">
               <div className="flex flex-col gap-3">
                 <div>
-                  <p className="text-sm font-semibold">Revisión editorial con OpenAI</p>
+                  <p className="text-sm font-semibold">Asistencia editorial con OpenAI</p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Genera una portada usando únicamente el título y la descripción.
-                    La solicitud es manual: no se ejecuta para todas las notas. La
-                    imagen queda como propuesta hasta que usted revise y presione Guardar.
+                    Use <strong>Mejorar nota</strong> para actualizar el título, bajada y cuerpo en español con negritas y subtítulos ##, o <strong>Generar post</strong> para obtener únicamente el texto para redes. Nada se guarda hasta presionar Guardar.
                   </p>
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
