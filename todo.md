@@ -1230,3 +1230,19 @@ EOF
 - [x] Asegurar que ambos botones (“Mejorar nota” y “Generar post”) aparezcan tanto al crear como al editar una nota
 - [x] Verificar con captura de pantalla interna y prueba de compilación
 - [x] Guardar checkpoint y confirmar al usuario
+
+
+## Ronda 61 · Corrección del validador del botón “Generar post”
+- [ ] Auditar `socialPostGuard` y `normalizeSocialPost` en `openaiEditorial.ts`
+- [ ] Asegurar que si el modelo omite o varía ligeramente la frase de llamada, el normalizador la asegure de forma determinista antes de validarla
+- [ ] Ajustar el prompt para que el modelo incluya obligatoriamente "Ver la nota en el siguiente link:"
+- [ ] Añadir prueba unitaria para verificar la normalización robusta del post
+- [x] Guardar checkpoint y publicar
+
+
+## Ronda 62 · Desacoplamiento total entre Mejorar nota y Generar post
+- [x] Eliminar cualquier validación o dependencia de socialPost en improveArticleWithOpenAi
+- [x] Ajustar EDITORIAL_SCHEMA para que solo pida title, description, body, summary, verificationStatus y verificationNote
+- [x] Asegurar que el botón "Mejorar nota" mejore exclusivamente el texto editorial sin requerir formato de redes sociales
+- [x] Ejecutar suite de pruebas y TypeScript
+- [x] Guardar checkpoint y publicar

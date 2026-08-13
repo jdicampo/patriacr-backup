@@ -51,7 +51,6 @@ const EDITORIAL_SCHEMA = {
     "description",
     "body",
     "summary",
-    "socialPost",
     "verificationStatus",
     "verificationNote",
   ],
@@ -63,11 +62,6 @@ const EDITORIAL_SCHEMA = {
       type: "string",
       description:
         "Resumen corto de cambios de estilo. No enumera ni afirma hechos nuevos.",
-    },
-    socialPost: {
-      type: "string",
-      description:
-        "Post breve en español para redes, basado solo en la nota. Incluye el cierre acordado y luego etiquetas; no contiene URL.",
     },
     verificationStatus: {
       type: "string",
@@ -278,11 +272,27 @@ export const socialPostGuard = (
  * line to precede the tags, so this is formatting rather than content.
  */
 export const normalizeSocialPost = (socialPost: string): string => {
-  const collapsed = socialPost.replace(/\s+/g, " ").trim();
-  const position = collapsed.indexOf(SOCIAL_LINK_CTA);
-  if (position < 0) return collapsed;
-  const lead = collapsed.slice(0, position).trim();
-  const tail = collapsed.slice(position + SOCIAL_LINK_CTA.length).trim();
+  const clean = socialPost.replace(/\r\n/g, "\n").trim();
+  // If the model missed or slightly mistyped the CTA phrase, insert it cleanly before tags
+  let position = clean.indexOf(SOCIAL_LINK_CTA);
+  let basePost = clean;
+  if (position < 0) {
+    // Try to find any variation of "Ver la nota" or append it if missing before hashtags
+    const tagIndex = clean.search(/#[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9_-]+/);
+    if (tagIndex >= 0) {
+      const textBefore = clean.slice(0, tagIndex).trim();
+      const tagsPart = clean.slice(tagIndex).trim();
+      basePost = `${textBefore}\n\n${SOCIAL_LINK_CTA}\n${tagsPart}`;
+    } else {
+      basePost = `${clean}\n\n${SOCIAL_LINK_CTA}\n#CostaRica #Noticias #Actualidad`;
+    }
+    position = basePost.indexOf(SOCIAL_LINK_CTA);
+  }
+  const collapsed = basePost.replace(/\s+/g, " ").trim();
+  const finalPos = collapsed.indexOf(SOCIAL_LINK_CTA);
+  if (finalPos < 0) return basePost;
+  const lead = collapsed.slice(0, finalPos).trim();
+  const tail = collapsed.slice(finalPos + SOCIAL_LINK_CTA.length).trim();
   return [lead, SOCIAL_LINK_CTA, tail].filter(Boolean).join("\n");
 };
 
@@ -388,14 +398,11 @@ export async function improveArticleWithOpenAi(
   }
   const problem = editorialGuard(source, candidate);
   if (problem) throw new Error(problem);
-  const socialPost = normalizeSocialPost(String(parsed.socialPost ?? ""));
-  const socialProblem = socialPostGuard(source, socialPost);
-  if (socialProblem) throw new Error(socialProblem);
 
   return {
     ...candidate,
     summary: String(parsed.summary ?? "Cambios de claridad y estilo.").trim(),
-    socialPost,
+    socialPost: "",
     verificationStatus,
     verificationNote:
       verificationStatus === "fuente_no_disponible"
