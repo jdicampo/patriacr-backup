@@ -1303,4 +1303,4 @@ EOF
 - [x] Auditar carga inicial de AdSense, Google Analytics, Meta Pixel y suscripción
 - [x] Diferir scripts de terceros hasta que la portada termine de cargar
 - [x] Retrasar el pop-up sin impedir la suscripción ni afectar el diseño editorial
-- [ ] Medir PageSpeed, verificar estabilidad visual y publicar
+- [x] Medir PageSpeed, verificar estabilidad visual y publicar
