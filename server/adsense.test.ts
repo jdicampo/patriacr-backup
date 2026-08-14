@@ -17,6 +17,7 @@ const read = (relative: string) =>
   readFileSync(join(process.cwd(), relative), "utf8");
 
 const indexHtml = read("client/index.html");
+const deferredThirdParties = read("client/src/components/DeferredThirdPartyScripts.tsx");
 const adSenseUnit = read("client/src/components/AdSenseUnit.tsx");
 const adSlot = read("client/src/components/AdSlot.tsx");
 const articlePage = read("client/src/pages/Article.tsx");
@@ -30,10 +31,11 @@ const settingsPage = read("client/src/pages/admin/Settings.tsx");
 const PUBLISHER = "ca-pub-3027867043533831";
 
 describe("cargador de AdSense en el documento", () => {
-  it("declara el publisher una sola vez, sin duplicar la biblioteca", () => {
-    const loaders = indexHtml.match(/adsbygoogle\.js/g) ?? [];
+  it("declara el publisher una sola vez en el cargador diferido", () => {
+    const loaders = deferredThirdParties.match(/adsbygoogle\.js/g) ?? [];
     expect(loaders).toHaveLength(1);
-    expect(indexHtml).toContain(`adsbygoogle.js?client=${PUBLISHER}`);
+    expect(deferredThirdParties).toContain(`adsbygoogle.js?client=${PUBLISHER}`);
+    expect(indexHtml).not.toContain("pagead2.googlesyndication.com/pagead/js/adsbygoogle.js");
   });
 
   it("mantiene la meta de verificacion de la cuenta", () => {

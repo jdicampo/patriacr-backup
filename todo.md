@@ -1297,4 +1297,10 @@ EOF
 - [x] Optimizar entrega de imágenes y cargar de forma prioritaria solo la portada principal
 - [x] Separar el código del dashboard y las fuentes administrativas de la portada pública
 - [x] Reservar espacio estable para recursos visuales y bloques dinámicos
-- [ ] Medir el resultado, verificar calidad visual y publicar
+- [x] Medir el resultado, verificar calidad visual y publicar
+
+## Ronda 71 · Optimización autorizada de terceros y pop-up
+- [x] Auditar carga inicial de AdSense, Google Analytics, Meta Pixel y suscripción
+- [x] Diferir scripts de terceros hasta que la portada termine de cargar
+- [x] Retrasar el pop-up sin impedir la suscripción ni afectar el diseño editorial
+- [ ] Medir PageSpeed, verificar estabilidad visual y publicar

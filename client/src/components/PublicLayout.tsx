@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SubscribePopup } from "@/components/SubscribePopup";
+import { DeferredThirdPartyScripts } from "@/components/DeferredThirdPartyScripts";
 
 export function PublicLayout({ children }: { children: ReactNode }) {
   return (
@@ -10,6 +11,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
       <main className="flex-1">{children}</main>
       <SiteFooter />
       <SubscribePopup />
+      <DeferredThirdPartyScripts />
     </div>
   );
 }

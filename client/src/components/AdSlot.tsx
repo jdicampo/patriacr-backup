@@ -2,6 +2,7 @@ import { useLocation } from "wouter";
 import { useCallback, useEffect, useState } from "react";
 import { CONFIG_KEYS, type ConfigKey } from "@shared/sections";
 import { AdSenseUnit } from "@/components/AdSenseUnit";
+import { THIRD_PARTY_READY_EVENT } from "@/components/DeferredThirdPartyScripts";
 import { useSiteConfig } from "@/contexts/SiteConfigContext";
 import { useIsMobile } from "@/hooks/useMobile";
 import { configFlag, configValue } from "@/lib/site";
@@ -101,11 +102,20 @@ export function AdSlot({
   useEffect(() => setUnfilled(false), [pathname, placement, slotId]);
   const markUnfilled = useCallback(() => setUnfilled(true), []);
 
-  const live = fill === "adsense" && !unfilled;
+  const [thirdPartyReady, setThirdPartyReady] = useState(() =>
+    Boolean((window as Window & { __patriacrThirdPartyReady?: boolean }).__patriacrThirdPartyReady)
+  );
+  useEffect(() => {
+    const markReady = () => setThirdPartyReady(true);
+    window.addEventListener(THIRD_PARTY_READY_EVENT, markReady);
+    return () => window.removeEventListener(THIRD_PARTY_READY_EVENT, markReady);
+  }, []);
+
+  const live = thirdPartyReady && fill === "adsense" && !unfilled;
   // An unfilled unit falls back to the house creative, but only if house ads are
   // switched on; otherwise the well collapses to the plain labelled frame.
   const house =
-    fill === "house" || (fill === "adsense" && unfilled && houseEnabled);
+    thirdPartyReady && (fill === "house" || (fill === "adsense" && unfilled && houseEnabled));
   const creative = HOUSE_CREATIVES[placement];
   const isMobile = useIsMobile();
   // The 5:1 leaderboard is unreadable on a phone, so the top well falls back to
