@@ -1309,10 +1309,10 @@ EOF
 - [x] Auditar fuentes, CSS crítico, CLS y JavaScript aún señalados por PageSpeed
 - [x] Optimizar tipografías y CSS sin alterar la identidad visual
 - [x] Reducir desplazamientos y carga pública innecesaria
-- [ ] Medir PageSpeed y publicar una versión en rango amarillo
+- [x] Medir PageSpeed y publicar una versión en rango amarillo
 
 ## Ronda 73 · Creatividades publicitarias ligeras
 - [x] Medir dimensiones y peso de las creatividades actuales
 - [x] Generar variantes WebP específicas para encabezado, lateral y móvil
 - [x] Cargar la creatividad optimizada sin competir con la noticia principal
-- [ ] Verificar visualmente y medir el efecto en PageSpeed
+- [x] Verificar visualmente y medir el efecto en PageSpeed
