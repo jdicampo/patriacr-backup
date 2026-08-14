@@ -39,3 +39,7 @@ La corrida posterior iniciada a las 03:05 UTC incorpora además el logo WebP y e
 ## Resultado de la última corrida
 
 Google consolidó la corrida de las 03:05 UTC en 85/100: FCP 2.1 s, LCP 3.75 s, TBT 0 ms, CLS 0.02 y Speed Index 4.21 s. Las oportunidades restantes reportadas son 300 ms de CSS bloqueante, 108 KiB de entrega de imágenes y 113 KiB de JavaScript sin usar. La traza todavía lista `sonner`, pero la versión publicada ya expone el logo WebP; el siguiente diagnóstico localizó imports estáticos de `sonner` en el pie y la suscripción diferidos.
+
+La medición iniciada a las 03:09 UTC corresponde al pie y la suscripción diferidos por separado. Google todavía no había consolidado el valor al último sondeo, por lo que se mantiene pendiente antes de cerrar la ronda.
+
+Google consolidó esa corrida en 89/100: FCP 2.1 s, LCP 3.31 s, TBT 0 ms, CLS 0.02 y Speed Index 3.54 s. La diferencia para verde es marginal. Permanecen 310 ms de CSS bloqueante, 50 KiB de imágenes optimizables y 113 KiB de JavaScript señalado como no usado; se priorizará reducir la variante móvil del titular y del logo sin cambiar la composición.

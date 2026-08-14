@@ -34,8 +34,8 @@ export async function createArticleImageVariantsFromUrl(
     .toBuffer();
   const mobile = await normalized
     .clone()
-    .resize({ width: 640, withoutEnlargement: true })
-    .webp({ quality: 76, effort: 5 })
+    .resize({ width: 576, withoutEnlargement: true })
+    .webp({ quality: 72, effort: 6 })
     .toBuffer();
 
   const cardStored = await storagePut(
