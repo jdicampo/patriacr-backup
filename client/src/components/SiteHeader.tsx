@@ -21,7 +21,7 @@ function ExchangeRateWidget({ variant }: { variant: "desktop" | "mobile" }) {
 
   if (variant === "desktop") {
     return (
-      <div className="mt-2 hidden items-center gap-2 rounded-sm border-t border-border/70 pt-1.5 text-[0.68rem] uppercase tracking-[0.12em] text-muted-foreground/80 md:flex">
+      <div className="mt-2 hidden items-center justify-end gap-2 rounded-sm border-t border-border/70 pt-1.5 text-[0.68rem] uppercase tracking-[0.12em] text-muted-foreground/80 md:flex">
         <span className="font-semibold text-foreground/75">BCCR:</span>
         <span>Compra: <strong className="font-mono font-medium text-foreground">₡{compra.toFixed(2)}</strong></span>
         <span className="text-muted-foreground/35">|</span>
@@ -119,7 +119,7 @@ export function SiteHeader() {
           </Link>
         </div>
 
-        <div className="hidden flex-1 flex-col items-end gap-2 md:flex">
+        <div className="hidden flex-col items-end gap-2 md:ml-auto md:flex md:w-[34%]">
           <ExchangeRateWidget variant="desktop" />
           <p className="max-w-xs text-right text-sm italic text-muted-foreground">
             {tagline}

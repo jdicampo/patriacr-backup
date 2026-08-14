@@ -1280,3 +1280,9 @@ EOF
 - [x] Mover el widget desktop del BCCR al lado derecho del encabezado
 - [x] Mantener una sola versión responsive y ajustar la alineación visual
 - [x] Verificar desktop y mobile y publicar
+
+
+## Ronda 68 · Corrección real de posición del tipo de cambio
+- [x] Localizar el bloque desktop que sigue debajo del logo
+- [x] Moverlo al contenedor derecho y eliminar la instancia izquierda
+- [x] Verificar desktop y mobile y publicar
