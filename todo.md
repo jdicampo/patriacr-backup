@@ -1335,3 +1335,14 @@ EOF
 - [x] Reducir CSS y JavaScript inicial sin cambiar la composición
 - [x] Cargar el tipo de cambio tras la primera pintura
 - [ ] Medir PageSpeed móvil, verificar visualmente y publicar
+
+## Ronda 77 · Revisión editorial de notas recientes
+- [x] Revisar título, fuente, contenido, imagen, estado y calificación de las notas 649, 650 y 651
+- [x] Ajustar hacia abajo la calificación interna según la relevancia de cada nota
+- [x] Confirmar el resultado y publicar los ajustes de calificación
+
+## Ronda 78 · Portadas optimizadas obligatorias
+- [x] Auditar las portadas y variantes de las notas 649, 650 y 651
+- [x] Requerir una portada original y variantes WebP antes de permitir publicar una nota futura
+- [x] Reparar las portadas y las tres variantes de las notas 649, 650 y 651 sin generar imágenes nuevas
+- [x] Probar el flujo de publicación, verificar visualmente y publicar
