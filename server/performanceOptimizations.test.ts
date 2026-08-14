@@ -12,6 +12,9 @@ const variants = read("server/imageVariants.ts");
 const thirdParties = read("client/src/components/DeferredThirdPartyScripts.tsx");
 const adSlot = read("client/src/components/AdSlot.tsx");
 const subscribePopup = read("client/src/components/SubscribePopup.tsx");
+const houseAds = read("client/src/lib/houseAds.ts");
+const publicLayout = read("client/src/components/PublicLayout.tsx");
+const globalStyles = read("client/src/index.css");
 
 describe("optimizaciones de rendimiento de portada", () => {
   it("conserva la portada original y guarda derivados WebP para titular y tarjetas", () => {
@@ -51,5 +54,23 @@ describe("optimizaciones de rendimiento de portada", () => {
     expect(subscribePopup).toContain("FALLBACK_DELAY_MS = 60_000");
     expect(subscribePopup).toContain("INTERACTION_DELAY_MS = 3_000");
     expect(subscribePopup).toContain('window.addEventListener("scroll", onInteraction');
+  });
+
+  it("sirve fuentes editoriales locales y evita la hoja externa que bloquea el renderizado", () => {
+    expect(documentHtml).not.toContain("fonts.googleapis.com/css2");
+    expect(documentHtml).toContain("playfair-display-latin_16fd4c8a.woff2");
+    expect(documentHtml).toContain("source-sans-3-latin_90ef19ce.woff2");
+    expect(globalStyles).toContain('font-family: "Patria Playfair"');
+    expect(globalStyles).toContain('font-display: fallback');
+  });
+
+  it("usa creatividades WebP livianas con geometría explícita y no carga el pie en la pintura inicial", () => {
+    expect(houseAds).toContain("clc-leaderboard_e1b0c261.webp");
+    expect(houseAds).toContain("clc-mobile_2c6c65c1.webp");
+    expect(houseAds).toContain("HOUSE_CREATIVE_DIMENSIONS");
+    expect(adSlot).toContain("width={dimensions.width}");
+    expect(adSlot).toContain('decoding="async"');
+    expect(publicLayout).toContain("supportingUiReady");
+    expect(publicLayout).toContain("2_500");
   });
 });

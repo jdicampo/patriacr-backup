@@ -1,18 +1,17 @@
-import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
 import { Route, Switch, useLocation } from "wouter";
-import { lazy, Suspense, useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { shouldTrack, trackPageView } from "./lib/metaPixel";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { SiteConfigProvider } from "./contexts/SiteConfigContext";
 import Home from "./pages/Home";
-import Section from "./pages/Section";
-import Article from "./pages/Article";
-import Archive from "./pages/Archive";
-import Contact from "./pages/Contact";
-import EditorialPrinciples from "./pages/EditorialPrinciples";
+const Section = lazy(() => import("./pages/Section"));
+const Article = lazy(() => import("./pages/Article"));
+const Archive = lazy(() => import("./pages/Archive"));
+const Contact = lazy(() => import("./pages/Contact"));
+const EditorialPrinciples = lazy(() => import("./pages/EditorialPrinciples"));
 
 const Overview = lazy(() => import("./pages/admin/Overview"));
 const ReviewQueue = lazy(() => import("./pages/admin/ReviewQueue"));
@@ -24,9 +23,28 @@ const Social = lazy(() => import("./pages/admin/Social"));
 const Subscribers = lazy(() => import("./pages/admin/Subscribers"));
 const Messages = lazy(() => import("./pages/admin/Messages"));
 const Settings = lazy(() => import("./pages/admin/Settings"));
+const Toaster = lazy(() => import("@/components/ui/sonner").then(module => ({ default: module.Toaster })));
 
 function RouteLoading() {
   return <div className="min-h-screen bg-background" aria-busy="true" />;
+}
+
+function DeferredToaster() {
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const activate = () => setReady(true);
+    const timeout = window.setTimeout(activate, 2_500);
+    window.addEventListener("pointerdown", activate, { once: true, passive: true });
+    window.addEventListener("keydown", activate, { once: true });
+    return () => {
+      window.clearTimeout(timeout);
+      window.removeEventListener("pointerdown", activate);
+      window.removeEventListener("keydown", activate);
+    };
+  }, []);
+
+  return ready ? <Suspense fallback={null}><Toaster /></Suspense> : null;
 }
 
 function Router() {
@@ -74,7 +92,7 @@ function App() {
       <ThemeProvider defaultTheme="light">
         <TooltipProvider>
           <SiteConfigProvider>
-            <Toaster />
+            <DeferredToaster />
             <Router />
           </SiteConfigProvider>
         </TooltipProvider>

@@ -1304,3 +1304,15 @@ EOF
 - [x] Diferir scripts de terceros hasta que la portada termine de cargar
 - [x] Retrasar el pop-up sin impedir la suscripción ni afectar el diseño editorial
 - [x] Medir PageSpeed, verificar estabilidad visual y publicar
+
+## Ronda 72 · Rendimiento móvil en rango amarillo
+- [x] Auditar fuentes, CSS crítico, CLS y JavaScript aún señalados por PageSpeed
+- [x] Optimizar tipografías y CSS sin alterar la identidad visual
+- [x] Reducir desplazamientos y carga pública innecesaria
+- [ ] Medir PageSpeed y publicar una versión en rango amarillo
+
+## Ronda 73 · Creatividades publicitarias ligeras
+- [x] Medir dimensiones y peso de las creatividades actuales
+- [x] Generar variantes WebP específicas para encabezado, lateral y móvil
+- [x] Cargar la creatividad optimizada sin competir con la noticia principal
+- [ ] Verificar visualmente y medir el efecto en PageSpeed

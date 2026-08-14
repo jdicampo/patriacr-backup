@@ -10,6 +10,7 @@ import {
   HOUSE_AD_URL,
   HOUSE_ADVERTISER,
   HOUSE_CREATIVES,
+  HOUSE_CREATIVE_DIMENSIONS,
   HOUSE_MOBILE_TOP,
   PLACEMENT_RATIO,
   resolveAdFill,
@@ -123,6 +124,7 @@ export function AdSlot({
   // their own, so this only affects the house artwork.
   const useMobileTop = placement === "top" && isMobile;
   const houseImage = useMobileTop ? HOUSE_MOBILE_TOP.image : creative.image;
+  const dimensions = useMobileTop ? HOUSE_MOBILE_TOP : HOUSE_CREATIVE_DIMENSIONS[placement];
   const ratio = useMobileTop
     ? HOUSE_MOBILE_TOP.ratio
     : PLACEMENT_RATIO[placement];
@@ -171,7 +173,10 @@ export function AdSlot({
             <img
               src={houseImage}
               alt={creative.alt}
+              width={dimensions.width}
+              height={dimensions.height}
               loading="lazy"
+              decoding="async"
               className="block h-full w-full object-cover"
               style={{ aspectRatio: ratio }} />
           </a>

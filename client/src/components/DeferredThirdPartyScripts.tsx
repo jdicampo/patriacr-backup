@@ -40,6 +40,12 @@ function activateThirdParties() {
   target.gtag("config", "G-1RV42TWQVY");
   appendScript("patriacr-analytics-loader", "https://www.googletagmanager.com/gtag/js?id=G-1RV42TWQVY");
 
+  const umamiEndpoint = import.meta.env.VITE_ANALYTICS_ENDPOINT;
+  const umamiWebsiteId = import.meta.env.VITE_ANALYTICS_WEBSITE_ID;
+  if (umamiEndpoint && umamiWebsiteId) {
+    appendScript("patriacr-umami-loader", `${umamiEndpoint}/umami`, { "data-website-id": umamiWebsiteId });
+  }
+
   if (!target.fbq) {
     const queued: NonNullable<ThirdPartyWindow["fbq"]> = (...args: unknown[]): void => {
       const current = target.fbq;
