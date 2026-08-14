@@ -11,7 +11,11 @@ import {
   getConfigMap,
   startAutomationRun,
 } from "./newsroomDb";
-import { runNewsroom, type NewsroomSlot } from "./newsroom";
+import {
+  runNewsroom,
+  type NewsroomSlot,
+  type SectionRunResult,
+} from "./newsroom";
 import { EXECUTIVE_SLOT_SECTIONS } from "./newsroom";
 import { handleScheduledSocial } from "./scheduledSocial";
 import { notifyOwner } from "./_core/notification";
@@ -63,6 +67,17 @@ export function newsroomNotificationPayload(input: {
     content: `La edición de ${label[input.slot]} creó ${input.created} nota${input.created === 1 ? "" : "s"}. Publicadas: ${input.published}; pendientes: ${input.held}. Secciones: ${input.sections.join(", ")}.`,
   };
 }
+
+/**
+ * A completed HTTP request is not necessarily a completed newsroom. Returning a
+ * business-failure status keeps the Heartbeat history truthful when an upstream
+ * dependency prevents one or more sections from being drafted. It deliberately
+ * uses 424 rather than a retryable 5xx, because the next scheduled edition can
+ * retry safely without immediately duplicating the sections that did succeed.
+ */
+export const newsroomResultHttpStatus = (
+  results: Pick<SectionRunResult, "error">[]
+): 200 | 424 => (results.some(result => result.error) ? 424 : 200);
 
 /**
  * Heartbeat callback. Generates the drafts for one slot/batch and records the
@@ -147,8 +162,9 @@ export async function handleScheduledNewsroom(req: Request, res: Response) {
         console.warn("[scheduled] No se pudo entregar la notificación de noticias");
       }
     }
-    res.json({
-      ok: true,
+    const httpStatus = newsroomResultHttpStatus(results);
+    res.status(httpStatus).json({
+      ok: httpStatus === 200,
       slot,
       sections,
       created,

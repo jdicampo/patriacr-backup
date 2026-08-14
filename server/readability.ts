@@ -18,7 +18,7 @@
  * must never touch facts, names, figures or quotes: that is enforced by comparing
  * the figures in both versions before accepting the result.
  */
-import { invokeLLM } from "./_core/llm";
+import { invokeNewsroomLLM } from "./newsroomLlm";
 import { stripNeedlessExplanations } from "./needlessExplanations";
 
 /** Cheap model: this is a language pass, not research. */
@@ -135,7 +135,7 @@ export const buildReviewUser = (draft: {
     draft.body,
   ].join("\n");
 
-const textOf = (result: Awaited<ReturnType<typeof invokeLLM>>): string => {
+const textOf = (result: Awaited<ReturnType<typeof invokeNewsroomLLM>>): string => {
   const content = result.choices?.[0]?.message?.content;
   if (typeof content === "string") return content;
   if (Array.isArray(content)) {
@@ -308,7 +308,7 @@ export async function reviewReadability(draft: {
 
   try {
     // --- Step 1: inventory ---
-    const inventory = await invokeLLM({
+    const inventory = await invokeNewsroomLLM({
       model: REVIEW_MODEL,
       messages: [
         { role: "system", content: buildJargonSystem() },
@@ -335,7 +335,7 @@ export async function reviewReadability(draft: {
     }
 
     // --- Step 2: rewrite ---
-    const rewrite = await invokeLLM({
+    const rewrite = await invokeNewsroomLLM({
       model: REVIEW_MODEL,
       messages: [
         { role: "system", content: buildRewriteSystem(needed) },

@@ -308,7 +308,10 @@ const fetchWithBackoff = async (
   for (let attempt = 0; attempt <= RETRY_MAX_RETRIES; attempt++) {
     try {
       const response = await fetch(url, init);
-      if (response.ok || attempt === RETRY_MAX_RETRIES) {
+      // A 412 is a precondition/availability rejection, not a transient network
+      // failure. Retrying it delays the caller and can exhaust a Heartbeat window
+      // without changing the outcome; higher-level flows may choose a fallback.
+      if (response.ok || response.status === 412 || attempt === RETRY_MAX_RETRIES) {
         return response;
       }
 

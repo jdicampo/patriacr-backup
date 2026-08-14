@@ -1258,3 +1258,9 @@ EOF
 - [x] Revisar programación, configuración, destinatarios y ejecuciones recientes
 - [x] Identificar y corregir la causa sin enviar notificaciones de prueba
 - [x] Verificar que la próxima ejecución quede habilitada y publicar el resultado
+
+## Ronda 80 · Auditoría completa de automatizaciones
+- [x] Revisar tareas programadas, autenticación de callbacks y registros del servidor
+- [x] Aislar la respuesta exacta de la generación automática sin asumir un problema de créditos
+- [x] Corregir el componente técnico que impide crear noticias o notificaciones
+- [ ] Verificar la próxima ejecución habilitada y publicar el diagnóstico

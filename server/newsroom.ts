@@ -16,7 +16,7 @@ import {
   requiresApproval,
 } from "../shared/reviewSources";
 import { reviewReadability } from "./readability";
-import { invokeLLM } from "./_core/llm";
+import { invokeNewsroomLLM } from "./newsroomLlm";
 import { verifyDraft, type FactCheckVerdict } from "./factCheck";
 import {
   buildEditorialGuidelines,
@@ -45,6 +45,17 @@ import {
 
 /** The model is fixed by product requirement — do not substitute. */
 export const NEWSROOM_MODEL = "gpt-5-mini";
+
+/**
+ * The readability rewrite only matters before an unattended publication. When
+ * images are intentionally manual, every automated note remains pending and the
+ * editor can review its wording before publishing; spending extra model calls in
+ * that state only makes the scheduled callback slower.
+ */
+export const shouldRunAutomaticReadability = (
+  autoPublish: boolean,
+  withImages: boolean
+): boolean => autoPublish && withImages;
 
 /**
  * Openings that mark a line as image metadata rather than a headline, plus the
@@ -471,7 +482,7 @@ export async function generateDraftsForSection(
 ): Promise<DraftPayload[]> {
   if (items.length === 0) return [];
 
-  const result = await invokeLLM({
+  const result = await invokeNewsroomLLM({
     model: NEWSROOM_MODEL,
     messages: [
       { role: "system", content: buildSystemPrompt() },
@@ -813,11 +824,18 @@ export async function runNewsroomForSection(
       // Readability pass: the finished note is read the way a reader would read
       // it, and technical terms left unexplained are explained in place. Runs
       // after the cleanup steps so the reviewer sees the text that would publish.
-      const review = await reviewReadability({
-        title: cleanTitle,
-        description: cleanDescription,
-        body: cleanBody,
-      });
+      const review = shouldRunAutomaticReadability(autoPublish, withImages)
+        ? await reviewReadability({
+            title: cleanTitle,
+            description: cleanDescription,
+            body: cleanBody,
+          })
+        : {
+            clear: true,
+            jargon: [],
+            rewritten: null,
+            note: "La nota queda pendiente de revisión editorial antes de publicarse.",
+          };
       const title = review.rewritten?.title.trim().slice(0, 290) ?? cleanTitle;
       const description =
         review.rewritten?.description.slice(0, 800) ?? cleanDescription;
