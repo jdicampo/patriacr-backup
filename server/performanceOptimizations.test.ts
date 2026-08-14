@@ -68,9 +68,7 @@ describe("optimizaciones de rendimiento de portada", () => {
     expect(documentHtml).toContain("source-sans-3-latin_90ef19ce.woff2");
     expect(globalStyles).toContain('font-family: "Patria Playfair"');
     expect(globalStyles).toContain('font-display: optional');
-    expect(documentHtml).toContain('id="patriacr-critical-css"');
-    expect(mainEntry).toContain('import("./index.css")');
-    expect(mainEntry).toContain("requestAnimationFrame");
+    expect(mainEntry).toContain('import "./index.css"');
   });
 
   it("usa creatividades WebP livianas con geometría explícita y no carga el pie en la pintura inicial", () => {

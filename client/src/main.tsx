@@ -6,13 +6,7 @@ import { createRoot } from "react-dom/client";
 import superjson from "superjson";
 import App from "./App";
 import { startLogin } from "./const";
-
-// El CSS completo sigue cargándose enseguida, pero después de que el estilo mínimo
-// de la portada permita la primera pintura. Así no bloquea el LCP en móvil.
-const loadFullStyles = () => import("./index.css");
-if (typeof window !== "undefined") {
-  window.requestAnimationFrame(() => void loadFullStyles());
-}
+import "./index.css";
 
 const queryClient = new QueryClient();
 
