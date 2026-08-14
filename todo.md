@@ -1263,4 +1263,4 @@ EOF
 - [x] Revisar tareas programadas, autenticación de callbacks y registros del servidor
 - [x] Aislar la respuesta exacta de la generación automática sin asumir un problema de créditos
 - [x] Corregir el componente técnico que impide crear noticias o notificaciones
-- [ ] Verificar la próxima ejecución habilitada y publicar el diagnóstico
+- [x] Verificar la próxima ejecución habilitada y publicar el diagnóstico
