@@ -5,7 +5,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { defineConfig, type Plugin, type ViteDevServer } from "vite";
 import { vitePluginManusRuntime } from "vite-plugin-manus-runtime";
-import cssInjectedByJsPlugin from "vite-plugin-css-injected-by-js";
 
 // =============================================================================
 // Manus Debug Collector - Vite Plugin
@@ -154,7 +153,6 @@ function vitePluginManusDebugCollector(): Plugin {
 const plugins = [
   react(),
   tailwindcss(),
-  cssInjectedByJsPlugin(),
   jsxLocPlugin(),
   vitePluginManusRuntime(),
   vitePluginManusDebugCollector(),
