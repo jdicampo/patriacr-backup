@@ -1316,3 +1316,9 @@ EOF
 - [x] Generar variantes WebP específicas para encabezado, lateral y móvil
 - [x] Cargar la creatividad optimizada sin competir con la noticia principal
 - [x] Verificar visualmente y medir el efecto en PageSpeed
+
+## Ronda 74 · Rendimiento verde en escritorio
+- [x] Medir PageSpeed desktop de la versión actualmente publicada
+- [x] Identificar recursos y geometrías que aún impiden llegar a 90 o más
+- [x] Aplicar optimizaciones específicas de escritorio sin cambiar la apariencia editorial
+- [x] Verificar visualmente, ejecutar pruebas y publicar en verde
