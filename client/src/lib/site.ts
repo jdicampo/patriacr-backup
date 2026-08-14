@@ -3,7 +3,7 @@ import { CONFIG_DEFAULTS, type ConfigKey } from "@shared/sections";
 // Trimmed, transparent, high-resolution nameplate (1056x320, ratio 3.3). The
 // original file was a 500x500 canvas carrying ~36% horizontal and ~82% vertical
 // whitespace, which visually capped how large the mark could render.
-export const LOGO_URL = "/manus-storage/patriacr-logo-wide_f9c58b33.webp";
+export const LOGO_URL = "/manus-storage/patriacr-logo-wide_2429a815.png";
 export const PROMO_IMAGE_FALLBACK =
   "/manus-storage/cloudlearningcenter-promo_ecbe7eb9.png";
 

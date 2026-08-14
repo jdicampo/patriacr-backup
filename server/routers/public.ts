@@ -52,9 +52,6 @@ const toPublicArticle = (row: {
   description: string;
   body: string;
   imageUrl: string | null;
-  imageHeroUrl?: string | null;
-  imageMobileUrl?: string | null;
-  imageCardUrl?: string | null;
   videoUrl?: string | null;
   section: string;
   author: string | null;
@@ -75,9 +72,6 @@ const toPublicArticle = (row: {
   description: row.description,
   body: row.body,
   imageUrl: row.imageUrl,
-  imageHeroUrl: row.imageHeroUrl ?? null,
-  imageMobileUrl: row.imageMobileUrl ?? null,
-  imageCardUrl: row.imageCardUrl ?? null,
   videoUrl: row.videoUrl ?? null,
   section: row.section as SectionKey,
   author: row.author,
@@ -89,18 +83,6 @@ const toPublicArticle = (row: {
   views: row.views,
   publishedAt: row.publishedAt ?? row.createdAt,
 });
-
-/** Homepage/listing payload: cards do not need the full markdown body. */
-const toPublicPreview = (row: Parameters<typeof toPublicArticle>[0]) => {
-  const article = toPublicArticle(row);
-  const wordCount = row.body.trim().split(/\s+/).filter(Boolean).length;
-  const { body: _body, ...preview } = article;
-  return {
-    ...preview,
-    body: "",
-    readingMinutes: Math.max(1, Math.ceil(wordCount / 220)),
-  };
-};
 
 /** Only the settings that are safe to expose to anonymous visitors. */
 const PUBLIC_CONFIG_KEYS = [
@@ -143,33 +125,36 @@ export const publicRouter = router({
   /** Everything the homepage needs in one round trip. */
   homepage: publicProcedure.query(async () => {
     const expiry = await readExpiryWindows();
-    const [top, latest, trending, sectionEntries] = await Promise.all([
-      listPublishedArticles({ limit: 13, orderBy: "rating", maxAgeDays: expiry.home }),
-      listPublishedArticles({ limit: 12, orderBy: "date", maxAgeDays: expiry.home }),
-      listTrendingArticles(6, expiry.home),
-      Promise.all(
-        SECTION_KEYS.map(async section => [
-          section,
-          await listPublishedArticles({
-            section,
-            limit: 4,
-            orderBy: "rating",
-            maxAgeDays: expiry.home,
-          }),
-        ] as const)
-      ),
-    ]);
+    const top = await listPublishedArticles({
+      limit: 13,
+      orderBy: "rating",
+      maxAgeDays: expiry.home,
+    });
+    const latest = await listPublishedArticles({
+      limit: 12,
+      orderBy: "date",
+      maxAgeDays: expiry.home,
+    });
+    const trending = await listTrendingArticles(6, expiry.home);
 
-    const bySection = Object.fromEntries(
-      sectionEntries.map(([section, rows]) => [section, rows.map(toPublicPreview)])
-    ) as Partial<Record<SectionKey, ReturnType<typeof toPublicPreview>[]>>;
+    const bySection: Partial<Record<SectionKey, ReturnType<typeof toPublicArticle>[]>> =
+      {};
+    for (const section of SECTION_KEYS) {
+      const rows = await listPublishedArticles({
+        section,
+        limit: 4,
+        orderBy: "rating",
+        maxAgeDays: expiry.home,
+      });
+      bySection[section] = rows.map(toPublicArticle);
+    }
 
     return {
-      lead: top[0] ? toPublicPreview(top[0]) : null,
-      secondary: top.slice(1, 5).map(toPublicPreview),
-      spotlight: top.slice(5, 13).map(toPublicPreview),
-      latest: latest.map(toPublicPreview),
-      trending: trending.map(toPublicPreview),
+      lead: top[0] ? toPublicArticle(top[0]) : null,
+      secondary: top.slice(1, 5).map(toPublicArticle),
+      spotlight: top.slice(5, 13).map(toPublicArticle),
+      latest: latest.map(toPublicArticle),
+      trending: trending.map(toPublicArticle),
       bySection,
     };
   }),
@@ -281,42 +266,6 @@ export const publicRouter = router({
         why: "ok" as const,
       };
     }),
-
-  exchangeRate: publicProcedure.query(async () => {
-    // Simple in-memory cache for exchange rate (1 hour) to protect BCCR / gometa endpoint
-    const globalCache = globalThis as unknown as {
-      _cachedExchange?: { data: { compra: number; venta: number; date: string }; expiresAt: number };
-    };
-    const now = Date.now();
-    if (globalCache._cachedExchange && globalCache._cachedExchange.expiresAt > now) {
-      return globalCache._cachedExchange.data;
-    }
-
-    try {
-      const res = await fetch("https://apis.gometa.org/tdc/tdc.json", {
-        headers: { Accept: "application/json" },
-      });
-      if (res.ok) {
-        const json = (await res.json()) as { compra?: number; venta?: number; compra_date?: string };
-        const compra = Number(json.compra);
-        const venta = Number(json.venta);
-        if (Number.isFinite(compra) && Number.isFinite(venta)) {
-          const data = {
-            compra,
-            venta,
-            date: json.compra_date || new Date().toISOString().slice(0, 10),
-          };
-          globalCache._cachedExchange = { data, expiresAt: now + 3600_000 };
-          return data;
-        }
-      }
-    } catch {
-      // Fallback below if fetch fails
-    }
-
-    const fallback = { compra: 446.85, venta: 452.18, date: new Date().toISOString().slice(0, 10) };
-    return fallback;
-  }),
 
   article: publicProcedure
     .input(z.object({ slug: z.string().min(1).max(220) }))

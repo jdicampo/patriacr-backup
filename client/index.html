@@ -25,16 +25,83 @@
     <meta name="theme-color" content="#ffffff" />
     <!-- Google AdSense: verificacion del sitio y carga de anuncios -->
     <meta name="google-adsense-account" content="ca-pub-3027867043533831" />
-    <!-- AdSense, Analytics and Meta Pixel are activated after first interaction
-         or a short fallback by DeferredThirdPartyScripts. The account meta remains
-         available to Google crawlers without blocking the initial public render. -->
-    <link rel="preload" href="/manus-storage/playfair-display-latin_16fd4c8a.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/manus-storage/source-sans-3-latin_90ef19ce.woff2" as="font" type="font/woff2" crossorigin />
+    <script
+      async
+      src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3027867043533831"
+      crossorigin="anonymous"></script>
+    <!-- Google Analytics (gtag.js) -->
+    <script
+      async
+      src="https://www.googletagmanager.com/gtag/js?id=G-1RV42TWQVY"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag("js", new Date());
+      gtag("config", "G-1RV42TWQVY");
+    </script>
+    <!-- Meta Pixel: base code. The PageView fired here covers the first load;
+         PatriaCR is a single-page app, so route changes are reported separately
+         from client/src/lib/metaPixel.ts (otherwise only the landing page would
+         ever be counted). -->
+    <script>
+      !(function (f, b, e, v, n, t, s) {
+        if (f.fbq) return;
+        n = f.fbq = function () {
+          n.callMethod
+            ? n.callMethod.apply(n, arguments)
+            : n.queue.push(arguments);
+        };
+        if (!f._fbq) f._fbq = n;
+        n.push = n;
+        n.loaded = !0;
+        n.version = "2.0";
+        n.queue = [];
+        t = b.createElement(e);
+        t.async = !0;
+        t.src = v;
+        s = b.getElementsByTagName(e)[0];
+        s.parentNode.insertBefore(t, s);
+      })(
+        window,
+        document,
+        "script",
+        "https://connect.facebook.net/en_US/fbevents.js"
+      );
+      fbq("init", "2809194482783823");
+      fbq("track", "PageView");
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,800;1,600&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap"
+      rel="stylesheet" />
+    <!-- Dashboard-only typography (Inter + Poppins) for the management console.
+         The public newspaper keeps Playfair Display / Source Sans 3. -->
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@500;600;700;800&display=swap"
+    />
   </head>
 
   <body>
+    <!-- Meta Pixel fallback for browsers with JavaScript disabled. It lives in the
+         body because <noscript> may not contain an <img> inside <head>: placing it
+         there makes the HTML unparseable and breaks the build. -->
+    <noscript
+      ><img
+        height="1"
+        width="1"
+        style="display: none"
+        alt=""
+        src="https://www.facebook.com/tr?id=2809194482783823&ev=PageView&noscript=1" /></noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script
+      defer
+      src="%VITE_ANALYTICS_ENDPOINT%/umami"
+      data-website-id="%VITE_ANALYTICS_WEBSITE_ID%"></script>
   </body>
 
 </html>

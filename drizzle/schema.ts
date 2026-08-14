@@ -71,12 +71,6 @@ export const articles = mysqlTable(
     /** Full article body in markdown. */
     body: text("body").notNull(),
     imageUrl: text("imageUrl"),
-    /** Wide optimized derivative used by the primary story without replacing the original cover. */
-    imageHeroUrl: text("imageHeroUrl"),
-    /** Mobile-specific wide derivative for the homepage lead, preserving the original cover. */
-    imageMobileUrl: text("imageMobileUrl"),
-    /** Optimized derivative used by compact cards; original cover remains imageUrl. */
-    imageCardUrl: text("imageCardUrl"),
     imagePrompt: text("imagePrompt"),
     /**
      * Provenance of the cover image. `free-photo` means a genuine freely

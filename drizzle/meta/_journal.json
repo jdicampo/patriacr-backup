@@ -71,27 +71,6 @@
       "when": 1786570173864,
       "tag": "0009_stiff_anita_blake",
       "breakpoints": true
-    },
-    {
-      "idx": 10,
-      "version": "5",
-      "when": 1786670503649,
-      "tag": "0010_icy_justice",
-      "breakpoints": true
-    },
-    {
-      "idx": 11,
-      "version": "5",
-      "when": 1786670930092,
-      "tag": "0011_mighty_jack_flag",
-      "breakpoints": true
-    },
-    {
-      "idx": 12,
-      "version": "5",
-      "when": 1786675060753,
-      "tag": "0012_conscious_warbound",
-      "breakpoints": true
     }
   ]
 }

@@ -14,6 +14,7 @@ import {
 import { runNewsroom, type NewsroomSlot } from "./newsroom";
 import { EXECUTIVE_SLOT_SECTIONS } from "./newsroom";
 import { handleScheduledSocial } from "./scheduledSocial";
+import { notifyOwner } from "./_core/notification";
 
 /**
  * Each daily edition is split into two callbacks so a single invocation stays
@@ -43,17 +44,39 @@ const resolveSections = (raw: unknown): SectionKey[] => {
   return [...SECTION_KEYS];
 };
 
+export function newsroomNotificationPayload(input: {
+  slot: NewsroomSlot;
+  created: number;
+  published: number;
+  held: number;
+  sections: SectionKey[];
+}) {
+  const label: Record<NewsroomSlot, string> = {
+    morning: "mañana",
+    midday: "mediodía",
+    night: "noche",
+    executive: "Ejecutivo",
+    manual: "manual",
+  };
+  return {
+    title: `PatriaCR | ${input.created} nota${input.created === 1 ? "" : "s"} nueva${input.created === 1 ? "" : "s"}`,
+    content: `La edición de ${label[input.slot]} creó ${input.created} nota${input.created === 1 ? "" : "s"}. Publicadas: ${input.published}; pendientes: ${input.held}. Secciones: ${input.sections.join(", ")}.`,
+  };
+}
+
 /**
  * Heartbeat callback. Generates the drafts for one slot/batch and records the
  * outcome in `automation_runs` so the dashboard can show the history.
  */
 export async function handleScheduledNewsroom(req: Request, res: Response) {
+  let isCron = false;
   try {
     const caller = await sdk.authenticateRequest(req);
     if (!caller.isCron && caller.role !== "admin") {
       res.status(403).json({ error: "cron-or-admin-only" });
       return;
     }
+    isCron = Boolean(caller.isCron);
   } catch {
     res.status(403).json({ error: "unauthenticated" });
     return;
@@ -107,6 +130,22 @@ export async function handleScheduledNewsroom(req: Request, res: Response) {
         sectionsProcessed: results.length,
         detail: JSON.stringify(results),
       });
+    }
+    // Las corridas iniciadas desde el panel no deben producir un aviso. Solo
+    // notificamos al propietario después de que un cron real cree contenido.
+    if (isCron && created > 0) {
+      const delivered = await notifyOwner(
+        newsroomNotificationPayload({
+          slot,
+          created,
+          published,
+          held,
+          sections,
+        })
+      );
+      if (!delivered) {
+        console.warn("[scheduled] No se pudo entregar la notificación de noticias");
+      }
     }
     res.json({
       ok: true,

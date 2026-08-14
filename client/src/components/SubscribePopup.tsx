@@ -9,8 +9,6 @@ import { LOGO_URL, configFlag, configValue } from "@/lib/site";
 import { trpc } from "@/lib/trpc";
 
 const STORAGE_KEY = "patriacr:newsletter-popup";
-const FALLBACK_DELAY_MS = 60_000;
-const INTERACTION_DELAY_MS = 3_000;
 
 /**
  * Newsletter capture shown shortly after the first page load. Dismissals and
@@ -28,31 +26,8 @@ export function SubscribePopup() {
     if (!enabled) return;
     if (typeof window === "undefined") return;
     if (window.localStorage.getItem(STORAGE_KEY)) return;
-    let shown = false;
-    let interactionTimer: number | undefined;
-    const show = () => {
-      if (shown) return;
-      shown = true;
-      setOpen(true);
-    };
-    const onInteraction = () => {
-      if (interactionTimer !== undefined) return;
-      interactionTimer = window.setTimeout(show, INTERACTION_DELAY_MS);
-      window.removeEventListener("pointerdown", onInteraction);
-      window.removeEventListener("keydown", onInteraction);
-      window.removeEventListener("scroll", onInteraction);
-    };
-    window.addEventListener("pointerdown", onInteraction, { once: true, passive: true });
-    window.addEventListener("keydown", onInteraction, { once: true });
-    window.addEventListener("scroll", onInteraction, { once: true, passive: true });
-    const fallback = window.setTimeout(show, FALLBACK_DELAY_MS);
-    return () => {
-      window.clearTimeout(fallback);
-      if (interactionTimer !== undefined) window.clearTimeout(interactionTimer);
-      window.removeEventListener("pointerdown", onInteraction);
-      window.removeEventListener("keydown", onInteraction);
-      window.removeEventListener("scroll", onInteraction);
-    };
+    const timer = window.setTimeout(() => setOpen(true), 2600);
+    return () => window.clearTimeout(timer);
   }, [enabled]);
 
   const dismiss = (remember = true) => {

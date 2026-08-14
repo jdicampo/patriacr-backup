@@ -30,9 +30,6 @@ import {
   insertArticle,
   listRecentTitles,
 } from "./newsroomDb";
-import { getDb } from "./db";
-import { articles } from "../drizzle/schema";
-import { eq } from "drizzle-orm";
 import { applyInitialSourceRating } from "../shared/sourceRatings";
 import {
   collectFreshItems,
@@ -790,22 +787,6 @@ export async function runNewsroomForSection(
       if (!originUrl) {
         console.error(
           `[newsroom] ${section}: "${draft.title.slice(0, 60)}" cito un item sin enlace; descartada.`
-        );
-        continue;
-      }
-
-      // Hard database check: prevent inserting a story whose source URL is already stored
-      const dbInstance = await getDb();
-      const existingSameUrl = dbInstance
-        ? await dbInstance
-            .select({ id: articles.id })
-            .from(articles)
-            .where(eq(articles.sourceUrl, originUrl))
-            .limit(1)
-        : [];
-      if (existingSameUrl.length > 0) {
-        console.info(
-          `[newsroom] ${section}: "${draft.title.slice(0, 60)}" ya existe en la base (sourceUrl duplicada); descartada.`
         );
         continue;
       }

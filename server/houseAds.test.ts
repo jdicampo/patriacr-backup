@@ -59,7 +59,7 @@ describe("house creatives", () => {
   it("defines artwork, alt text and a CTA for every placement", () => {
     for (const placement of PLACEMENTS) {
       const creative = HOUSE_CREATIVES[placement];
-      expect(creative.image).toMatch(/^\/manus-storage\/.+\.webp$/);
+      expect(creative.image).toMatch(/^\/manus-storage\/.+\.png$/);
       expect(creative.alt.length).toBeGreaterThan(20);
       expect(creative.cta.trim()).not.toBe("");
     }
@@ -83,7 +83,7 @@ describe("house creatives", () => {
   });
 
   it("keeps a taller creative for the top well on phones", () => {
-    expect(HOUSE_MOBILE_TOP.image).toMatch(/^\/manus-storage\/.+\.webp$/);
+    expect(HOUSE_MOBILE_TOP.image).toMatch(/^\/manus-storage\/.+\.png$/);
     const mobileRatio = Number(HOUSE_MOBILE_TOP.ratio.split("/")[0]);
     const desktopRatio = Number(PLACEMENT_RATIO.top.split("/")[0]);
     // A lower width:height ratio means more vertical room for the copy.
@@ -95,9 +95,8 @@ describe("house creatives", () => {
       join(process.cwd(), "client", "src", "components", "AdSlot.tsx"),
       "utf8"
     );
-    expect(component).toContain('<source media="(max-width: 767px)"');
-    expect(component).toContain('srcSet={HOUSE_MOBILE_TOP.image}');
-    expect(component).not.toContain("useIsMobile");
+    expect(component).toContain("useIsMobile");
+    expect(component).toContain('placement === "top" && isMobile');
   });
 });
 

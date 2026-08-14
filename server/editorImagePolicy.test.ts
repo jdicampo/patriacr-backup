@@ -122,20 +122,6 @@ describe("una nota sin imagen no se publica", () => {
     expect(adminRouter).toContain('if ((item.imageUrl ?? "").trim() === "")');
   });
 
-  it("exige las tres variantes WebP antes de publicar", () => {
-    expect(adminRouter).toContain("function requiredImageVariantsForPublication");
-    expect(adminRouter).toContain("hasAllImageVariants");
-    expect(adminRouter).toContain("imageCardUrl");
-    expect(adminRouter).toContain("imageHeroUrl");
-    expect(adminRouter).toContain("imageMobileUrl");
-    expect(adminRouter).toContain("No se pudo optimizar la portada");
-  });
-
-  it("la publicación directa, el cambio de estado y la tanda comparten la puerta de variantes", () => {
-    const calls = adminRouter.match(/requiredImageVariantsForPublication\(/g) ?? [];
-    expect(calls.length).toBeGreaterThanOrEqual(4);
-  });
-
   it("al editar se mira la portada con la que quedara la fila", () => {
     // Borrar la imagen y publicar en el mismo guardado tambien debe fallar.
     expect(adminRouter).toContain("input.imageUrl !== undefined");

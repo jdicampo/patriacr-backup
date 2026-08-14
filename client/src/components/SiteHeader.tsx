@@ -1,5 +1,4 @@
-
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { CONFIG_KEYS, SECTION_LIST } from "@shared/sections";
 import { Menu, Search, X } from "lucide-react";
@@ -8,41 +7,6 @@ import { SocialLinks } from "@/components/SocialLinks";
 import { useSiteConfig } from "@/contexts/SiteConfigContext";
 import { LOGO_URL, configValue } from "@/lib/site";
 import { cn } from "@/lib/utils";
-import { trpc } from "@/lib/trpc";
-
-function ExchangeRateWidget({
-  variant,
-  data,
-}: {
-  variant: "desktop" | "mobile";
-  data?: { compra: number; venta: number };
-}) {
-  const compra = data?.compra ?? 446.85;
-  const venta = data?.venta ?? 452.18;
-
-  if (variant === "desktop") {
-    return (
-      <div className="mt-2 hidden min-h-6 min-w-[19rem] items-center justify-end gap-2 rounded-sm border-t border-border/70 pt-1.5 text-[0.68rem] uppercase tracking-[0.12em] text-muted-foreground/80 md:flex tabular-nums">
-        <span className="font-semibold text-foreground/75">BCCR:</span>
-        <span>Compra: <strong className="font-mono font-medium text-foreground">₡{compra.toFixed(2)}</strong></span>
-        <span className="text-muted-foreground/35">|</span>
-        <span>Venta: <strong className="font-mono font-medium text-foreground">₡{venta.toFixed(2)}</strong></span>
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-w-[10.25rem] rounded-md border border-border/70 bg-muted/25 px-2 py-1 text-right shadow-sm sm:px-2.5">
-      <span className="text-[0.58rem] font-semibold uppercase tracking-[0.12em] text-foreground/75">Dólar BCCR</span>
-      <div className="mt-0.5 flex items-center gap-1 font-mono text-[0.66rem] text-foreground">
-        <span>C: ₡{compra.toFixed(2)}</span>
-        <span className="text-muted-foreground/40">·</span>
-        <span>V: ₡{venta.toFixed(2)}</span>
-      </div>
-    </div>
-  );
-}
-
 
 const todayLabel = () =>
   new Intl.DateTimeFormat("es-CR", {
@@ -63,12 +27,6 @@ export function SiteHeader() {
   const { config } = useSiteConfig();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [compact, setCompact] = useState(false);
-  const [exchangeReady, setExchangeReady] = useState(false);
-  const { data: exchangeRate } = trpc.site.exchangeRate.useQuery(undefined, {
-    enabled: exchangeReady,
-    refetchOnWindowFocus: false,
-    staleTime: 1800_000,
-  });
 
   useEffect(() => {
     const onScroll = () => setCompact(window.scrollY > 220);
@@ -80,20 +38,6 @@ export function SiteHeader() {
   useEffect(() => {
     setMobileOpen(false);
   }, [location]);
-
-  useEffect(() => {
-    const activateExchange = () => setExchangeReady(true);
-    const fallback = window.setTimeout(activateExchange, 5_000);
-    window.addEventListener("pointerdown", activateExchange, { once: true, passive: true });
-    window.addEventListener("keydown", activateExchange, { once: true });
-    window.addEventListener("scroll", activateExchange, { once: true, passive: true });
-    return () => {
-      window.clearTimeout(fallback);
-      window.removeEventListener("pointerdown", activateExchange);
-      window.removeEventListener("keydown", activateExchange);
-      window.removeEventListener("scroll", activateExchange);
-    };
-  }, []);
 
   const tagline = configValue(config, CONFIG_KEYS.siteTagline);
 
@@ -130,20 +74,17 @@ export function SiteHeader() {
           {mobileOpen ? <X /> : <Menu />}
         </Button>
 
-        <div className="mx-auto flex flex-col items-center md:mx-0 md:flex-1 md:items-start">
-          <Link href="/">
-            <img
-              src={LOGO_URL}
-              alt="PatriaCR"
-              width={384}
-              height={140}
-              className="h-[5.5rem] w-auto sm:h-24 md:h-24"
-              loading="eager" />
-          </Link>
-        </div>
+        <Link
+          href="/"
+          className="mx-auto flex flex-col items-center md:mx-0 md:flex-1 md:items-start">
+          <img
+            src={LOGO_URL}
+            alt="PatriaCR"
+            className="h-[5.5rem] w-auto sm:h-24 md:h-24"
+            loading="eager" />
+        </Link>
 
-        <div className="hidden min-h-[8.1rem] flex-col items-end gap-2 md:ml-auto md:flex md:w-[34%]">
-          <ExchangeRateWidget variant="desktop" data={exchangeRate} />
+        <div className="hidden flex-1 flex-col items-end gap-1 md:flex">
           <p className="max-w-xs text-right text-sm italic text-muted-foreground">
             {tagline}
           </p>
@@ -154,10 +95,7 @@ export function SiteHeader() {
           </Link>
         </div>
 
-        {/* Mobile top-right TDC */}
-        <div className="md:hidden">
-          <ExchangeRateWidget variant="mobile" data={exchangeRate} />
-        </div>
+        <div className="w-10 md:hidden" />
       </div>
 
       {/* Section bar */}

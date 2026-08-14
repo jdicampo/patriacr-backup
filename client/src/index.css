@@ -4,22 +4,6 @@
 
 @custom-variant dark (&:is(.dark *));
 
-@font-face {
-  font-family: "Patria Playfair";
-  src: url("/manus-storage/playfair-display-latin_16fd4c8a.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 500 800;
-  font-display: optional;
-}
-
-@font-face {
-  font-family: "Patria Source Sans";
-  src: url("/manus-storage/source-sans-3-latin_90ef19ce.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: optional;
-}
-
 /*
  * PatriaCR editorial theme.
  * Serif display (Playfair Display) for headlines, humanist sans (Source Sans 3)
@@ -145,8 +129,8 @@
   --radius-lg: calc(var(--radius) + 2px);
   --radius-xl: calc(var(--radius) + 6px);
 
-  --font-sans: "Patria Source Sans", "Segoe UI", system-ui, sans-serif;
-  --font-serif: "Patria Playfair", Georgia, "Times New Roman", serif;
+  --font-sans: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --font-serif: "Playfair Display", Georgia, "Times New Roman", serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
@@ -158,7 +142,6 @@
   body {
     @apply bg-background text-foreground font-sans antialiased;
     -webkit-font-smoothing: antialiased;
-    font-synthesis: style small-caps;
   }
 
   h1,

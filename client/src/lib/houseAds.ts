@@ -31,29 +31,27 @@ export const HOUSE_AD_URL = "https://cloudlearningcenter.lat";
  * ads will do after approval.
  */
 export const HOUSE_MOBILE_TOP = {
-  image: "/manus-storage/clc-mobile_2c6c65c1.webp",
+  image: "/manus-storage/clc-ad-mobile_d7a035c8.png",
   ratio: "4 / 3",
-  width: 720,
-  height: 540,
 } as const;
 
 export const HOUSE_CREATIVES: Record<AdPlacement, HouseCreative> = {
   top: {
-    image: "/manus-storage/clc-leaderboard_e1b0c261.webp",
+    image: "/manus-storage/clc-ad-leaderboard-trim_af3e93f5.png",
     alt: "Cloud Learning Center: cursos en linea con certificacion. Ver cursos en cloudlearningcenter.lat",
     kicker: "Formacion en tecnologia",
     headline: "Cloud Learning Center: cursos en linea con certificacion",
     cta: "Ver cursos",
   },
   sidebar: {
-    image: "/manus-storage/clc-sidebar_b34c960e.webp",
+    image: "/manus-storage/clc-ad-sidebar_5268ae40.png",
     alt: "Cloud Learning Center: certificaciones en la nube, datos e inteligencia artificial. Inscribirse en cloudlearningcenter.lat",
     kicker: "Formacion en tecnologia",
     headline: "Certificaciones en la nube, datos e inteligencia artificial",
     cta: "Inscribirse",
   },
   "in-content": {
-    image: "/manus-storage/clc-incontent_39128475.webp",
+    image: "/manus-storage/clc-ad-incontent_d74d11d5.png",
     alt: "Cloud Learning Center: aprenda a su ritmo con certificacion. Conocer los cursos en cloudlearningcenter.lat",
     kicker: "Formacion en tecnologia",
     headline: "Aprenda a su ritmo y obtenga su certificacion",
@@ -62,7 +60,7 @@ export const HOUSE_CREATIVES: Record<AdPlacement, HouseCreative> = {
   // Same geometry as the in-content well, so it reuses that creative while its
   // own AdSense unit is unset.
   "home-mid": {
-    image: "/manus-storage/clc-incontent_39128475.webp",
+    image: "/manus-storage/clc-ad-incontent_d74d11d5.png",
     alt: "Cloud Learning Center: aprenda a su ritmo con certificacion. Conocer los cursos en cloudlearningcenter.lat",
     kicker: "Formacion en tecnologia",
     headline: "Aprenda a su ritmo y obtenga su certificacion",
@@ -82,13 +80,6 @@ export const PLACEMENT_RATIO: Record<AdPlacement, string> = {
   sidebar: "0.8 / 1",
   "in-content": "2.333 / 1",
   "home-mid": "2.333 / 1",
-};
-
-export const HOUSE_CREATIVE_DIMENSIONS: Record<AdPlacement, { width: number; height: number }> = {
-  top: { width: 1440, height: 284 },
-  sidebar: { width: 640, height: 800 },
-  "in-content": { width: 1280, height: 549 },
-  "home-mid": { width: 1280, height: 549 },
 };
 
 /** What a given ad well should render right now. */
