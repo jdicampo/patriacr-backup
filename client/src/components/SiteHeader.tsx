@@ -10,12 +10,13 @@ import { LOGO_URL, configValue } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { trpc } from "@/lib/trpc";
 
-function ExchangeRateWidget({ variant }: { variant: "desktop" | "mobile" }) {
-  const { data } = trpc.site.exchangeRate.useQuery(undefined, {
-    refetchOnWindowFocus: false,
-    staleTime: 1800_000,
-  });
-
+function ExchangeRateWidget({
+  variant,
+  data,
+}: {
+  variant: "desktop" | "mobile";
+  data?: { compra: number; venta: number };
+}) {
   const compra = data?.compra ?? 446.85;
   const venta = data?.venta ?? 452.18;
 
@@ -62,6 +63,12 @@ export function SiteHeader() {
   const { config } = useSiteConfig();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [compact, setCompact] = useState(false);
+  const [exchangeReady, setExchangeReady] = useState(false);
+  const { data: exchangeRate } = trpc.site.exchangeRate.useQuery(undefined, {
+    enabled: exchangeReady,
+    refetchOnWindowFocus: false,
+    staleTime: 1800_000,
+  });
 
   useEffect(() => {
     const onScroll = () => setCompact(window.scrollY > 220);
@@ -73,6 +80,15 @@ export function SiteHeader() {
   useEffect(() => {
     setMobileOpen(false);
   }, [location]);
+
+  useEffect(() => {
+    const idle = window.requestIdleCallback?.(() => setExchangeReady(true), { timeout: 1600 });
+    const fallback = window.setTimeout(() => setExchangeReady(true), 1600);
+    return () => {
+      if (idle !== undefined) window.cancelIdleCallback?.(idle);
+      window.clearTimeout(fallback);
+    };
+  }, []);
 
   const tagline = configValue(config, CONFIG_KEYS.siteTagline);
 
@@ -122,7 +138,7 @@ export function SiteHeader() {
         </div>
 
         <div className="hidden min-h-[8.1rem] flex-col items-end gap-2 md:ml-auto md:flex md:w-[34%]">
-          <ExchangeRateWidget variant="desktop" />
+          <ExchangeRateWidget variant="desktop" data={exchangeRate} />
           <p className="max-w-xs text-right text-sm italic text-muted-foreground">
             {tagline}
           </p>
@@ -135,7 +151,7 @@ export function SiteHeader() {
 
         {/* Mobile top-right TDC */}
         <div className="md:hidden">
-          <ExchangeRateWidget variant="mobile" />
+          <ExchangeRateWidget variant="mobile" data={exchangeRate} />
         </div>
       </div>
 

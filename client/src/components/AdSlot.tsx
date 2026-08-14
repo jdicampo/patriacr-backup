@@ -4,7 +4,6 @@ import { CONFIG_KEYS, type ConfigKey } from "@shared/sections";
 import { AdSenseUnit } from "@/components/AdSenseUnit";
 import { THIRD_PARTY_READY_EVENT } from "@/components/DeferredThirdPartyScripts";
 import { useSiteConfig } from "@/contexts/SiteConfigContext";
-import { useIsMobile } from "@/hooks/useMobile";
 import { configFlag, configValue } from "@/lib/site";
 import {
   HOUSE_AD_URL,
@@ -118,18 +117,10 @@ export function AdSlot({
   const house =
     thirdPartyReady && (fill === "house" || (fill === "adsense" && unfilled && houseEnabled));
   const creative = HOUSE_CREATIVES[placement];
-  const isMobile = useIsMobile();
-  // The 5:1 leaderboard is unreadable on a phone, so the top well falls back to
-  // the medium-rectangle creative there. Live AdSense units stay responsive on
-  // their own, so this only affects the house artwork.
-  const useMobileTop = placement === "top" && isMobile;
-  const houseImage = useMobileTop ? HOUSE_MOBILE_TOP.image : creative.image;
-  const dimensions = useMobileTop ? HOUSE_MOBILE_TOP : HOUSE_CREATIVE_DIMENSIONS[placement];
-  const ratio = useMobileTop
-    ? HOUSE_MOBILE_TOP.ratio
-    : PLACEMENT_RATIO[placement];
-  const liveHeight = isMobile
-    ? LIVE_MIN_HEIGHT[placement].mobile
+  const dimensions = HOUSE_CREATIVE_DIMENSIONS[placement];
+  const ratio = PLACEMENT_RATIO[placement];
+  const liveHeight = placement === "top"
+    ? LIVE_MIN_HEIGHT.top.mobile
     : LIVE_MIN_HEIGHT[placement].desktop;
 
   return (
@@ -170,15 +161,20 @@ export function AdSlot({
             rel="noreferrer noopener sponsored"
             aria-label={creative.alt}
             className="group block w-full overflow-hidden rounded-sm bg-[#0A1B3D] outline-none ring-offset-2 ring-offset-background transition-opacity duration-200 hover:opacity-95 focus-visible:ring-2 focus-visible:ring-primary">
-            <img
-              src={houseImage}
-              alt={creative.alt}
-              width={dimensions.width}
-              height={dimensions.height}
-              loading="lazy"
-              decoding="async"
-              className="block h-full w-full object-cover"
-              style={{ aspectRatio: ratio }} />
+            <picture className={cn("block w-full", placement === "top" && "aspect-[4/3] md:aspect-[5.062/1]") }>
+              {placement === "top" && (
+                <source media="(max-width: 767px)" srcSet={HOUSE_MOBILE_TOP.image} />
+              )}
+              <img
+                src={creative.image}
+                alt={creative.alt}
+                width={dimensions.width}
+                height={dimensions.height}
+                loading="lazy"
+                decoding="async"
+                className="block h-full w-full object-cover"
+                style={{ aspectRatio: ratio }} />
+            </picture>
           </a>
         ) : (
           <div

@@ -19,19 +19,23 @@ const globalStyles = read("client/src/index.css");
 describe("optimizaciones de rendimiento de portada", () => {
   it("conserva la portada original y guarda derivados WebP para titular y tarjetas", () => {
     expect(schema).toContain('imageHeroUrl: text("imageHeroUrl")');
+    expect(schema).toContain('imageMobileUrl: text("imageMobileUrl")');
     expect(schema).toContain('imageCardUrl: text("imageCardUrl")');
     expect(variants).toContain("width: 1600");
+    expect(variants).toContain("width: 768");
     expect(variants).toContain("width: 720");
     expect(variants).toContain('"image/webp"');
   });
 
   it("expone los derivados al sitio público y prioriza solo la portada principal", () => {
     expect(publicRouter).toContain("imageHeroUrl: row.imageHeroUrl ?? null");
+    expect(publicRouter).toContain("imageMobileUrl: row.imageMobileUrl ?? null");
     expect(publicRouter).toContain("imageCardUrl: row.imageCardUrl ?? null");
     expect(cards).toContain('fetchPriority={isHero ? "high" : "low"}');
     expect(cards).toContain('loading={isHero ? "eager" : "lazy"}');
     expect(cards).toContain('article.imageCardUrl || article.imageUrl');
     expect(cards).toContain('article.imageHeroUrl || article.imageUrl');
+    expect(cards).toContain('media="(max-width: 640px)"');
   });
 
   it("no arrastra páginas ni fuentes administrativas a la carga pública", () => {
@@ -61,7 +65,7 @@ describe("optimizaciones de rendimiento de portada", () => {
     expect(documentHtml).toContain("playfair-display-latin_16fd4c8a.woff2");
     expect(documentHtml).toContain("source-sans-3-latin_90ef19ce.woff2");
     expect(globalStyles).toContain('font-family: "Patria Playfair"');
-    expect(globalStyles).toContain('font-display: fallback');
+    expect(globalStyles).toContain('font-display: optional');
   });
 
   it("usa creatividades WebP livianas con geometría explícita y no carga el pie en la pintura inicial", () => {

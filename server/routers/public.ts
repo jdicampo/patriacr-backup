@@ -53,6 +53,7 @@ const toPublicArticle = (row: {
   body: string;
   imageUrl: string | null;
   imageHeroUrl?: string | null;
+  imageMobileUrl?: string | null;
   imageCardUrl?: string | null;
   videoUrl?: string | null;
   section: string;
@@ -75,6 +76,7 @@ const toPublicArticle = (row: {
   body: row.body,
   imageUrl: row.imageUrl,
   imageHeroUrl: row.imageHeroUrl ?? null,
+  imageMobileUrl: row.imageMobileUrl ?? null,
   imageCardUrl: row.imageCardUrl ?? null,
   videoUrl: row.videoUrl ?? null,
   section: row.section as SectionKey,
@@ -87,6 +89,18 @@ const toPublicArticle = (row: {
   views: row.views,
   publishedAt: row.publishedAt ?? row.createdAt,
 });
+
+/** Homepage/listing payload: cards do not need the full markdown body. */
+const toPublicPreview = (row: Parameters<typeof toPublicArticle>[0]) => {
+  const article = toPublicArticle(row);
+  const wordCount = row.body.trim().split(/\s+/).filter(Boolean).length;
+  const { body: _body, ...preview } = article;
+  return {
+    ...preview,
+    body: "",
+    readingMinutes: Math.max(1, Math.ceil(wordCount / 220)),
+  };
+};
 
 /** Only the settings that are safe to expose to anonymous visitors. */
 const PUBLIC_CONFIG_KEYS = [
@@ -129,36 +143,33 @@ export const publicRouter = router({
   /** Everything the homepage needs in one round trip. */
   homepage: publicProcedure.query(async () => {
     const expiry = await readExpiryWindows();
-    const top = await listPublishedArticles({
-      limit: 13,
-      orderBy: "rating",
-      maxAgeDays: expiry.home,
-    });
-    const latest = await listPublishedArticles({
-      limit: 12,
-      orderBy: "date",
-      maxAgeDays: expiry.home,
-    });
-    const trending = await listTrendingArticles(6, expiry.home);
+    const [top, latest, trending, sectionEntries] = await Promise.all([
+      listPublishedArticles({ limit: 13, orderBy: "rating", maxAgeDays: expiry.home }),
+      listPublishedArticles({ limit: 12, orderBy: "date", maxAgeDays: expiry.home }),
+      listTrendingArticles(6, expiry.home),
+      Promise.all(
+        SECTION_KEYS.map(async section => [
+          section,
+          await listPublishedArticles({
+            section,
+            limit: 4,
+            orderBy: "rating",
+            maxAgeDays: expiry.home,
+          }),
+        ] as const)
+      ),
+    ]);
 
-    const bySection: Partial<Record<SectionKey, ReturnType<typeof toPublicArticle>[]>> =
-      {};
-    for (const section of SECTION_KEYS) {
-      const rows = await listPublishedArticles({
-        section,
-        limit: 4,
-        orderBy: "rating",
-        maxAgeDays: expiry.home,
-      });
-      bySection[section] = rows.map(toPublicArticle);
-    }
+    const bySection = Object.fromEntries(
+      sectionEntries.map(([section, rows]) => [section, rows.map(toPublicPreview)])
+    ) as Partial<Record<SectionKey, ReturnType<typeof toPublicPreview>[]>>;
 
     return {
-      lead: top[0] ? toPublicArticle(top[0]) : null,
-      secondary: top.slice(1, 5).map(toPublicArticle),
-      spotlight: top.slice(5, 13).map(toPublicArticle),
-      latest: latest.map(toPublicArticle),
-      trending: trending.map(toPublicArticle),
+      lead: top[0] ? toPublicPreview(top[0]) : null,
+      secondary: top.slice(1, 5).map(toPublicPreview),
+      spotlight: top.slice(5, 13).map(toPublicPreview),
+      latest: latest.map(toPublicPreview),
+      trending: trending.map(toPublicPreview),
       bySection,
     };
   }),

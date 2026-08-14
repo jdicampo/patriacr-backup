@@ -28,6 +28,11 @@ async function makeImageVariants(row) {
     .resize({ width: 1600, withoutEnlargement: true })
     .webp({ quality: 85, effort: 4 })
     .toBuffer();
+  const mobile = await normalized
+    .clone()
+    .resize({ width: 768, withoutEnlargement: true })
+    .webp({ quality: 82, effort: 4 })
+    .toBuffer();
 
   const storedCard = await storagePut(
     `portadas/tarjetas/nota-${row.numeroNota || row.id}.webp`,
@@ -39,12 +44,18 @@ async function makeImageVariants(row) {
     hero,
     "image/webp",
   );
+  const storedMobile = await storagePut(
+    `portadas/portada-movil/nota-${row.numeroNota || row.id}.webp`,
+    mobile,
+    "image/webp",
+  );
 
   return {
     cardUrl: storedCard.url,
     heroUrl: storedHero.url,
+    mobileUrl: storedMobile.url,
     originalBytes: original.byteLength,
-    optimizedBytes: card.byteLength + hero.byteLength,
+    optimizedBytes: card.byteLength + hero.byteLength + mobile.byteLength,
   };
 }
 
@@ -59,7 +70,7 @@ async function main() {
       and(
         eq(articles.status, "published"),
         isNotNull(articles.imageUrl),
-        or(isNull(articles.imageCardUrl), isNull(articles.imageHeroUrl)),
+        or(isNull(articles.imageCardUrl), isNull(articles.imageHeroUrl), isNull(articles.imageMobileUrl)),
       ),
     )
     .orderBy(desc(articles.publishedAt), desc(articles.createdAt))
@@ -76,7 +87,11 @@ async function main() {
       const result = await makeImageVariants(row);
       await db
         .update(articles)
-        .set({ imageCardUrl: result.cardUrl, imageHeroUrl: result.heroUrl })
+        .set({
+          imageCardUrl: result.cardUrl,
+          imageHeroUrl: result.heroUrl,
+          imageMobileUrl: result.mobileUrl,
+        })
         .where(eq(articles.id, row.id));
       converted += 1;
       savedOriginal += result.originalBytes;

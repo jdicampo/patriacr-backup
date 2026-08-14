@@ -95,8 +95,9 @@ describe("house creatives", () => {
       join(process.cwd(), "client", "src", "components", "AdSlot.tsx"),
       "utf8"
     );
-    expect(component).toContain("useIsMobile");
-    expect(component).toContain('placement === "top" && isMobile');
+    expect(component).toContain('<source media="(max-width: 767px)"');
+    expect(component).toContain('srcSet={HOUSE_MOBILE_TOP.image}');
+    expect(component).not.toContain("useIsMobile");
   });
 });
 

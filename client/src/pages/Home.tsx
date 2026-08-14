@@ -10,6 +10,7 @@ import {
   type PublicArticle,
 } from "@/components/ArticleCards";
 import { PromoBlock } from "@/components/PromoBlock";
+import { DeferredBelowFold } from "@/components/DeferredBelowFold";
 import { PublicLayout } from "@/components/PublicLayout";
 import { trpc } from "@/lib/trpc";
 
@@ -119,39 +120,42 @@ export default function Home() {
           </aside>
         </section>
 
-        {/* Partner block */}
-        <div className="py-8">
-          <PromoBlock />
-        </div>
+        <DeferredBelowFold minHeight={620}>
+          {/* Partner block */}
+          <div className="py-8">
+            <PromoBlock />
+          </div>
 
-        {/* Spotlight grid */}
-        {spotlight.length > 0 && (
-          <section className="pb-9">
-            <SectionHeading title="Destacadas de la redacción" />
-            <div className="grid gap-x-6 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
-              {spotlight.slice(0, 4).map(article => (
-                <StackedArticle
-                  key={article.id}
-                  article={article as PublicArticle} />
-              ))}
-            </div>
-            {spotlight.length > 4 && (
-              <>
-                <AdSlot placement="home-mid" className="my-7" />
-                <div className="grid gap-x-6 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
-                  {spotlight.slice(4, 8).map(article => (
-                    <StackedArticle
-                      key={article.id}
-                      article={article as PublicArticle}
-                      size="sm" />
-                  ))}
-                </div>
-              </>
-            )}
-          </section>
-        )}
+          {/* Spotlight grid */}
+          {spotlight.length > 0 && (
+            <section className="pb-9">
+              <SectionHeading title="Destacadas de la redacción" />
+              <div className="grid gap-x-6 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
+                {spotlight.slice(0, 4).map(article => (
+                  <StackedArticle
+                    key={article.id}
+                    article={article as PublicArticle} />
+                ))}
+              </div>
+              {spotlight.length > 4 && (
+                <>
+                  <AdSlot placement="home-mid" className="my-7" />
+                  <div className="grid gap-x-6 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
+                    {spotlight.slice(4, 8).map(article => (
+                      <StackedArticle
+                        key={article.id}
+                        article={article as PublicArticle}
+                        size="sm" />
+                    ))}
+                  </div>
+                </>
+              )}
+            </section>
+          )}
+        </DeferredBelowFold>
 
         {/* Section blocks with a sticky sidebar */}
+        <DeferredBelowFold minHeight={880}>
         <div className="grid gap-10 border-t border-border pt-8 lg:grid-cols-[2.45fr_1fr]">
           <div className="space-y-10">
             {BLOCK_ORDER.map((key, index) => {
@@ -224,7 +228,10 @@ export default function Home() {
           </aside>
         </div>
 
+        </DeferredBelowFold>
+
         {/* "Lo último" now closes the homepage, after every section block */}
+        <DeferredBelowFold minHeight={400}>
         {latest.length > 0 && (
           <section className="border-t border-border pt-8">
             <SectionHeading
@@ -242,6 +249,7 @@ export default function Home() {
         )}
 
         <AdSlot placement="top" className="my-9" label="Publicidad" />
+        </DeferredBelowFold>
       </div>
     </PublicLayout>
   );

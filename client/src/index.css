@@ -9,7 +9,7 @@
   src: url("/manus-storage/playfair-display-latin_16fd4c8a.woff2") format("woff2");
   font-style: normal;
   font-weight: 500 800;
-  font-display: fallback;
+  font-display: optional;
 }
 
 @font-face {
@@ -17,7 +17,7 @@
   src: url("/manus-storage/source-sans-3-latin_90ef19ce.woff2") format("woff2");
   font-style: normal;
   font-weight: 400 700;
-  font-display: fallback;
+  font-display: optional;
 }
 
 /*

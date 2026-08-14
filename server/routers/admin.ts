@@ -310,6 +310,7 @@ export const adminRouter = router({
           );
           values.imageCardUrl = imageVariants.imageCardUrl;
           values.imageHeroUrl = imageVariants.imageHeroUrl;
+          values.imageMobileUrl = imageVariants.imageMobileUrl;
         } catch (error) {
           // A technical derivative must never block editorial saving. The public
           // card falls back to the original image and the warning stays server-side.

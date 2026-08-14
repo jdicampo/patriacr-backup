@@ -9,8 +9,10 @@ export type PublicArticle = {
   title: string;
   description: string;
   body: string;
+  readingMinutes?: number;
   imageUrl: string | null;
   imageHeroUrl?: string | null;
+  imageMobileUrl?: string | null;
   imageCardUrl?: string | null;
   videoUrl?: string | null;
   section: SectionKey;
@@ -30,6 +32,9 @@ const sectionMeta = (section: SectionKey) =>
     slug: section,
     accent: "var(--brand-red)",
   };
+
+const articleMinutes = (article: PublicArticle) =>
+  article.readingMinutes ?? readingMinutes(article.body);
 
 /** Solid colored chip carrying the section name. Reads louder than plain text. */
 export function SectionChip({
@@ -106,17 +111,21 @@ function Thumb({
   const imageSrc = variant === "card"
     ? article.imageCardUrl || article.imageUrl
     : article.imageHeroUrl || article.imageUrl;
+  const mobileHeroSrc = article.imageMobileUrl || imageSrc;
   const isHero = variant === "hero";
   return (
     <div className={cn("news-card-media overflow-hidden bg-muted", ratio, className)}>
-      <img
-        src={imageSrc}
-        alt={article.title}
-        loading={isHero ? "eager" : "lazy"}
-        fetchPriority={isHero ? "high" : "low"}
-        decoding="async"
-        sizes={isHero ? "(max-width: 640px) 100vw, 66vw" : "(max-width: 640px) 50vw, 360px"}
-        className="h-full w-full object-cover" />
+      <picture>
+        {isHero && <source media="(max-width: 640px)" srcSet={mobileHeroSrc} />}
+        <img
+          src={imageSrc}
+          alt={article.title}
+          loading={isHero ? "eager" : "lazy"}
+          fetchPriority={isHero ? "high" : "low"}
+          decoding="async"
+          sizes={isHero ? "(max-width: 640px) 100vw, 66vw" : "(max-width: 640px) 50vw, 360px"}
+          className="h-full w-full object-cover" />
+      </picture>
     </div>
   );
 }
@@ -155,7 +164,7 @@ export function LeadArticle({ article }: { article: PublicArticle }) {
           <p className="mt-2.5 text-[0.68rem] uppercase tracking-[0.12em] text-white/70">
             {article.author} &middot; {relativeTime(article.publishedAt)}
             {" · "}
-            {readingMinutes(article.body)} min de lectura
+            {articleMinutes(article)} min de lectura
           </p>
         </div>
       </div>
@@ -211,7 +220,7 @@ export function StackedArticle({
         </p>
         <p className="mt-auto pt-3 text-[0.66rem] uppercase tracking-[0.12em] text-muted-foreground/75">
           {relativeTime(article.publishedAt)} &middot;{" "}
-          {readingMinutes(article.body)} min
+          {articleMinutes(article)} min
         </p>
       </div>
     </article>
@@ -249,7 +258,7 @@ export function RowArticle({
         </Link>
         <p className="mt-1 text-[0.7rem] uppercase tracking-[0.1em] text-muted-foreground">
           {relativeTime(article.publishedAt)} &middot;{" "}
-          {readingMinutes(article.body)} min
+          {articleMinutes(article)} min
         </p>
       </div>
       {showImage && (

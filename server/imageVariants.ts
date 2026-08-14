@@ -14,7 +14,7 @@ function toFetchUrl(imageUrl: string): string {
 export async function createArticleImageVariantsFromUrl(
   imageUrl: string,
   articleReference: number,
-): Promise<{ imageCardUrl: string; imageHeroUrl: string }> {
+): Promise<{ imageCardUrl: string; imageHeroUrl: string; imageMobileUrl: string }> {
   const source = await fetch(toFetchUrl(imageUrl));
   if (!source.ok) {
     throw new Error(`No se pudo descargar la portada para optimizarla (${source.status}).`);
@@ -32,6 +32,11 @@ export async function createArticleImageVariantsFromUrl(
     .resize({ width: 1600, withoutEnlargement: true })
     .webp({ quality: 85, effort: 4 })
     .toBuffer();
+  const mobile = await normalized
+    .clone()
+    .resize({ width: 768, withoutEnlargement: true })
+    .webp({ quality: 82, effort: 4 })
+    .toBuffer();
 
   const cardStored = await storagePut(
     `portadas/tarjetas/nota-${articleReference}.webp`,
@@ -43,5 +48,14 @@ export async function createArticleImageVariantsFromUrl(
     hero,
     "image/webp",
   );
-  return { imageCardUrl: cardStored.url, imageHeroUrl: heroStored.url };
+  const mobileStored = await storagePut(
+    `portadas/portada-movil/nota-${articleReference}.webp`,
+    mobile,
+    "image/webp",
+  );
+  return {
+    imageCardUrl: cardStored.url,
+    imageHeroUrl: heroStored.url,
+    imageMobileUrl: mobileStored.url,
+  };
 }

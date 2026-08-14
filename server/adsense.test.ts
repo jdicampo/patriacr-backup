@@ -117,7 +117,7 @@ describe("integracion en el pozo publicitario", () => {
 
   it("reserva 90px en escritorio y 100px en movil para el banner superior", () => {
     expect(adSlot).toMatch(/top:\s*\{\s*desktop:\s*90,\s*mobile:\s*100\s*\}/);
-    expect(adSlot).toContain("LIVE_MIN_HEIGHT[placement].mobile");
+    expect(adSlot).toContain("LIVE_MIN_HEIGHT.top.mobile");
     expect(adSlot).toContain("LIVE_MIN_HEIGHT[placement].desktop");
   });
 

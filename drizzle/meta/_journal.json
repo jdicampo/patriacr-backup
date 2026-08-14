@@ -85,6 +85,13 @@
       "when": 1786670930092,
       "tag": "0011_mighty_jack_flag",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "5",
+      "when": 1786675060753,
+      "tag": "0012_conscious_warbound",
+      "breakpoints": true
     }
   ]
 }

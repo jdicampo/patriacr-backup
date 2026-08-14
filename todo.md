@@ -1322,3 +1322,16 @@ EOF
 - [x] Identificar recursos y geometrías que aún impiden llegar a 90 o más
 - [x] Aplicar optimizaciones específicas de escritorio sin cambiar la apariencia editorial
 - [x] Verificar visualmente, ejecutar pruebas y publicar en verde
+
+## Ronda 75 · Plan para rendimiento móvil verde
+- [x] Analizar oportunidades restantes del reporte móvil de PageSpeed
+- [x] Definir alternativas y consecuencias visuales o comerciales
+- [x] Obtener aprobación antes de modificar la experiencia móvil
+- [x] Aplicar y medir únicamente los cambios aprobados
+
+## Ronda 76 · Cambios autorizados para móvil verde
+- [x] Crear variantes móviles ligeras para el titular, logo y promoción
+- [x] Diferir estrictamente imágenes y componentes bajo el primer bloque
+- [x] Reducir CSS y JavaScript inicial sin cambiar la composición
+- [x] Cargar el tipo de cambio tras la primera pintura
+- [ ] Medir PageSpeed móvil, verificar visualmente y publicar
