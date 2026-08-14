@@ -1274,3 +1274,9 @@ EOF
 - [x] Ocultar completamente el widget desktop en móvil para evitar duplicación
 - [x] Aplicar CSS responsive al widget de compra y venta
 - [x] Verificar la apariencia en móvil y escritorio y publicar
+
+
+## Ronda 67 · Tipo de cambio a la derecha en desktop
+- [x] Mover el widget desktop del BCCR al lado derecho del encabezado
+- [x] Mantener una sola versión responsive y ajustar la alineación visual
+- [x] Verificar desktop y mobile y publicar

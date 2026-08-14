@@ -117,11 +117,10 @@ export function SiteHeader() {
               className="h-[5.5rem] w-auto sm:h-24 md:h-24"
               loading="eager" />
           </Link>
-          {/* Desktop/Tablet TDC below logo */}
-          <ExchangeRateWidget variant="desktop" />
         </div>
 
-        <div className="hidden flex-1 flex-col items-end gap-1 md:flex">
+        <div className="hidden flex-1 flex-col items-end gap-2 md:flex">
+          <ExchangeRateWidget variant="desktop" />
           <p className="max-w-xs text-right text-sm italic text-muted-foreground">
             {tagline}
           </p>
