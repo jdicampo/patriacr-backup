@@ -1257,4 +1257,4 @@ EOF
 ## Ronda 79 · Diagnóstico de notificaciones de noticias
 - [x] Revisar programación, configuración, destinatarios y ejecuciones recientes
 - [x] Identificar y corregir la causa sin enviar notificaciones de prueba
-- [ ] Verificar que la próxima ejecución quede habilitada y publicar el resultado
+- [x] Verificar que la próxima ejecución quede habilitada y publicar el resultado
