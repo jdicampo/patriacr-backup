@@ -33,3 +33,9 @@ La repetición posterior a la propagación confirmó la variante `portada-movil`
 ## Medición final en curso
 
 La nueva corrida se inició a las 02:58 UTC después de publicar las variantes móviles compactas de 640 px / calidad 76. La API pública ya expone la nueva URL de `portada-movil` para la nota principal; falta registrar el resultado consolidado de PageSpeed.
+
+La corrida posterior iniciada a las 03:05 UTC incorpora además el logo WebP y el diferimiento de notificaciones. Al último sondeo, PageSpeed seguía procesando las métricas; no se interpreta ningún puntaje hasta que Google entregue el resultado consolidado.
+
+## Resultado de la última corrida
+
+Google consolidó la corrida de las 03:05 UTC en 85/100: FCP 2.1 s, LCP 3.75 s, TBT 0 ms, CLS 0.02 y Speed Index 4.21 s. Las oportunidades restantes reportadas son 300 ms de CSS bloqueante, 108 KiB de entrega de imágenes y 113 KiB de JavaScript sin usar. La traza todavía lista `sonner`, pero la versión publicada ya expone el logo WebP; el siguiente diagnóstico localizó imports estáticos de `sonner` en el pie y la suscripción diferidos.

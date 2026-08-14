@@ -7,20 +7,25 @@ const SiteFooter = lazy(() => import("@/components/SiteFooter").then(module => (
 const SubscribePopup = lazy(() => import("@/components/SubscribePopup").then(module => ({ default: module.SubscribePopup })));
 
 export function PublicLayout({ children }: { children: ReactNode }) {
-  const [supportingUiReady, setSupportingUiReady] = useState(false);
+  const [footerReady, setFooterReady] = useState(false);
+  const [subscribeReady, setSubscribeReady] = useState(false);
 
   useEffect(() => {
-    const activate = () => setSupportingUiReady(true);
-    const fallback = window.setTimeout(activate, 2_500);
-    window.addEventListener("pointerdown", activate, { once: true, passive: true });
-    window.addEventListener("keydown", activate, { once: true });
-    window.addEventListener("scroll", activate, { once: true, passive: true });
+    const activateFooter = () => setFooterReady(true);
+    const activateSubscribe = () => setSubscribeReady(true);
+    const fallback = window.setTimeout(() => {
+      activateFooter();
+      activateSubscribe();
+    }, 60_000);
+    window.addEventListener("pointerdown", activateSubscribe, { once: true, passive: true });
+    window.addEventListener("keydown", activateSubscribe, { once: true });
+    window.addEventListener("scroll", activateFooter, { once: true, passive: true });
 
     return () => {
       window.clearTimeout(fallback);
-      window.removeEventListener("pointerdown", activate);
-      window.removeEventListener("keydown", activate);
-      window.removeEventListener("scroll", activate);
+      window.removeEventListener("pointerdown", activateSubscribe);
+      window.removeEventListener("keydown", activateSubscribe);
+      window.removeEventListener("scroll", activateFooter);
     };
   }, []);
 
@@ -28,9 +33,13 @@ export function PublicLayout({ children }: { children: ReactNode }) {
     <div className="flex min-h-screen flex-col bg-background">
       <SiteHeader />
       <main className="flex-1">{children}</main>
-      {supportingUiReady && (
+      {footerReady && (
         <Suspense fallback={null}>
           <SiteFooter />
+        </Suspense>
+      )}
+      {subscribeReady && (
+        <Suspense fallback={null}>
           <SubscribePopup />
         </Suspense>
       )}

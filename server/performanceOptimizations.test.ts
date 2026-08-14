@@ -74,8 +74,9 @@ describe("optimizaciones de rendimiento de portada", () => {
     expect(houseAds).toContain("HOUSE_CREATIVE_DIMENSIONS");
     expect(adSlot).toContain("width={dimensions.width}");
     expect(adSlot).toContain('decoding="async"');
-    expect(publicLayout).toContain("supportingUiReady");
-    expect(publicLayout).toContain("2_500");
+    expect(publicLayout).toContain("footerReady");
+    expect(publicLayout).toContain("subscribeReady");
+    expect(publicLayout).toContain("60_000");
   });
 
   it("no descarga las notificaciones durante la lectura inicial móvil", () => {
