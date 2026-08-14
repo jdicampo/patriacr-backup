@@ -22,8 +22,8 @@ describe("optimizaciones de rendimiento de portada", () => {
     expect(schema).toContain('imageMobileUrl: text("imageMobileUrl")');
     expect(schema).toContain('imageCardUrl: text("imageCardUrl")');
     expect(variants).toContain("width: 1600");
-    expect(variants).toContain("width: 768");
-    expect(variants).toContain("width: 720");
+    expect(variants).toContain("width: 640");
+    expect(variants).toContain("quality: 76");
     expect(variants).toContain('"image/webp"');
   });
 

@@ -24,8 +24,8 @@ export async function createArticleImageVariantsFromUrl(
   const normalized = sharp(bytes, { failOn: "none" }).rotate();
   const card = await normalized
     .clone()
-    .resize({ width: 720, withoutEnlargement: true })
-    .webp({ quality: 82, effort: 4 })
+    .resize({ width: 640, withoutEnlargement: true })
+    .webp({ quality: 76, effort: 5 })
     .toBuffer();
   const hero = await normalized
     .clone()
@@ -34,8 +34,8 @@ export async function createArticleImageVariantsFromUrl(
     .toBuffer();
   const mobile = await normalized
     .clone()
-    .resize({ width: 768, withoutEnlargement: true })
-    .webp({ quality: 82, effort: 4 })
+    .resize({ width: 640, withoutEnlargement: true })
+    .webp({ quality: 76, effort: 5 })
     .toBuffer();
 
   const cardStored = await storagePut(

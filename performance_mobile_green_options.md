@@ -21,3 +21,11 @@ La puntuación ya no está limitada por bloqueo de JavaScript. Los principales c
 | CSS crítico de cabecera y portada, resto diferido | Recorta el bloqueo CSS estimado | Riesgo controlado de transición breve de estilos en conexiones muy lentas |
 | Variante WebP del logo y promo secundaria | Reduce el ahorro de imágenes aún señalado | Ningún cambio perceptible en tamaño normal |
 | Cargar tipo de cambio tras la primera pintura | Reduce la dependencia de datos inicial | El valor BCCR puede aparecer un poco después |
+
+## Medición posterior provisional
+
+El análisis iniciado a las 02:46 UTC aún mostró 70/100, FCP 2.1 s, LCP 4.5 s y CLS 0.18. Su traza seguía solicitando `portada-web/nota-641` en vez de la variante `portada-movil`; antes de interpretar el resultado definitivo debe verificarse la propagación de la API y repetirse la medición con una corrida nueva.
+
+## Medición posterior confirmada
+
+La repetición posterior a la propagación confirmó la variante `portada-movil` y elevó la puntuación de 70 a 85. Métricas: FCP 2.1 s, LCP 3.8 s, TBT 15 ms, CLS 0.02 y Speed Index 3.7 s. Para superar 90, PageSpeed aún estima 300 ms por CSS bloqueante, 116 KiB de imágenes por optimizar y 113 KiB de JavaScript no utilizado.

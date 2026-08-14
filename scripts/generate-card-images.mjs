@@ -7,6 +7,7 @@ import { storagePut } from "../server/storage.ts";
 const rawLimit = process.argv.find(arg => arg.startsWith("--limit="));
 const limit = Math.min(Math.max(Number(rawLimit?.split("=")[1] || 80), 1), 120);
 const siteOrigin = process.env.SITE_ORIGIN || "https://patriacr.com";
+const refresh = process.argv.includes("--refresh");
 
 function absoluteSource(url) {
   return url.startsWith("http") ? url : new URL(url, siteOrigin).toString();
@@ -20,8 +21,8 @@ async function makeImageVariants(row) {
   const normalized = sharp(original, { failOn: "none" }).rotate();
   const card = await normalized
     .clone()
-    .resize({ width: 720, withoutEnlargement: true })
-    .webp({ quality: 82, effort: 4 })
+    .resize({ width: 640, withoutEnlargement: true })
+    .webp({ quality: 76, effort: 5 })
     .toBuffer();
   const hero = await normalized
     .clone()
@@ -30,8 +31,8 @@ async function makeImageVariants(row) {
     .toBuffer();
   const mobile = await normalized
     .clone()
-    .resize({ width: 768, withoutEnlargement: true })
-    .webp({ quality: 82, effort: 4 })
+    .resize({ width: 640, withoutEnlargement: true })
+    .webp({ quality: 76, effort: 5 })
     .toBuffer();
 
   const storedCard = await storagePut(
@@ -70,7 +71,7 @@ async function main() {
       and(
         eq(articles.status, "published"),
         isNotNull(articles.imageUrl),
-        or(isNull(articles.imageCardUrl), isNull(articles.imageHeroUrl), isNull(articles.imageMobileUrl)),
+        refresh ? undefined : or(isNull(articles.imageCardUrl), isNull(articles.imageHeroUrl), isNull(articles.imageMobileUrl)),
       ),
     )
     .orderBy(desc(articles.publishedAt), desc(articles.createdAt))
