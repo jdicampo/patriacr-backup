@@ -15,6 +15,7 @@ const subscribePopup = read("client/src/components/SubscribePopup.tsx");
 const houseAds = read("client/src/lib/houseAds.ts");
 const publicLayout = read("client/src/components/PublicLayout.tsx");
 const globalStyles = read("client/src/index.css");
+const mainEntry = read("client/src/main.tsx");
 
 describe("optimizaciones de rendimiento de portada", () => {
   it("conserva la portada original y guarda derivados WebP para titular y tarjetas", () => {
@@ -67,6 +68,9 @@ describe("optimizaciones de rendimiento de portada", () => {
     expect(documentHtml).toContain("source-sans-3-latin_90ef19ce.woff2");
     expect(globalStyles).toContain('font-family: "Patria Playfair"');
     expect(globalStyles).toContain('font-display: optional');
+    expect(documentHtml).toContain('id="patriacr-critical-css"');
+    expect(mainEntry).toContain('import("./index.css")');
+    expect(mainEntry).toContain("requestAnimationFrame");
   });
 
   it("usa creatividades WebP livianas con geometría explícita y no carga el pie en la pintura inicial", () => {
