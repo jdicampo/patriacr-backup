@@ -82,11 +82,16 @@ export function SiteHeader() {
   }, [location]);
 
   useEffect(() => {
-    const idle = window.requestIdleCallback?.(() => setExchangeReady(true), { timeout: 1600 });
-    const fallback = window.setTimeout(() => setExchangeReady(true), 1600);
+    const activateExchange = () => setExchangeReady(true);
+    const fallback = window.setTimeout(activateExchange, 5_000);
+    window.addEventListener("pointerdown", activateExchange, { once: true, passive: true });
+    window.addEventListener("keydown", activateExchange, { once: true });
+    window.addEventListener("scroll", activateExchange, { once: true, passive: true });
     return () => {
-      if (idle !== undefined) window.cancelIdleCallback?.(idle);
       window.clearTimeout(fallback);
+      window.removeEventListener("pointerdown", activateExchange);
+      window.removeEventListener("keydown", activateExchange);
+      window.removeEventListener("scroll", activateExchange);
     };
   }, []);
 

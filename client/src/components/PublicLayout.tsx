@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { DeferredThirdPartyScripts } from "@/components/DeferredThirdPartyScripts";
 
@@ -9,23 +9,32 @@ const SubscribePopup = lazy(() => import("@/components/SubscribePopup").then(mod
 export function PublicLayout({ children }: { children: ReactNode }) {
   const [footerReady, setFooterReady] = useState(false);
   const [subscribeReady, setSubscribeReady] = useState(false);
+  const footerSentinelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const activateFooter = () => setFooterReady(true);
     const activateSubscribe = () => setSubscribeReady(true);
-    const fallback = window.setTimeout(() => {
-      activateFooter();
-      activateSubscribe();
-    }, 60_000);
+    const fallback = window.setTimeout(activateSubscribe, 60_000);
     window.addEventListener("pointerdown", activateSubscribe, { once: true, passive: true });
     window.addEventListener("keydown", activateSubscribe, { once: true });
-    window.addEventListener("scroll", activateFooter, { once: true, passive: true });
+
+    const sentinel = footerSentinelRef.current;
+    const footerObserver = sentinel
+      ? new IntersectionObserver(
+          entries => {
+            if (!entries.some(entry => entry.isIntersecting)) return;
+            setFooterReady(true);
+            footerObserver?.disconnect();
+          },
+          { rootMargin: "900px 0px" },
+        )
+      : null;
+    if (sentinel && footerObserver) footerObserver.observe(sentinel);
 
     return () => {
       window.clearTimeout(fallback);
       window.removeEventListener("pointerdown", activateSubscribe);
       window.removeEventListener("keydown", activateSubscribe);
-      window.removeEventListener("scroll", activateFooter);
+      footerObserver?.disconnect();
     };
   }, []);
 
@@ -33,6 +42,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
     <div className="flex min-h-screen flex-col bg-background">
       <SiteHeader />
       <main className="flex-1">{children}</main>
+      <div ref={footerSentinelRef} aria-hidden="true" className="h-px" />
       {footerReady && (
         <Suspense fallback={null}>
           <SiteFooter />

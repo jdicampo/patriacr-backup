@@ -43,3 +43,7 @@ Google consolidó la corrida de las 03:05 UTC en 85/100: FCP 2.1 s, LCP 3.75 s, 
 La medición iniciada a las 03:09 UTC corresponde al pie y la suscripción diferidos por separado. Google todavía no había consolidado el valor al último sondeo, por lo que se mantiene pendiente antes de cerrar la ronda.
 
 Google consolidó esa corrida en 89/100: FCP 2.1 s, LCP 3.31 s, TBT 0 ms, CLS 0.02 y Speed Index 3.54 s. La diferencia para verde es marginal. Permanecen 310 ms de CSS bloqueante, 50 KiB de imágenes optimizables y 113 KiB de JavaScript señalado como no usado; se priorizará reducir la variante móvil del titular y del logo sin cambiar la composición.
+
+La corrida iniciada a las 03:15 UTC incluye la portada móvil de 576 px / calidad 72 y sigue procesándose al último sondeo. El resultado se registrará únicamente cuando PageSpeed entregue las métricas consolidadas.
+
+La corrida consolidada marcó 87/100: FCP 2.13 s, LCP 3.45 s, TBT 0 ms, CLS 0 y Speed Index 4.30 s. Aun con menor peso de imágenes, el reporte conserva 300 ms de CSS bloqueante y 118 KiB de JavaScript no utilizado en el paquete inicial. La siguiente acción debe enfocarse en el CSS crítico y en la separación real de dependencias públicas, no en comprimir más las fotografías.

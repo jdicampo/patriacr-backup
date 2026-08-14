@@ -76,6 +76,8 @@ describe("optimizaciones de rendimiento de portada", () => {
     expect(adSlot).toContain("width={dimensions.width}");
     expect(adSlot).toContain('decoding="async"');
     expect(publicLayout).toContain("footerReady");
+    expect(publicLayout).toContain("IntersectionObserver");
+    expect(publicLayout).toContain("footerSentinelRef");
     expect(publicLayout).toContain("subscribeReady");
     expect(publicLayout).toContain("60_000");
   });
