@@ -10,6 +10,8 @@ export type PublicArticle = {
   description: string;
   body: string;
   imageUrl: string | null;
+  imageHeroUrl?: string | null;
+  imageCardUrl?: string | null;
   videoUrl?: string | null;
   section: SectionKey;
   author: string | null;
@@ -71,10 +73,12 @@ function Thumb({
   article,
   ratio = "aspect-[16/9]",
   className,
+  variant = "card",
 }: {
   article: PublicArticle;
   ratio?: string;
   className?: string;
+  variant?: "hero" | "card";
 }) {
   if (!article.imageUrl) {
     const meta = sectionMeta(article.section);
@@ -99,12 +103,19 @@ function Thumb({
       </div>
     );
   }
+  const imageSrc = variant === "card"
+    ? article.imageCardUrl || article.imageUrl
+    : article.imageHeroUrl || article.imageUrl;
+  const isHero = variant === "hero";
   return (
     <div className={cn("news-card-media overflow-hidden bg-muted", ratio, className)}>
       <img
-        src={article.imageUrl}
+        src={imageSrc}
         alt={article.title}
-        loading="lazy"
+        loading={isHero ? "eager" : "lazy"}
+        fetchPriority={isHero ? "high" : "low"}
+        decoding="async"
+        sizes={isHero ? "(max-width: 640px) 100vw, 66vw" : "(max-width: 640px) 50vw, 360px"}
         className="h-full w-full object-cover" />
     </div>
   );
@@ -127,7 +138,7 @@ export function LeadArticle({ article }: { article: PublicArticle }) {
         href={`/noticia/${article.slug}`}
         aria-label={article.title}
         className="relative block">
-        <Thumb article={article} ratio="aspect-[16/10] sm:aspect-[16/8]" />
+        <Thumb article={article} variant="hero" ratio="aspect-[16/10] sm:aspect-[16/8]" />
       </Link>
       {/* Scrim + overlaid headline, layered above the photo link */}
       <div className="media-scrim pointer-events-none absolute inset-x-0 bottom-0 flex flex-col justify-end p-4 pt-16 sm:p-6 sm:pt-24">

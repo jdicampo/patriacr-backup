@@ -25,6 +25,7 @@ import {
   VIDEO_ERROR_MESSAGES,
 } from "../videoUpload";
 import { storagePut } from "../storage";
+import { createArticleImageVariantsFromUrl } from "../imageVariants";
 import {
   buildUniqueSlug,
   deleteArticle,
@@ -211,6 +212,17 @@ export const adminRouter = router({
         sourceName,
         publishedAt: input.status === "published" ? new Date() : null,
       });
+      if (input.imageUrl?.trim()) {
+        try {
+          const imageVariants = await createArticleImageVariantsFromUrl(
+            input.imageUrl.trim(),
+            id,
+          );
+          await updateArticle(id, imageVariants);
+        } catch (error) {
+          console.warn("[Image variants] No se pudo crear miniatura de nota", id, error);
+        }
+      }
       return { id, slug };
     }),
 
@@ -283,6 +295,25 @@ export const adminRouter = router({
         );
         if (input.status === "published" && !existing.publishedAt) {
           values.publishedAt = new Date();
+        }
+      }
+
+      const nextImageUrl = values.imageUrl as string | null | undefined;
+      if (
+        nextImageUrl &&
+        (nextImageUrl !== existing.imageUrl || !existing.imageCardUrl)
+      ) {
+        try {
+          const imageVariants = await createArticleImageVariantsFromUrl(
+            nextImageUrl,
+            existing.numeroNota ?? existing.id,
+          );
+          values.imageCardUrl = imageVariants.imageCardUrl;
+          values.imageHeroUrl = imageVariants.imageHeroUrl;
+        } catch (error) {
+          // A technical derivative must never block editorial saving. The public
+          // card falls back to the original image and the warning stays server-side.
+          console.warn("[Image variants] No se pudo crear miniatura de nota", existing.id, error);
         }
       }
 

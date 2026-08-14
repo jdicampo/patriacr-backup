@@ -21,7 +21,7 @@ function ExchangeRateWidget({ variant }: { variant: "desktop" | "mobile" }) {
 
   if (variant === "desktop") {
     return (
-      <div className="mt-2 hidden items-center justify-end gap-2 rounded-sm border-t border-border/70 pt-1.5 text-[0.68rem] uppercase tracking-[0.12em] text-muted-foreground/80 md:flex">
+      <div className="mt-2 hidden min-h-6 min-w-[19rem] items-center justify-end gap-2 rounded-sm border-t border-border/70 pt-1.5 text-[0.68rem] uppercase tracking-[0.12em] text-muted-foreground/80 md:flex tabular-nums">
         <span className="font-semibold text-foreground/75">BCCR:</span>
         <span>Compra: <strong className="font-mono font-medium text-foreground">₡{compra.toFixed(2)}</strong></span>
         <span className="text-muted-foreground/35">|</span>
@@ -31,7 +31,7 @@ function ExchangeRateWidget({ variant }: { variant: "desktop" | "mobile" }) {
   }
 
   return (
-    <div className="rounded-md border border-border/70 bg-muted/25 px-2 py-1 text-right shadow-sm sm:px-2.5">
+    <div className="min-w-[10.25rem] rounded-md border border-border/70 bg-muted/25 px-2 py-1 text-right shadow-sm sm:px-2.5">
       <span className="text-[0.58rem] font-semibold uppercase tracking-[0.12em] text-foreground/75">Dólar BCCR</span>
       <div className="mt-0.5 flex items-center gap-1 font-mono text-[0.66rem] text-foreground">
         <span>C: ₡{compra.toFixed(2)}</span>
@@ -114,12 +114,14 @@ export function SiteHeader() {
             <img
               src={LOGO_URL}
               alt="PatriaCR"
+              width={384}
+              height={140}
               className="h-[5.5rem] w-auto sm:h-24 md:h-24"
               loading="eager" />
           </Link>
         </div>
 
-        <div className="hidden flex-col items-end gap-2 md:ml-auto md:flex md:w-[34%]">
+        <div className="hidden min-h-[8.1rem] flex-col items-end gap-2 md:ml-auto md:flex md:w-[34%]">
           <ExchangeRateWidget variant="desktop" />
           <p className="max-w-xs text-right text-sm italic text-muted-foreground">
             {tagline}

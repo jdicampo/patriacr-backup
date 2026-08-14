@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
+import { useEffect } from "react";
 import {
   BarChart3,
   Bot,
@@ -58,6 +59,18 @@ export function AdminShell({
 }) {
   const { user, loading, isAuthenticated, logout } = useAuth();
   const [location] = useLocation();
+
+  // Dashboard-only typography is intentionally requested only after an admin
+  // route opens, keeping Inter and Poppins out of the public homepage's critical path.
+  useEffect(() => {
+    const id = "patriacr-admin-fonts";
+    if (document.getElementById(id)) return;
+    const link = document.createElement("link");
+    link.id = id;
+    link.rel = "stylesheet";
+    link.href = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@500;600;700;800&display=swap";
+    document.head.appendChild(link);
+  }, []);
 
   if (loading) {
     return (

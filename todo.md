@@ -1286,3 +1286,15 @@ EOF
 - [x] Localizar el bloque desktop que sigue debajo del logo
 - [x] Moverlo al contenedor derecho y eliminar la instancia izquierda
 - [x] Verificar desktop y mobile y publicar
+
+## Ronda 69 · Auditoría de rendimiento antes de optimizar
+- [x] Recopilar métricas de PageSpeed y recursos críticos de la portada
+- [x] Identificar las causas y consecuencias visuales de cada mejora propuesta
+- [x] Presentar el plan de optimización y obtener aprobación antes de modificar código
+- [x] Aplicar únicamente las optimizaciones aprobadas y verificar el resultado
+
+## Ronda 70 · Optimización aprobada de rendimiento
+- [x] Optimizar entrega de imágenes y cargar de forma prioritaria solo la portada principal
+- [x] Separar el código del dashboard y las fuentes administrativas de la portada pública
+- [x] Reservar espacio estable para recursos visuales y bloques dinámicos
+- [ ] Medir el resultado, verificar calidad visual y publicar
