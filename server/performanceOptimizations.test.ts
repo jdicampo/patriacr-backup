@@ -77,4 +77,9 @@ describe("optimizaciones de rendimiento de portada", () => {
     expect(publicLayout).toContain("supportingUiReady");
     expect(publicLayout).toContain("2_500");
   });
+
+  it("no descarga las notificaciones durante la lectura inicial móvil", () => {
+    expect(app).toContain("60_000");
+    expect(app).toContain('lazy(() => import("@/components/ui/sonner")');
+  });
 });

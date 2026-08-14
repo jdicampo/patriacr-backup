@@ -34,7 +34,7 @@ function DeferredToaster() {
 
   useEffect(() => {
     const activate = () => setReady(true);
-    const timeout = window.setTimeout(activate, 2_500);
+    const timeout = window.setTimeout(activate, 60_000);
     window.addEventListener("pointerdown", activate, { once: true, passive: true });
     window.addEventListener("keydown", activate, { once: true });
     return () => {

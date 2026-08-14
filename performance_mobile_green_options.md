@@ -29,3 +29,7 @@ El análisis iniciado a las 02:46 UTC aún mostró 70/100, FCP 2.1 s, LCP 4.5 s 
 ## Medición posterior confirmada
 
 La repetición posterior a la propagación confirmó la variante `portada-movil` y elevó la puntuación de 70 a 85. Métricas: FCP 2.1 s, LCP 3.8 s, TBT 15 ms, CLS 0.02 y Speed Index 3.7 s. Para superar 90, PageSpeed aún estima 300 ms por CSS bloqueante, 116 KiB de imágenes por optimizar y 113 KiB de JavaScript no utilizado.
+
+## Medición final en curso
+
+La nueva corrida se inició a las 02:58 UTC después de publicar las variantes móviles compactas de 640 px / calidad 76. La API pública ya expone la nueva URL de `portada-movil` para la nota principal; falta registrar el resultado consolidado de PageSpeed.
