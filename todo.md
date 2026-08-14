@@ -1264,3 +1264,8 @@ EOF
 - [x] Aislar la respuesta exacta de la generación automática sin asumir un problema de créditos
 - [x] Corregir el componente técnico que impide crear noticias o notificaciones
 - [x] Verificar la próxima ejecución habilitada y publicar el diagnóstico
+
+## Ronda 81 · Ejecución manual completa de newsroom
+- [x] Ejecutar las tandas A y B solicitadas para las ocho secciones
+- [x] Verificar las notas creadas, su estado pendiente y los posibles bloqueos
+- [x] Informar el resultado de la ronda manual
