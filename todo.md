@@ -1268,3 +1268,9 @@ EOF
 - [x] Exponer procedimiento tRPC o endpoint para que la portada lea el tipo de cambio actualizado
 - [x] Ubicar el widget debajo del logo en tablet/desktop y en la esquina superior derecha en mobile
 - [x] Verificar con pruebas y publicar checkpoint
+
+
+## Ronda 66 · Ajuste responsive y estilo del tipo de cambio
+- [x] Ocultar completamente el widget desktop en móvil para evitar duplicación
+- [x] Aplicar CSS responsive al widget de compra y venta
+- [x] Verificar la apariencia en móvil y escritorio y publicar
