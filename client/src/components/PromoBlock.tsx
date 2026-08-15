@@ -5,6 +5,7 @@ import {
   configFlag,
   configValue,
 } from "@/lib/site";
+import { PROMO_BLOCK_ENABLED } from "@/lib/houseAds";
 import { useSiteConfig } from "@/contexts/SiteConfigContext";
 
 /**
@@ -13,6 +14,9 @@ import { useSiteConfig } from "@/contexts/SiteConfigContext";
  */
 export function PromoBlock() {
   const { config } = useSiteConfig();
+  // The central partner creative is hidden separately from the ad wells so it
+  // leaves no heading or reserved gap while the campaign is paused.
+  if (!PROMO_BLOCK_ENABLED) return null;
   if (!configFlag(config, CONFIG_KEYS.promoEnabled)) return null;
 
   const title = configValue(config, CONFIG_KEYS.promoTitle);
@@ -66,4 +70,3 @@ export function PromoBlock() {
     </section>
   );
 }
-

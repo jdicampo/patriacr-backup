@@ -30,6 +30,9 @@ export const HOUSE_AD_URL = "https://cloudlearningcenter.lat";
  */
 export const PUBLIC_ADS_ENABLED = false;
 
+/** Central promotional partner block on the homepage, kept reversible. */
+export const PROMO_BLOCK_ENABLED = false;
+
 /**
  * Narrow-screen creative for the top well. A 5:1 leaderboard shrinks to ~70px
  * tall on a 375px phone, which makes the copy unreadable, so below the `sm`

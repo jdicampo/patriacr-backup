@@ -25,6 +25,7 @@ import {
   listTrendingArticles,
   searchPublishedArticles,
 } from "../newsroomDb";
+import { getBccrExchangeRate } from "../exchangeRate";
 
 const sectionSchema = z.enum(SECTION_KEYS);
 
@@ -121,6 +122,9 @@ export const publicRouter = router({
     }
     return exposed;
   }),
+
+  /** Reference purchase and sale rate for one U.S. dollar, sourced from BCCR. */
+  exchangeRate: publicProcedure.query(() => getBccrExchangeRate()),
 
   /** Everything the homepage needs in one round trip. */
   homepage: publicProcedure.query(async () => {

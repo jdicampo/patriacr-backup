@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { SocialLinks } from "@/components/SocialLinks";
 import { useSiteConfig } from "@/contexts/SiteConfigContext";
 import { LOGO_URL, configValue } from "@/lib/site";
+import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
 
 const todayLabel = () =>
@@ -17,6 +18,14 @@ const todayLabel = () =>
     year: "numeric",
   }).format(new Date());
 
+const crc = (value: number) =>
+  new Intl.NumberFormat("es-CR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value);
+
+const DISPLAY_FALLBACK_RATE = { buy: 446.12, sell: 451.89 };
+
 /**
  * Masthead + section navigation. The nameplate sits centered above a full-width
  * section bar, echoing the NYTimes structure but with a compact sticky rail that
@@ -27,6 +36,10 @@ export function SiteHeader() {
   const { config } = useSiteConfig();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [compact, setCompact] = useState(false);
+  const { data: exchangeRate } = trpc.site.exchangeRate.useQuery(undefined, {
+    staleTime: 60 * 60 * 1000,
+    retry: 1,
+  });
 
   useEffect(() => {
     const onScroll = () => setCompact(window.scrollY > 220);
@@ -40,6 +53,8 @@ export function SiteHeader() {
   }, [location]);
 
   const tagline = configValue(config, CONFIG_KEYS.siteTagline);
+  const displayedRate = exchangeRate ?? DISPLAY_FALLBACK_RATE;
+  const exchangeLabel = `C ¢${crc(displayedRate.buy)} · V ¢${crc(displayedRate.sell)}`;
 
   return (
     <header className="border-b border-foreground/15 bg-background">
@@ -93,9 +108,24 @@ export function SiteHeader() {
             className="kicker text-primary transition-opacity hover:opacity-70">
             Envienos su denuncia
           </Link>
+          <p
+            className="mt-1 rounded-sm border border-border bg-muted/45 px-2 py-1 font-sans text-[0.69rem] tabular-nums text-muted-foreground"
+            aria-label="Tipo de cambio de referencia del dólar según el BCCR">
+            <span className="mr-1 font-semibold uppercase tracking-wide text-foreground">
+              USD · BCCR
+            </span>
+            {exchangeLabel}
+          </p>
         </div>
 
-        <div className="w-10 md:hidden" />
+        <div
+          className="absolute right-3 top-3 max-w-[7.2rem] rounded-sm border border-border bg-background/95 px-1.5 py-1 text-right font-sans text-[0.57rem] leading-tight text-muted-foreground shadow-sm md:hidden"
+          aria-label="Tipo de cambio de referencia del dólar según el BCCR">
+          <span className="block font-semibold uppercase tracking-wide text-foreground">
+            USD · BCCR
+          </span>
+          <span className="block whitespace-nowrap">{exchangeLabel}</span>
+        </div>
       </div>
 
       {/* Section bar */}

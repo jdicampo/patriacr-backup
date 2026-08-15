@@ -1281,3 +1281,8 @@ EOF
 ## Ronda 84 · Ocultación temporal de publicidad
 - [x] Desactivar el renderizado de todos los espacios publicitarios y su altura reservada
 - [x] Verificar las vistas públicas sin publicidad y publicar el cambio reversible
+
+## Ronda 85 · Tipo de cambio y bloque central
+- [x] Restaurar el widget actualizado dólar–colón en el encabezado público
+- [x] Ocultar el bloque central restante de Cloud Learning Center sin dejar espacio reservado
+- [x] Verificar escritorio y móvil y publicar el ajuste
