@@ -1269,3 +1269,11 @@ EOF
 - [x] Ejecutar las tandas A y B solicitadas para las ocho secciones
 - [x] Verificar las notas creadas, su estado pendiente y los posibles bloqueos
 - [x] Informar el resultado de la ronda manual
+
+## Ronda 82 · Desactivación del modal de leads
+- [x] Desactivar el renderizado público del modal sin eliminar el componente ni suscripciones
+- [x] Verificar la portada sin modal y publicar el cambio reversible
+
+## Ronda 83 · Consulta de clics publicitarios
+- [x] Identificar si Cloud Learning Center registra eventos de clic en la analítica actual
+- [x] Consultar y comunicar el total disponible de clics registrados
