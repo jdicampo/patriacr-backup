@@ -1277,3 +1277,7 @@ EOF
 ## Ronda 83 · Consulta de clics publicitarios
 - [x] Identificar si Cloud Learning Center registra eventos de clic en la analítica actual
 - [x] Consultar y comunicar el total disponible de clics registrados
+
+## Ronda 84 · Ocultación temporal de publicidad
+- [x] Desactivar el renderizado de todos los espacios publicitarios y su altura reservada
+- [x] Verificar las vistas públicas sin publicidad y publicar el cambio reversible
