@@ -6,6 +6,7 @@ import {
   EXPIRY_DEFAULTS,
   SECTION_KEYS,
   parseExpiryDays,
+  sectionExpiryDays,
   type SectionKey,
 } from "../../shared/sections";
 import { publicProcedure, router } from "../_core/trpc";
@@ -175,19 +176,21 @@ export const publicRouter = router({
     .query(async ({ input }) => {
       const offset = (input.page - 1) * input.pageSize;
       const expiry = await readExpiryWindows();
+      const sectionExpiry = sectionExpiryDays(input.section, expiry.section);
       const rows = await listPublishedArticles({
         section: input.section,
         limit: input.pageSize,
         offset,
         orderBy: "date",
-        maxAgeDays: expiry.section,
+        maxAgeDays: sectionExpiry,
       });
-      const total = await countPublishedArticles(input.section, expiry.section);
+      const total = await countPublishedArticles(input.section, sectionExpiry);
       return {
         items: rows.map(toPublicArticle),
         total,
         page: input.page,
         pageSize: input.pageSize,
+        expiryDays: sectionExpiry,
       };
     }),
 
@@ -206,19 +209,33 @@ export const publicRouter = router({
     .query(async ({ input }) => {
       const expiry = await readExpiryWindows();
       const offset = (input.page - 1) * input.pageSize;
+      const expiryDaysBySection = Object.fromEntries(
+        SECTION_KEYS.map(section => [
+          section,
+          sectionExpiryDays(section, expiry.section),
+        ])
+      ) as Partial<Record<SectionKey, number>>;
+      const archiveExpiry = input.section
+        ? sectionExpiryDays(input.section, expiry.section)
+        : expiry.section;
       const rows = await listArchivedArticles({
-        olderThanDays: expiry.section,
+        olderThanDays: archiveExpiry,
         section: input.section,
+        expiryDaysBySection,
         limit: input.pageSize,
         offset,
       });
-      const total = await countArchivedArticles(expiry.section, input.section);
+      const total = await countArchivedArticles(
+        archiveExpiry,
+        input.section,
+        expiryDaysBySection
+      );
       return {
         items: rows.map(toPublicArticle),
         total,
         page: input.page,
         pageSize: input.pageSize,
-        expiryDays: expiry.section,
+        expiryDays: archiveExpiry,
       };
     }),
 

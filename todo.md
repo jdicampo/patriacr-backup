@@ -1286,3 +1286,8 @@ EOF
 - [x] Restaurar el widget actualizado dólar–colón en el encabezado público
 - [x] Ocultar el bloque central restante de Cloud Learning Center sin dejar espacio reservado
 - [x] Verificar escritorio y móvil y publicar el ajuste
+
+## Ronda 86 · Vigencia extendida por sección
+- [x] Mantener visibles Tecnología y Negocios durante 14 días
+- [x] Conservar la vigencia actual en las demás secciones
+- [x] Validar listados y archivo y publicar el ajuste

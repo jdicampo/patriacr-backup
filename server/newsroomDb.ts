@@ -1,4 +1,5 @@
 import {
+  type SQL,
   and,
   desc,
   eq,
@@ -277,17 +278,40 @@ export async function listTrendingArticles(limit = 6, maxAgeDays?: number) {
 export async function listArchivedArticles(options: {
   olderThanDays: number;
   section?: SectionKey;
+  /** Per-section windows keep low-frequency desks out of the archive longer. */
+  expiryDaysBySection?: Partial<Record<SectionKey, number>>;
   limit?: number;
   offset?: number;
 }) {
   const db = await getDb();
   if (!db) return [];
-  const { olderThanDays, section, limit = 40, offset = 0 } = options;
+  const {
+    olderThanDays,
+    section,
+    expiryDaysBySection,
+    limit = 40,
+    offset = 0,
+  } = options;
   const filters = [
     eq(articles.status, "published"),
-    lt(articles.publishedAt, expiryCutoff(olderThanDays)),
   ];
-  if (section) filters.push(eq(articles.section, section));
+  if (section) {
+    filters.push(eq(articles.section, section));
+    filters.push(lt(articles.publishedAt, expiryCutoff(olderThanDays)));
+  } else if (expiryDaysBySection) {
+    const perSection: SQL[] = SECTION_KEYS.map(sectionKey =>
+      and(
+        eq(articles.section, sectionKey),
+        lt(
+          articles.publishedAt,
+          expiryCutoff(expiryDaysBySection[sectionKey] ?? olderThanDays)
+        )
+      ) as SQL
+    );
+    filters.push(or(...perSection) as SQL);
+  } else {
+    filters.push(lt(articles.publishedAt, expiryCutoff(olderThanDays)));
+  }
   return db
     .select()
     .from(articles)
@@ -299,15 +323,29 @@ export async function listArchivedArticles(options: {
 
 export async function countArchivedArticles(
   olderThanDays: number,
-  section?: SectionKey
+  section?: SectionKey,
+  expiryDaysBySection?: Partial<Record<SectionKey, number>>
 ) {
   const db = await getDb();
   if (!db) return 0;
-  const filters = [
-    eq(articles.status, "published"),
-    lt(articles.publishedAt, expiryCutoff(olderThanDays)),
-  ];
-  if (section) filters.push(eq(articles.section, section));
+  const filters = [eq(articles.status, "published")];
+  if (section) {
+    filters.push(eq(articles.section, section));
+    filters.push(lt(articles.publishedAt, expiryCutoff(olderThanDays)));
+  } else if (expiryDaysBySection) {
+    const perSection: SQL[] = SECTION_KEYS.map(sectionKey =>
+      and(
+        eq(articles.section, sectionKey),
+        lt(
+          articles.publishedAt,
+          expiryCutoff(expiryDaysBySection[sectionKey] ?? olderThanDays)
+        )
+      ) as SQL
+    );
+    filters.push(or(...perSection) as SQL);
+  } else {
+    filters.push(lt(articles.publishedAt, expiryCutoff(olderThanDays)));
+  }
   const rows = await db
     .select({ total: sql<number>`count(*)` })
     .from(articles)

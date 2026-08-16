@@ -338,6 +338,19 @@ export const EXPIRY_DEFAULTS = {
   section: 7,
 } as const;
 
+/**
+ * Low-frequency desks retain their stories longer on their own section page.
+ * The homepage retains its separate, shorter editorial window.
+ */
+export const SECTION_EXPIRY_OVERRIDES: Partial<Record<SectionKey, number>> = {
+  tecnologia: 14,
+  negocios: 14,
+};
+
+/** Returns the section shelf life, preserving the configurable global default. */
+export const sectionExpiryDays = (section: SectionKey, fallback: number): number =>
+  SECTION_EXPIRY_OVERRIDES[section] ?? fallback;
+
 /** Allowed range for the editable shelf-life values, in days. */
 export const EXPIRY_MIN_DAYS = 1;
 export const EXPIRY_MAX_DAYS = 365;
