@@ -12,6 +12,7 @@ import {
 import { PromoBlock } from "@/components/PromoBlock";
 import { PublicLayout } from "@/components/PublicLayout";
 import { trpc } from "@/lib/trpc";
+import { selectAlsoToday } from "@shared/homeEditorial";
 
 /** Sections rendered as full blocks, in editorial priority order. */
 const BLOCK_ORDER: SectionKey[] = [
@@ -46,7 +47,12 @@ function EmptyState() {
 
 export default function Home() {
   const { data, isLoading } = trpc.site.homepage.useQuery(undefined, {
-    refetchOnWindowFocus: false,
+    // New publications should reach the companion rail without requiring a
+    // full page reload. The query is small and only runs while the home page is
+    // open.
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
+    staleTime: 0,
   });
 
   if (isLoading) {
@@ -64,6 +70,7 @@ export default function Home() {
   const spotlight = data?.spotlight ?? [];
   const latest = data?.latest ?? [];
   const trending = data?.trending ?? [];
+  const alsoToday = selectAlsoToday(latest, lead?.id);
   const bySection = (data?.bySection ?? {}) as Partial<
     Record<SectionKey, PublicArticle[]>
   >;
@@ -106,10 +113,7 @@ export default function Home() {
               Tambien hoy
             </h2>
             <div className="mt-1">
-              {(secondary.length > 3
-                ? secondary.slice(3)
-                : latest.slice(0, 4)
-              ).map(article => (
+              {alsoToday.map(article => (
                 <RowArticle
                   key={article.id}
                   article={article as PublicArticle} />

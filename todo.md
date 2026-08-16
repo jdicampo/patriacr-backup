@@ -1291,3 +1291,8 @@ EOF
 - [x] Mantener visibles Tecnología y Negocios durante 14 días
 - [x] Conservar la vigencia actual en las demás secciones
 - [x] Validar listados y archivo y publicar el ajuste
+
+## Ronda 87 · Actualización de “También hoy”
+- [x] Identificar la fuente y la causa de notas desactualizadas en el bloque
+- [x] Corregir la consulta o caché para mostrar notas recientes
+- [x] Validar portada y publicar el ajuste
