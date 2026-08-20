@@ -21,12 +21,14 @@ function StatCard({
   icon: Icon,
   href,
   tone = "default",
+  greenIndicator = false,
 }: {
   label: string;
   value: number;
   icon: typeof Inbox;
   href: string;
   tone?: "default" | "alert";
+  greenIndicator?: boolean;
 }) {
   return (
     <Link
@@ -34,12 +36,20 @@ function StatCard({
       className="group clc-panel p-5 transition-colors hover:border-foreground">
       <div className="flex items-start justify-between">
         <p className="kicker text-muted-foreground">{label}</p>
-        <Icon
-          className={
-            tone === "alert" && value > 0
-              ? "h-4 w-4 text-primary"
-              : "h-4 w-4 text-muted-foreground/60"
-          } />
+        <div className="flex items-center gap-2">
+          {greenIndicator && value > 0 && (
+            <span
+              className="h-2.5 w-2.5 rounded-full bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.15)]"
+              aria-label="Hay notas trabajadas"
+              title="Notas trabajadas" />
+          )}
+          <Icon
+            className={
+              tone === "alert" && value > 0
+                ? "h-4 w-4 text-primary"
+                : "h-4 w-4 text-muted-foreground/60"
+            } />
+        </div>
       </div>
       <p className="mt-3 clc-title text-3xl ">{value}</p>
     </Link>
@@ -97,7 +107,8 @@ export default function AdminOverview() {
               label="Trabajadas"
               value={stats?.worked ?? 0}
               icon={CheckCheck}
-              href="/dashboard/noticias" />
+              href="/dashboard/noticias"
+              greenIndicator />
             <StatCard
               label="Publicadas"
               value={stats?.published ?? 0}

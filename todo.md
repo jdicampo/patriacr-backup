@@ -1308,3 +1308,8 @@ EOF
 - [x] Mostrar trabajada en los dropdowns y filtros del dashboard
 - [x] Garantizar que trabajada siga siendo un estado interno no publicado
 - [x] Validar y publicar el ajuste
+
+## Ronda 90 · Indicador visual de notas trabajadas
+- [x] Añadir un punto verde a las notas trabajadas en el Resumen
+- [x] Añadir un punto verde a las notas trabajadas en Todas las notas
+- [x] Validar y publicar el indicador visual

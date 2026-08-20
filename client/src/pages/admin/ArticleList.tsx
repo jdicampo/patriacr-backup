@@ -280,7 +280,15 @@ export default function ArticleList() {
                     </TableCell>
                     <TableCell>
                       <p className="clc-title text-sm  leading-snug">
-                        {item.title}
+                        <span className="inline-flex items-center gap-2">
+                          {item.status === "trabajada" && (
+                            <span
+                              className="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.15)]"
+                              aria-label="Nota trabajada"
+                              title="Trabajada" />
+                          )}
+                          {item.title}
+                        </span>
                       </p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
                         {new Date(item.createdAt).toLocaleDateString("es-CR")} ·{" "}
