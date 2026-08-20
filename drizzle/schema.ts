@@ -99,6 +99,7 @@ export const articles = mysqlTable(
     status: mysqlEnum("status", [
       "pending",
       "semiaprobada",
+      "trabajada",
       "published",
       "rejected",
     ])

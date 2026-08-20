@@ -94,6 +94,11 @@ export default function AdminOverview() {
               icon={CheckCheck}
               href="/dashboard/noticias" />
             <StatCard
+              label="Trabajadas"
+              value={stats?.worked ?? 0}
+              icon={CheckCheck}
+              href="/dashboard/noticias" />
+            <StatCard
               label="Publicadas"
               value={stats?.published ?? 0}
               icon={Newspaper}

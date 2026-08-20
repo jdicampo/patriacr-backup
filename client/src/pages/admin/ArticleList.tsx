@@ -42,6 +42,7 @@ import { toast } from "sonner";
 const STATUS_LABEL: Record<ArticleStatus, string> = {
   pending: "Pendiente",
   semiaprobada: "Semiaprobada",
+  trabajada: "Trabajada",
   published: "Publicada",
   rejected: "Descartada",
 };
@@ -162,6 +163,7 @@ export default function ArticleList() {
               <SelectItem value="all">Todos los estados</SelectItem>
               <SelectItem value="pending">Pendientes</SelectItem>
               <SelectItem value="semiaprobada">Semiaprobadas</SelectItem>
+              <SelectItem value="trabajada">Trabajadas</SelectItem>
               <SelectItem value="published">Publicadas</SelectItem>
               <SelectItem value="rejected">Descartadas</SelectItem>
             </SelectContent>
@@ -334,6 +336,7 @@ export default function ArticleList() {
                           <SelectContent>
                             <SelectItem value="pending">Pendiente</SelectItem>
                             <SelectItem value="semiaprobada">Semiaprobada</SelectItem>
+                            <SelectItem value="trabajada">Trabajada</SelectItem>
                             <SelectItem value="published">Publicada</SelectItem>
                             <SelectItem value="rejected">Descartada</SelectItem>
                           </SelectContent>

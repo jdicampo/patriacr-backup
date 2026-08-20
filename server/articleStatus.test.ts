@@ -7,10 +7,11 @@ describe("estado editorial semiaprobada", () => {
     expect(ARTICLE_STATUS_LABELS.semiaprobada).toBe("Semiaprobada");
   });
 
-  it("permanece separado de los estados públicos", () => {
+  it("mantiene separados los estados internos de la publicación", () => {
     expect(ARTICLE_STATUSES).toEqual([
       "pending",
       "semiaprobada",
+      "trabajada",
       "published",
       "rejected",
     ]);

@@ -9,6 +9,7 @@ export type SectionScope = "costa-rica" | "global";
 export const ARTICLE_STATUSES = [
   "pending",
   "semiaprobada",
+  "trabajada",
   "published",
   "rejected",
 ] as const;
@@ -17,6 +18,7 @@ export type ArticleStatus = (typeof ARTICLE_STATUSES)[number];
 export const ARTICLE_STATUS_LABELS: Record<ArticleStatus, string> = {
   pending: "Pendiente",
   semiaprobada: "Semiaprobada",
+  trabajada: "Trabajada",
   published: "Publicada",
   rejected: "Descartada",
 };

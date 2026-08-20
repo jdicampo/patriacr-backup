@@ -502,6 +502,7 @@ export async function getAdminStats() {
     return {
       pending: 0,
       semiApproved: 0,
+      worked: 0,
       published: 0,
       rejected: 0,
       subscribers: 0,
@@ -544,6 +545,7 @@ export async function getAdminStats() {
   return {
     pending: byStatus.get("pending") ?? 0,
     semiApproved: byStatus.get("semiaprobada") ?? 0,
+    worked: byStatus.get("trabajada") ?? 0,
     published: byStatus.get("published") ?? 0,
     rejected: byStatus.get("rejected") ?? 0,
     subscribers: Number(subsRows[0]?.total ?? 0),

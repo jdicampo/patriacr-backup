@@ -1302,3 +1302,9 @@ EOF
 - [x] Incorporar un toggle y filtros visuales en el dashboard de notas
 - [x] Garantizar que las notas semiaprobadas no se publiquen automáticamente
 - [x] Validar y publicar el flujo de trabajo compartido
+
+## Ronda 89 · Estado editorial trabajada
+- [x] Añadir trabajada al modelo y procedimientos de estado de las notas
+- [x] Mostrar trabajada en los dropdowns y filtros del dashboard
+- [x] Garantizar que trabajada siga siendo un estado interno no publicado
+- [x] Validar y publicar el ajuste
