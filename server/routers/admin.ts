@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import {
+  ARTICLE_STATUSES,
   CONFIG_KEYS,
   normalizeSourceName,
   RATING_MAX,
@@ -69,7 +70,7 @@ function requireCoverToPublish(
   });
 }
 
-const statusSchema = z.enum(["pending", "published", "rejected"]);
+const statusSchema = z.enum(ARTICLE_STATUSES);
 const ratingSchema = z.number().int().min(RATING_MIN).max(RATING_MAX);
 
 const editableConfigSchema = z.object({

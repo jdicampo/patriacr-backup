@@ -28,6 +28,7 @@ import {
   SECTION_KEYS,
   expiryCutoff,
   slugify,
+  type ArticleStatus,
   type ConfigKey,
   type SectionKey,
 } from "../shared/sections";
@@ -438,7 +439,7 @@ export async function countSearchMatchesBySection(query: string) {
 }
 
 export async function listArticlesForAdmin(options: {
-  status?: "pending" | "published" | "rejected";
+  status?: ArticleStatus;
   section?: SectionKey;
   origin?: "auto" | "manual";
   search?: string;
@@ -500,6 +501,7 @@ export async function getAdminStats() {
   if (!db) {
     return {
       pending: 0,
+      semiApproved: 0,
       published: 0,
       rejected: 0,
       subscribers: 0,
@@ -541,6 +543,7 @@ export async function getAdminStats() {
 
   return {
     pending: byStatus.get("pending") ?? 0,
+    semiApproved: byStatus.get("semiaprobada") ?? 0,
     published: byStatus.get("published") ?? 0,
     rejected: byStatus.get("rejected") ?? 0,
     subscribers: Number(subsRows[0]?.total ?? 0),

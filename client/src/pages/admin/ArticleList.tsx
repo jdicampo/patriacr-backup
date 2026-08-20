@@ -20,6 +20,7 @@ import { RatingPicker } from "@/components/admin/RatingPicker";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -40,6 +41,7 @@ import { toast } from "sonner";
 
 const STATUS_LABEL: Record<ArticleStatus, string> = {
   pending: "Pendiente",
+  semiaprobada: "Semiaprobada",
   published: "Publicada",
   rejected: "Descartada",
 };
@@ -159,6 +161,7 @@ export default function ArticleList() {
             <SelectContent>
               <SelectItem value="all">Todos los estados</SelectItem>
               <SelectItem value="pending">Pendientes</SelectItem>
+              <SelectItem value="semiaprobada">Semiaprobadas</SelectItem>
               <SelectItem value="published">Publicadas</SelectItem>
               <SelectItem value="rejected">Descartadas</SelectItem>
             </SelectContent>
@@ -314,25 +317,43 @@ export default function ArticleList() {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <Select
-                        value={item.status}
-                        onValueChange={value =>
-                          setArticleStatus.mutate({
-                            id: item.id,
-                            status: value as ArticleStatus,
-                          })
-                        }>
-                        <SelectTrigger className="h-8 w-[140px] text-xs">
-                          <SelectValue>
-                            {STATUS_LABEL[item.status as ArticleStatus]}
-                          </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="pending">Pendiente</SelectItem>
-                          <SelectItem value="published">Publicada</SelectItem>
-                          <SelectItem value="rejected">Descartada</SelectItem>
-                        </SelectContent>
-                      </Select>
+                      <div className="space-y-1.5">
+                        <Select
+                          value={item.status}
+                          onValueChange={value =>
+                            setArticleStatus.mutate({
+                              id: item.id,
+                              status: value as ArticleStatus,
+                            })
+                          }>
+                          <SelectTrigger className="h-8 w-[140px] text-xs">
+                            <SelectValue>
+                              {STATUS_LABEL[item.status as ArticleStatus]}
+                            </SelectValue>
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="pending">Pendiente</SelectItem>
+                            <SelectItem value="semiaprobada">Semiaprobada</SelectItem>
+                            <SelectItem value="published">Publicada</SelectItem>
+                            <SelectItem value="rejected">Descartada</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        {(item.status === "pending" || item.status === "semiaprobada") && (
+                          <label className="flex cursor-pointer items-center gap-1.5 text-[0.65rem] font-medium text-muted-foreground">
+                            <Switch
+                              checked={item.status === "semiaprobada"}
+                              disabled={setArticleStatus.isPending}
+                              aria-label={`Semiaprobar ${item.title}`}
+                              onCheckedChange={checked =>
+                                setArticleStatus.mutate({
+                                  id: item.id,
+                                  status: checked ? "semiaprobada" : "pending",
+                                })
+                              } />
+                            Lista para trabajar
+                          </label>
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell>
                       <RatingPicker

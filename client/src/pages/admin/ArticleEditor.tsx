@@ -485,6 +485,7 @@ export default function ArticleEditor() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="pending">Pendiente de aprobar</SelectItem>
+                    <SelectItem value="semiaprobada">Semiaprobada para trabajar</SelectItem>
                     <SelectItem value="published">Publicada</SelectItem>
                     <SelectItem value="rejected">Descartada</SelectItem>
                   </SelectContent>

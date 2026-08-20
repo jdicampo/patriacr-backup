@@ -1296,3 +1296,9 @@ EOF
 - [x] Identificar la fuente y la causa de notas desactualizadas en el bloque
 - [x] Corregir la consulta o caché para mostrar notas recientes
 - [x] Validar portada y publicar el ajuste
+
+## Ronda 88 · Estado editorial semiaprobada
+- [x] Añadir el estado semiaprobada al modelo y procedimientos editoriales
+- [x] Incorporar un toggle y filtros visuales en el dashboard de notas
+- [x] Garantizar que las notas semiaprobadas no se publiquen automáticamente
+- [x] Validar y publicar el flujo de trabajo compartido

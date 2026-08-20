@@ -6,11 +6,17 @@
 export type SectionScope = "costa-rica" | "global";
 
 /** Editorial workflow states for an article. */
-export const ARTICLE_STATUSES = ["pending", "published", "rejected"] as const;
+export const ARTICLE_STATUSES = [
+  "pending",
+  "semiaprobada",
+  "published",
+  "rejected",
+] as const;
 export type ArticleStatus = (typeof ARTICLE_STATUSES)[number];
 
 export const ARTICLE_STATUS_LABELS: Record<ArticleStatus, string> = {
   pending: "Pendiente",
+  semiaprobada: "Semiaprobada",
   published: "Publicada",
   rejected: "Descartada",
 };

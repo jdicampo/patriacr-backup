@@ -20,6 +20,7 @@ import { AdminShell } from "@/components/admin/AdminShell";
 import { RatingPicker } from "@/components/admin/RatingPicker";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -31,12 +32,15 @@ import { trpc } from "@/lib/trpc";
 
 export default function ReviewQueue() {
   const [section, setSection] = useState<"all" | SectionKey>("all");
+  const [reviewStatus, setReviewStatus] = useState<"pending" | "semiaprobada">(
+    "pending"
+  );
   const utils = trpc.useUtils();
 
   // Same object the mutation addresses, so the optimistic write lands on the entry
   // this list renders.
   const listInput = {
-    status: "pending",
+    status: reviewStatus,
     section: section === "all" ? undefined : section,
     page: 1,
     pageSize: 60,
@@ -53,8 +57,12 @@ export default function ReviewQueue() {
     onSuccess: (_data, variables) => {
       toast.success(
         variables.status === "published"
-          ? "Nota públicada en el sitio"
-          : "Nota descartada"
+          ? "Nota publicada en el sitio"
+          : variables.status === "semiaprobada"
+            ? "Nota semiaprobada para trabajo editorial"
+            : variables.status === "pending"
+              ? "Nota devuelta a pendientes"
+              : "Nota descartada"
       );
       refresh();
     },
@@ -138,16 +146,30 @@ export default function ReviewQueue() {
           </Select>
           <Button
             size="sm"
-            variant="outline"
-            disabled={approveAll.isPending || items.length === 0}
-            onClick={() => approveAll.mutate({ minRating: 4 })}>
-            {approveAll.isPending ? (
-              <Loader2 className="animate-spin" />
-            ) : (
-              <CheckCheck />
-            )}
-            Publicar las de 4+
+            variant={reviewStatus === "pending" ? "default" : "outline"}
+            onClick={() => setReviewStatus("pending")}>
+            Pendientes
           </Button>
+          <Button
+            size="sm"
+            variant={reviewStatus === "semiaprobada" ? "default" : "outline"}
+            onClick={() => setReviewStatus("semiaprobada")}>
+            Semiaprobadas
+          </Button>
+          {reviewStatus === "pending" && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={approveAll.isPending || items.length === 0}
+              onClick={() => approveAll.mutate({ minRating: 4 })}>
+              {approveAll.isPending ? (
+                <Loader2 className="animate-spin" />
+              ) : (
+                <CheckCheck />
+              )}
+              Publicar las de 4+
+            </Button>
+          )}
         </>
       }>
       {isLoading ? (
@@ -157,11 +179,14 @@ export default function ReviewQueue() {
       ) : items.length === 0 ? (
         <div className="border border-dashed border-border bg-background px-6 py-16 text-center">
           <h2 className="clc-title text-xl">
-            No hay notas pendientes
+            {reviewStatus === "semiaprobada"
+              ? "No hay notas semiaprobadas"
+              : "No hay notas pendientes"}
           </h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            Ejecute la automatización o cree una nota manualmente para llenar la
-            cola.
+            {reviewStatus === "semiaprobada"
+              ? "Use el toggle de semiaprobación en una nota pendiente para asignarla al equipo."
+              : "Ejecute la automatización o cree una nota manualmente para llenar la cola."}
           </p>
           <div className="mt-5 flex justify-center gap-2">
             <Button asChild variant="outline" size="sm">
@@ -215,6 +240,11 @@ export default function ReviewQueue() {
                   <Badge variant="secondary" className="text-[0.65rem]">
                     {item.origin === "auto" ? "Generada por IA" : "Manual"}
                   </Badge>
+                  {item.status === "semiaprobada" && (
+                    <Badge className="bg-amber-600 text-[0.65rem] hover:bg-amber-600">
+                      Semiaprobada
+                    </Badge>
+                  )}
                   <span className="text-xs text-muted-foreground">
                     {new Date(item.createdAt).toLocaleString("es-CR")}
                   </span>
@@ -264,6 +294,19 @@ export default function ReviewQueue() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
+                    <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                      <Switch
+                        checked={item.status === "semiaprobada"}
+                        disabled={setStatus.isPending}
+                        aria-label={`Semiaprobar ${item.title}`}
+                        onCheckedChange={checked =>
+                          setStatus.mutate({
+                            id: item.id,
+                            status: checked ? "semiaprobada" : "pending",
+                          })
+                        } />
+                      Lista para trabajar
+                    </label>
                     <Button asChild variant="outline" size="sm">
                       <Link href={`/dashboard/noticias/${item.id}`}>
                         <Pencil />

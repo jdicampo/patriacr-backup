@@ -96,7 +96,12 @@ export const articles = mysqlTable(
     section: mysqlEnum("section", SECTION_VALUES).notNull(),
     /** Internal editorial score 1-5 driving homepage placement. */
     rating: int("rating").default(3).notNull(),
-    status: mysqlEnum("status", ["pending", "published", "rejected"])
+    status: mysqlEnum("status", [
+      "pending",
+      "semiaprobada",
+      "published",
+      "rejected",
+    ])
       .default("pending")
       .notNull(),
     /** "auto" for AI-generated drafts, "manual" for editor-authored ones. */

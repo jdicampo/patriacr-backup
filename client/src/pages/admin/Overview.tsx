@@ -1,6 +1,7 @@
 import { Link } from "wouter";
 import {
   Bot,
+  CheckCheck,
   Inbox,
   Loader2,
   Mail,
@@ -87,6 +88,11 @@ export default function AdminOverview() {
               icon={Inbox}
               href="/dashboard/revision"
               tone="alert" />
+            <StatCard
+              label="Semiaprobadas"
+              value={stats?.semiApproved ?? 0}
+              icon={CheckCheck}
+              href="/dashboard/noticias" />
             <StatCard
               label="Publicadas"
               value={stats?.published ?? 0}

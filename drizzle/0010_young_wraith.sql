@@ -1,0 +1,1 @@
+ALTER TABLE `articles` MODIFY COLUMN `status` enum('pending','semiaprobada','published','rejected') NOT NULL DEFAULT 'pending';
