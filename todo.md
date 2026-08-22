@@ -1313,3 +1313,7 @@ EOF
 - [x] Añadir un punto verde a las notas trabajadas en el Resumen
 - [x] Añadir un punto verde a las notas trabajadas en Todas las notas
 - [x] Validar y publicar el indicador visual
+
+## Ronda 91 · Encabezado móvil y tipo de cambio
+- [x] Separar visualmente el logo y la cotización dólar–colón en móvil
+- [x] Verificar el encabezado en móvil y escritorio y publicar el arreglo

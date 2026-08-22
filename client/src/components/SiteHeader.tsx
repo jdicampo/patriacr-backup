@@ -91,7 +91,7 @@ export function SiteHeader() {
 
         <Link
           href="/"
-          className="mx-auto flex flex-col items-center md:mx-0 md:flex-1 md:items-start">
+          className="mx-auto flex flex-col items-center pt-9 md:mx-0 md:flex-1 md:items-start md:pt-0">
           <img
             src={LOGO_URL}
             alt="PatriaCR"
@@ -119,7 +119,7 @@ export function SiteHeader() {
         </div>
 
         <div
-          className="absolute right-3 top-3 max-w-[7.2rem] rounded-sm border border-border bg-background/95 px-1.5 py-1 text-right font-sans text-[0.57rem] leading-tight text-muted-foreground shadow-sm md:hidden"
+          className="absolute right-3 top-2 max-w-[7.2rem] rounded-sm border border-border bg-background/95 px-1.5 py-1 text-right font-sans text-[0.57rem] leading-tight text-muted-foreground shadow-sm md:hidden"
           aria-label="Tipo de cambio de referencia del dólar según el BCCR">
           <span className="block font-semibold uppercase tracking-wide text-foreground">
             USD · BCCR
