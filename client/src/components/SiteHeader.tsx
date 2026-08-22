@@ -91,7 +91,7 @@ export function SiteHeader() {
 
         <Link
           href="/"
-          className="mx-auto flex flex-col items-center pt-9 md:mx-0 md:flex-1 md:items-start md:pt-0">
+          className="mx-auto flex flex-col items-center pt-16 md:mx-0 md:flex-1 md:items-start md:pt-0">
           <img
             src={LOGO_URL}
             alt="PatriaCR"

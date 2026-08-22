@@ -1317,3 +1317,7 @@ EOF
 ## Ronda 91 · Encabezado móvil y tipo de cambio
 - [x] Separar visualmente el logo y la cotización dólar–colón en móvil
 - [x] Verificar el encabezado en móvil y escritorio y publicar el arreglo
+
+## Ronda 92 · Separación final del logo móvil
+- [x] Bajar únicamente el logo móvil sin mover la cotización USD/BCCR
+- [x] Verificar visualmente la separación y publicar el ajuste
