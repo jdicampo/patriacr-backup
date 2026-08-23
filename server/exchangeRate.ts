@@ -12,6 +12,20 @@ const FALLBACK_RATE = { buy: 446.12, sell: 451.89 };
 
 let cached: ExchangeRate | null = null;
 
+async function fetchWithTimeout(url: string, timeoutMs: number): Promise<Response> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    return await fetch(url, {
+      headers: { "User-Agent": "PatriaCR-ExchangeRate/1.0" },
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 const toCrcNumber = (value: string): number | null => {
   const normalised = value
     .replace(/\s/g, "")
@@ -64,10 +78,7 @@ export async function getBccrExchangeRate(): Promise<ExchangeRate> {
   // mirror republishes the BCCR reference every business day and lets the header
   // answer promptly; the official source remains the secondary direct path.
   try {
-    const response = await fetch(BCCR_REPLICA_URL, {
-      headers: { "User-Agent": "PatriaCR-ExchangeRate/1.0" },
-      signal: AbortSignal.timeout(5_000),
-    });
+    const response = await fetchWithTimeout(BCCR_REPLICA_URL, 5_000);
     const parsed = response.ok ? parseBccrReplica(await response.json()) : null;
     if (parsed) {
       cached = { ...parsed, source: "replica", updatedAt: now };
@@ -78,10 +89,7 @@ export async function getBccrExchangeRate(): Promise<ExchangeRate> {
   }
 
   try {
-    const response = await fetch(BCCR_HOME_URL, {
-      headers: { "User-Agent": "PatriaCR-ExchangeRate/1.0" },
-      signal: AbortSignal.timeout(5_000),
-    });
+    const response = await fetchWithTimeout(BCCR_HOME_URL, 5_000);
     const parsed = response.ok ? parseBccrExchangeRate(await response.text()) : null;
     if (parsed) {
       cached = { ...parsed, source: "bccr", updatedAt: now };
