@@ -1328,6 +1328,6 @@ EOF
 - [ ] Verificar la recuperación e informar el resultado
 
 ## Ronda 94 · Respaldo privado en GitHub
-- [ ] Revisar el repositorio local y confirmar la exclusión de secretos
-- [ ] Crear un repositorio privado de respaldo y subir el código
-- [ ] Verificar el respaldo remoto y compartir el enlace
+- [x] Revisar el repositorio local y confirmar la exclusión de secretos
+- [x] Crear un repositorio privado de respaldo y subir el código
+- [x] Verificar el respaldo remoto y compartir el enlace
