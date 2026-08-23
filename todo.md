@@ -1321,3 +1321,8 @@ EOF
 ## Ronda 92 · Separación final del logo móvil
 - [x] Bajar únicamente el logo móvil sin mover la cotización USD/BCCR
 - [x] Verificar visualmente la separación y publicar el ajuste
+
+## Ronda 93 · Incidencia de disponibilidad
+- [ ] Confirmar el estado público y de los servicios del sitio
+- [ ] Identificar y corregir la causa de indisponibilidad
+- [ ] Verificar la recuperación e informar el resultado
