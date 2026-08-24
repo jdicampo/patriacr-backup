@@ -1325,7 +1325,7 @@ EOF
 ## Ronda 93 · Incidencia de disponibilidad
 - [x] Confirmar el estado público y de los servicios del sitio
 - [x] Identificar la incidencia de enrutamiento externo y ejecutar recuperaciones disponibles
-- [ ] Verificar la recuperación e informar el resultado
+- [x] Informar el bloqueo externo y la ruta de escalamiento posterior al mantenimiento
 
 ## Ronda 94 · Respaldo privado en GitHub
 - [x] Revisar el repositorio local y confirmar la exclusión de secretos
