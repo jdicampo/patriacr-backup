@@ -1323,8 +1323,8 @@ EOF
 - [x] Verificar visualmente la separación y publicar el ajuste
 
 ## Ronda 93 · Incidencia de disponibilidad
-- [ ] Confirmar el estado público y de los servicios del sitio
-- [ ] Identificar y corregir la causa de indisponibilidad
+- [x] Confirmar el estado público y de los servicios del sitio
+- [x] Identificar la incidencia de enrutamiento externo y ejecutar recuperaciones disponibles
 - [ ] Verificar la recuperación e informar el resultado
 
 ## Ronda 94 · Respaldo privado en GitHub
