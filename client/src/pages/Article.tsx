@@ -208,7 +208,6 @@ export default function Article() {
                 url={article.videoUrl}
                 title={article.title}
                 description={article.description}
-                posterUrl={article.imageUrl}
                 uploadDate={article.publishedAt} />
             )}
 

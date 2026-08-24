@@ -1331,3 +1331,8 @@ EOF
 - [x] Revisar el repositorio local y confirmar la exclusión de secretos
 - [x] Crear un repositorio privado de respaldo y subir el código
 - [x] Verificar el respaldo remoto y compartir el enlace
+
+## Ronda 95 · Miniaturas propias de video
+- [x] Eliminar la imagen de portada de la nota como respaldo visual del video
+- [x] Conservar solo la miniatura propia del video o la que entrega YouTube
+- [x] Validar y publicar el ajuste

@@ -8,9 +8,8 @@
  * The `VideoObject` markup is emitted alongside either one, because the player
  * itself tells a crawler nothing: Google needs a name, a description, a
  * thumbnail and an upload date to consider the video for indexing. For a YouTube
- * video the thumbnail comes from YouTube; for our own file we use the note's
- * cover, which is the closest thing to a still frame we have without decoding
- * the video server-side.
+ * video the thumbnail comes from YouTube. A hosted video deliberately has no
+ * borrowed still image: the browser keeps its own native video frame instead.
  */
 
 /** Recognises the shapes of a YouTube URL that reach the stored field. */
@@ -24,18 +23,21 @@ export const youTubeIdFrom = (value: string | null | undefined): string | null =
   return match ? match[1] : null;
 };
 
+export const videoThumbnailUrl = (url: string): string | null => {
+  const youTube = youTubeIdFrom(url);
+  return youTube ? `https://i.ytimg.com/vi/${youTube}/hqdefault.jpg` : null;
+};
+
 export function ArticleVideo({
   url,
   title,
   description,
-  posterUrl,
   uploadDate,
   className,
 }: {
   url: string;
   title: string;
   description: string;
-  posterUrl?: string | null;
   uploadDate?: string | Date | null;
   /**
    * Vertical spacing is decided by the page, not here: the player sits between
@@ -44,9 +46,7 @@ export function ArticleVideo({
   className?: string;
 }) {
   const youTube = youTubeIdFrom(url);
-  const thumbnail = youTube
-    ? `https://i.ytimg.com/vi/${youTube}/hqdefault.jpg`
-    : posterUrl ?? undefined;
+  const thumbnail = videoThumbnailUrl(url);
   const uploaded = uploadDate
     ? new Date(uploadDate).toISOString()
     : new Date().toISOString();
@@ -87,7 +87,6 @@ export function ArticleVideo({
       ) : (
         <video
           src={url}
-          poster={posterUrl ?? undefined}
           controls
           preload="metadata"
           playsInline
