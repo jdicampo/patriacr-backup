@@ -17,6 +17,7 @@ import { PromoBlock } from "@/components/PromoBlock";
 import { PublicLayout } from "@/components/PublicLayout";
 import { SocialLinks } from "@/components/SocialLinks";
 import NotFound from "@/pages/NotFound";
+import { shouldRenderArticleCover } from "@/lib/articleMedia";
 import { formatArticleDateTime, readingMinutes } from "@/lib/site";
 import { trpc } from "@/lib/trpc";
 
@@ -128,6 +129,7 @@ export default function Article() {
   const shareUrl =
     typeof window !== "undefined" ? window.location.href : "";
   const layout = planBody(article.body, Boolean(article.videoUrl));
+  const showCover = shouldRenderArticleCover(article.imageUrl, article.videoUrl);
 
   return (
     <PublicLayout>
@@ -172,10 +174,10 @@ export default function Article() {
               </div>
             </div>
 
-            {article.imageUrl && (
+            {showCover && (
               <figure className="mt-6">
                 <img
-                  src={article.imageUrl}
+                  src={article.imageUrl ?? ""}
                   alt={article.title}
                   className="w-full bg-muted object-cover" />
                 <figcaption className="mt-2 border-l-2 border-border pl-3 text-xs text-muted-foreground">
@@ -196,7 +198,8 @@ export default function Article() {
             {/*
               Body, video and in-article ad interleaved by planBody: the reader
               gets story first, then the video, then more story, and only then the
-              ad. Slots the story is too short to support are simply absent.
+              ad. A note with video omits its separate cover here so the video
+              remains its only visual inside the article.
             */}
             <div className="article-prose mt-7">
               <Streamdown>{layout.lead}</Streamdown>

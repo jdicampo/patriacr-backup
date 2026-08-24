@@ -1336,3 +1336,8 @@ EOF
 - [x] Eliminar la imagen de portada de la nota como respaldo visual del video
 - [x] Conservar solo la miniatura propia del video o la que entrega YouTube
 - [x] Validar y publicar el ajuste
+
+## Ronda 96 · Revisión de video en nota 1137
+- [x] Revisar los datos y el renderizado de video de la nota 1137
+- [x] Eliminar cualquier uso residual de la portada como imagen del video
+- [x] Validar la nota 1137 y publicar la corrección
