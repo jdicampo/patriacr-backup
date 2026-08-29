@@ -1341,3 +1341,7 @@ EOF
 - [x] Revisar los datos y el renderizado de video de la nota 1137
 - [x] Eliminar cualquier uso residual de la portada como imagen del video
 - [x] Validar la nota 1137 y publicar la corrección
+
+## Ronda 97 · Verificación HTML de Search Console
+- [x] Insertar la etiqueta de verificación de Google Search Console en el encabezado
+- [x] Verificar que la etiqueta esté disponible y publicar el cambio
