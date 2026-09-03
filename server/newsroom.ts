@@ -29,6 +29,7 @@ import {
   getConfigMap,
   insertArticle,
   listRecentTitles,
+  updateArticle,
 } from "./newsroomDb";
 import { applyInitialSourceRating } from "../shared/sourceRatings";
 import {
@@ -898,10 +899,6 @@ export async function runNewsroomForSection(
       // the request rather than honour it.
       const publishable =
         goLive && !truncated && !needsApproval && Boolean(cover);
-      if (autoPublish) {
-        if (publishable) published += 1;
-        else held += 1;
-      }
 
       if (!cover) {
         console.info(
@@ -909,7 +906,9 @@ export async function runNewsroomForSection(
         );
       }
       const slug = await buildUniqueSlug(title);
-      await insertArticle({
+      // Save first, then create storage keys that include the real note id. The
+      // public status is promoted only after the three WebP derivatives exist.
+      const insertedId = await insertArticle({
         slug,
         title,
         description,
@@ -922,8 +921,8 @@ export async function runNewsroomForSection(
         imageSourceUrl: cover?.sourcePage ?? null,
         section,
         rating: ratingForSlot(draft.suggestedRating, slot, sourceName),
-        status: publishable ? "published" : "pending",
-        publishedAt: publishable ? new Date() : null,
+        status: "pending",
+        publishedAt: null,
         factChecked: publishable,
         factCheckScore: verdict ? verdict.confidence : null,
         factCheckNote:
@@ -948,6 +947,32 @@ export async function runNewsroomForSection(
         sourcePublishedAt: new Date(origin.publishedAt),
         tags: Array.isArray(draft.tags) ? draft.tags.join(",").slice(0, 290) : null,
       });
+      let variantsReady = false;
+      if (insertedId && cover?.url) {
+        try {
+          const { createArticleImageVariantsFromUrl } = await import("./imageVariants");
+          const variants = await createArticleImageVariantsFromUrl(cover.url, insertedId);
+          await updateArticle(insertedId, variants);
+          variantsReady = true;
+        } catch (error) {
+          console.warn(
+            "[Image variants] No se pudo optimizar portada de newsroom",
+            insertedId,
+            error
+          );
+        }
+      }
+      const publishedNow = Boolean(publishable && variantsReady && insertedId);
+      if (publishedNow && insertedId) {
+        await updateArticle(insertedId, {
+          status: "published",
+          publishedAt: new Date(),
+        });
+      }
+      if (autoPublish) {
+        if (publishedNow) published += 1;
+        else held += 1;
+      }
       created += 1;
     }
 

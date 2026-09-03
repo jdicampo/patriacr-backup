@@ -46,7 +46,13 @@ import {
   requiresApproval,
 } from "../../shared/reviewSources";
 import { assessScene, buildScenePrompt } from "../scenePrompt";
-import { buildUniqueSlug, getConfigMap, insertArticle } from "../newsroomDb";
+import { createArticleImageVariantsFromUrl } from "../imageVariants";
+import {
+  buildUniqueSlug,
+  getConfigMap,
+  insertArticle,
+  updateArticle,
+} from "../newsroomDb";
 
 const sectionSchema = z.enum(SECTION_KEYS);
 
@@ -422,6 +428,9 @@ export const crearNoticiaRouter = router({
       // without one on the front page is exactly what this change avoids.
       const goLive = input.publicar && !needsApproval && Boolean(imageUrl);
 
+      // A note remains pending until any supplied cover has its responsive WebP
+      // derivatives. This keeps direct creation from bypassing the same gate as
+      // the standard editor.
       const id = await insertArticle({
         slug,
         title,
@@ -439,8 +448,8 @@ export const crearNoticiaRouter = router({
         videoUrl: input.videoUrl?.trim() || null,
         section: input.section,
         rating: input.rating,
-        status: goLive ? "published" : "pending",
-        publishedAt: goLive ? new Date() : null,
+        status: "pending",
+        publishedAt: null,
         factCheckNote:
           [
             needsApproval ? approvalReason(source ?? input.sourceUrl) : "",
@@ -455,13 +464,33 @@ export const crearNoticiaRouter = router({
         tags: input.tags?.trim() || null,
       });
 
+      let variantsReady = false;
+      if (id && imageUrl) {
+        try {
+          const variants = await createArticleImageVariantsFromUrl(imageUrl, id);
+          await updateArticle(id, variants);
+          variantsReady = true;
+        } catch (error) {
+          console.warn(
+            "[Image variants] No se pudo optimizar la portada de creación rápida",
+            id,
+            error
+          );
+        }
+      }
+      const published = Boolean(goLive && variantsReady && id);
+      if (published && id) {
+        await updateArticle(id, { status: "published", publishedAt: new Date() });
+      }
+
       return {
         id,
         slug,
-        status: goLive ? "published" : "pending",
+        status: published ? "published" : "pending",
         heldForApproval: needsApproval,
         /** True when the note waits only because it has no cover image. */
         heldForImage: !imageUrl,
+        heldForOptimization: Boolean(goLive && imageUrl && !variantsReady),
       } as const;
     }),
 });

@@ -54,6 +54,9 @@ const toPublicArticle = (row: {
   description: string;
   body: string;
   imageUrl: string | null;
+  imageHeroUrl?: string | null;
+  imageCardUrl?: string | null;
+  imageMobileUrl?: string | null;
   videoUrl?: string | null;
   section: string;
   author: string | null;
@@ -74,6 +77,9 @@ const toPublicArticle = (row: {
   description: row.description,
   body: row.body,
   imageUrl: row.imageUrl,
+  imageHeroUrl: row.imageHeroUrl ?? null,
+  imageCardUrl: row.imageCardUrl ?? null,
+  imageMobileUrl: row.imageMobileUrl ?? null,
   videoUrl: row.videoUrl ?? null,
   section: row.section as SectionKey,
   author: row.author,

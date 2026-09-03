@@ -10,6 +10,9 @@ export type PublicArticle = {
   description: string;
   body: string;
   imageUrl: string | null;
+  imageHeroUrl?: string | null;
+  imageCardUrl?: string | null;
+  imageMobileUrl?: string | null;
   videoUrl?: string | null;
   section: SectionKey;
   author: string | null;
@@ -71,10 +74,12 @@ function Thumb({
   article,
   ratio = "aspect-[16/9]",
   className,
+  variant = "card",
 }: {
   article: PublicArticle;
   ratio?: string;
   className?: string;
+  variant?: "card" | "hero";
 }) {
   if (!article.imageUrl) {
     const meta = sectionMeta(article.section);
@@ -99,13 +104,23 @@ function Thumb({
       </div>
     );
   }
+  const imageSrc =
+    variant === "hero"
+      ? article.imageHeroUrl || article.imageUrl
+      : article.imageCardUrl || article.imageUrl;
+  const mobileSrc = article.imageMobileUrl || imageSrc;
   return (
     <div className={cn("news-card-media overflow-hidden bg-muted", ratio, className)}>
-      <img
-        src={article.imageUrl}
-        alt={article.title}
-        loading="lazy"
-        className="h-full w-full object-cover" />
+      <picture className="block h-full w-full">
+        {variant === "hero" && mobileSrc !== imageSrc ? (
+          <source media="(max-width: 639px)" srcSet={mobileSrc} />
+        ) : null}
+        <img
+          src={imageSrc}
+          alt={article.title}
+          loading="lazy"
+          className="h-full w-full object-cover" />
+      </picture>
     </div>
   );
 }
@@ -127,7 +142,11 @@ export function LeadArticle({ article }: { article: PublicArticle }) {
         href={`/noticia/${article.slug}`}
         aria-label={article.title}
         className="relative block">
-        <Thumb article={article} ratio="aspect-[16/10] sm:aspect-[16/8]" />
+        <Thumb
+          article={article}
+          ratio="aspect-[16/10] sm:aspect-[16/8]"
+          variant="hero"
+        />
       </Link>
       {/* Scrim + overlaid headline, layered above the photo link */}
       <div className="media-scrim pointer-events-none absolute inset-x-0 bottom-0 flex flex-col justify-end p-4 pt-16 sm:p-6 sm:pt-24">

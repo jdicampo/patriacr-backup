@@ -1345,3 +1345,12 @@ EOF
 ## Ronda 97 · Verificación HTML de Search Console
 - [x] Insertar la etiqueta de verificación de Google Search Console en el encabezado
 - [x] Verificar que la etiqueta esté disponible y publicar el cambio
+
+## Ronda 98 · Reparación de optimización de imágenes
+- [x] Auditar la generación, persistencia y selección de variantes WebP
+- [x] Corregir la ruta que impide optimizar nuevas imágenes
+- [x] Reparar variantes faltantes de las notas afectadas y validar la publicación
+
+## Ronda 99 · Límite de reparación manual de imágenes
+- [x] Restringir el reparador manual a un máximo de las seis notas más recientes
+- [x] Validar y guardar el límite solicitado

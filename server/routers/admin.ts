@@ -26,6 +26,7 @@ import {
   VIDEO_ERROR_MESSAGES,
 } from "../videoUpload";
 import { storagePut } from "../storage";
+import { createArticleImageVariantsFromUrl } from "../imageVariants";
 import {
   buildUniqueSlug,
   deleteArticle,
@@ -68,6 +69,47 @@ function requireCoverToPublish(
     message:
       "La nota no tiene imagen. Suba la imagen relacionada antes de publicarla.",
   });
+}
+
+type ArticleImageCandidate = {
+  id: number;
+  numeroNota?: number | null;
+  imageUrl?: string | null;
+  imageCardUrl?: string | null;
+  imageHeroUrl?: string | null;
+  imageMobileUrl?: string | null;
+};
+
+function hasAllImageVariants(article: ArticleImageCandidate): boolean {
+  return [
+    article.imageCardUrl,
+    article.imageHeroUrl,
+    article.imageMobileUrl,
+  ].every((url) => Boolean(url?.trim()));
+}
+
+async function requiredImageVariantsForPublication(
+  article: ArticleImageCandidate
+): Promise<Partial<ArticleImageCandidate>> {
+  requireCoverToPublish("published", article.imageUrl);
+  if (hasAllImageVariants(article)) return {};
+  try {
+    return await createArticleImageVariantsFromUrl(
+      article.imageUrl!.trim(),
+      article.numeroNota ?? article.id
+    );
+  } catch (error) {
+    console.warn(
+      "[Image variants] No se pudo preparar portada publicable",
+      article.id,
+      error
+    );
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message:
+        "No se pudieron optimizar las variantes WebP de la imagen. Intente guardar la portada nuevamente antes de publicar.",
+    });
+  }
 }
 
 const statusSchema = z.enum(ARTICLE_STATUSES);
@@ -184,6 +226,9 @@ export const adminRouter = router({
       })
     )
     .mutation(async ({ input }) => {
+      if (input.status === "published") {
+        requireCoverToPublish("published", input.imageUrl?.trim() || null);
+      }
       const slug = await buildUniqueSlug(input.title);
       const sourceName = normalizeSourceName(input.sourceName) || null;
       // A YouTube link is reduced to its canonical watch URL, and anything a
@@ -193,6 +238,7 @@ export const adminRouter = router({
       if (!video.ok) {
         throw new TRPCError({ code: "BAD_REQUEST", message: video.message });
       }
+      const requestedStatus = input.status;
       const id = await insertArticle({
         slug,
         title: input.title.trim(),
@@ -202,7 +248,8 @@ export const adminRouter = router({
         // No source preset here: a note the editor typed carries the rating the
         // editor chose. The preset only seeds what the writer proposes.
         rating: input.rating,
-        status: input.status,
+        // A new item waits for its derivatives before it can become public.
+        status: requestedStatus === "published" ? "pending" : requestedStatus,
         origin: "manual",
         imageUrl: input.imageUrl?.trim() || null,
         videoUrl: video.url || null,
@@ -210,8 +257,37 @@ export const adminRouter = router({
         tags: input.tags?.trim() || null,
         socialCopy: input.socialCopy?.trim() || null,
         sourceName,
-        publishedAt: input.status === "published" ? new Date() : null,
+        publishedAt: null,
       });
+      const imageUrl = input.imageUrl?.trim() || null;
+      let imageVariants: Partial<ArticleImageCandidate> = {};
+      if (imageUrl) {
+        try {
+          imageVariants = await createArticleImageVariantsFromUrl(imageUrl, id);
+          await updateArticle(id, imageVariants as never);
+        } catch (error) {
+          console.warn("[Image variants] No se pudo crear variante inicial", id, error);
+          if (requestedStatus === "published") {
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message:
+                "La nota quedó pendiente porque no se pudieron optimizar sus imágenes. Revise la portada e intente guardarla de nuevo.",
+            });
+          }
+        }
+      }
+      if (requestedStatus === "published") {
+        const variants = await requiredImageVariantsForPublication({
+          id,
+          imageUrl,
+          ...imageVariants,
+        });
+        await updateArticle(id, {
+          ...variants,
+          status: "published",
+          publishedAt: new Date(),
+        } as never);
+      }
       return { id, slug };
     }),
 
@@ -250,6 +326,37 @@ export const adminRouter = router({
       if (input.section !== undefined) values.section = input.section;
       if (input.imageUrl !== undefined)
         values.imageUrl = input.imageUrl.trim() || null;
+      const imageForSave =
+        input.imageUrl !== undefined
+          ? (values.imageUrl as string | null)
+          : existing.imageUrl;
+      if (
+        imageForSave &&
+        (imageForSave !== existing.imageUrl || !hasAllImageVariants(existing))
+      ) {
+        try {
+          Object.assign(
+            values,
+            await createArticleImageVariantsFromUrl(
+              imageForSave,
+              existing.numeroNota ?? existing.id
+            )
+          );
+        } catch (error) {
+          console.warn(
+            "[Image variants] No se pudo crear variante de nota",
+            existing.id,
+            error
+          );
+          if (input.status === "published") {
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message:
+                "No se pudieron optimizar las variantes WebP de la imagen. Revise la portada antes de publicar.",
+            });
+          }
+        }
+      }
       if (input.videoUrl !== undefined) {
         const video = normalizeVideoUrl(input.videoUrl);
         if (!video.ok) {
@@ -278,10 +385,27 @@ export const adminRouter = router({
         // publishing in the same save is caught too.
         requireCoverToPublish(
           input.status,
-          input.imageUrl !== undefined
-            ? (values.imageUrl as string | null)
-            : existing.imageUrl
+          imageForSave
         );
+        if (input.status === "published") {
+          Object.assign(
+            values,
+            await requiredImageVariantsForPublication({
+              id: existing.id,
+              numeroNota: existing.numeroNota,
+              imageUrl: imageForSave,
+              imageCardUrl:
+                (values.imageCardUrl as string | null | undefined) ??
+                existing.imageCardUrl,
+              imageHeroUrl:
+                (values.imageHeroUrl as string | null | undefined) ??
+                existing.imageHeroUrl,
+              imageMobileUrl:
+                (values.imageMobileUrl as string | null | undefined) ??
+                existing.imageMobileUrl,
+            })
+          );
+        }
         if (input.status === "published" && !existing.publishedAt) {
           values.publishedAt = new Date();
         }
@@ -316,6 +440,19 @@ export const adminRouter = router({
       }
       const values: Record<string, unknown> = { status: input.status };
       requireCoverToPublish(input.status, existing.imageUrl);
+      if (input.status === "published") {
+        Object.assign(
+          values,
+          await requiredImageVariantsForPublication({
+            id: existing.id,
+            numeroNota: existing.numeroNota,
+            imageUrl: existing.imageUrl,
+            imageCardUrl: existing.imageCardUrl,
+            imageHeroUrl: existing.imageHeroUrl,
+            imageMobileUrl: existing.imageMobileUrl,
+          })
+        );
+      }
       if (input.rating !== undefined) {
         values.rating = input.rating;
       }
@@ -441,7 +578,19 @@ export const adminRouter = router({
         result.type
       );
       if (input.articleId) {
-        await updateArticle(input.articleId, { imageUrl: url });
+        const existing = await getArticleById(input.articleId);
+        if (!existing) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Nota no encontrada" });
+        }
+        const variants = await requiredImageVariantsForPublication({
+          id: existing.id,
+          numeroNota: existing.numeroNota,
+          imageUrl: url,
+        });
+        await updateArticle(input.articleId, {
+          imageUrl: url,
+          ...variants,
+        } as never);
       }
       return { url };
     }),
