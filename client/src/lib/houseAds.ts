@@ -24,11 +24,10 @@ export const HOUSE_ADVERTISER = "CloudLearningCenter.lat";
 export const HOUSE_AD_URL = "https://cloudlearningcenter.lat";
 
 /**
- * Interruptor editorial temporal: al estar desactivado, `AdSlot` no renderiza
- * creatividad, AdSense, etiqueta ni espacio reservado en ninguna vista pública.
- * Para reactivar toda la publicidad basta cambiarlo a `true`.
+ * Cortacircuitos editorial excepcional. El control normal de AdSense y de las
+ * creatividades de Cloud Learning Center vive en Ajustes del dashboard.
  */
-export const PUBLIC_ADS_ENABLED = false;
+export const PUBLIC_ADS_ENABLED = true;
 
 /** Central promotional partner block on the homepage, kept reversible. */
 export const PROMO_BLOCK_ENABLED = false;

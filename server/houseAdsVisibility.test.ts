@@ -6,8 +6,8 @@ import {
 } from "../client/src/lib/houseAds";
 
 describe("publicidad temporal", () => {
-  it("mantiene el interruptor global apagado sin alterar la lógica de reactivación", () => {
-    expect(PUBLIC_ADS_ENABLED).toBe(false);
+  it("deja el control ordinario de publicidad en Ajustes", () => {
+    expect(PUBLIC_ADS_ENABLED).toBe(true);
     expect(PROMO_BLOCK_ENABLED).toBe(false);
     expect(
       resolveAdFill({
@@ -17,5 +17,13 @@ describe("publicidad temporal", () => {
         houseAdsEnabled: true,
       })
     ).toBe("adsense");
+    expect(
+      resolveAdFill({
+        adsenseEnabled: false,
+        clientId: "ca-pub-ejemplo",
+        slotId: "",
+        houseAdsEnabled: true,
+      })
+    ).toBe("house");
   });
 });

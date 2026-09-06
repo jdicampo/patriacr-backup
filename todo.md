@@ -1354,3 +1354,8 @@ EOF
 ## Ronda 99 · Límite de reparación manual de imágenes
 - [x] Restringir el reparador manual a un máximo de las seis notas más recientes
 - [x] Validar y guardar el límite solicitado
+
+## Ronda 100 · Restauración de Cloud Learning Center
+- [x] Revisar la prioridad de los interruptores de publicidad propia
+- [x] Mostrar Cloud Learning Center cuando esté activado desde el dashboard
+- [x] Verificar las ubicaciones públicas y publicar el ajuste

@@ -121,10 +121,11 @@ export function AdSlot({
     ? LIVE_MIN_HEIGHT[placement].mobile
     : LIVE_MIN_HEIGHT[placement].desktop;
 
-  // Ocultación editorial temporal: retorna antes del `<aside>`, de modo que no
-  // queda banner, etiqueta ni altura reservada. El componente se conserva para
-  // una futura reactivación mediante PUBLIC_ADS_ENABLED.
-  if (!PUBLIC_ADS_ENABLED) return null;
+  // The dashboard configuration decides whether this well has a live AdSense
+  // unit or a house creative. With neither enabled it collapses completely, so
+  // no label or reserved height remains. PUBLIC_ADS_ENABLED is only an
+  // exceptional global kill switch.
+  if (!PUBLIC_ADS_ENABLED || fill === "empty") return null;
 
   return (
     <aside
