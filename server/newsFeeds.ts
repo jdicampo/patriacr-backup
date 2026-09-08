@@ -51,6 +51,19 @@ export type FeedSource = {
 };
 
 /**
+ * Organizaciones cuyas publicaciones oficiales se priorizan dentro de
+ * Tecnología. No excluyen la cobertura tecnológica general: solo lideran la
+ * selección cuando hay noticias frescas sobre inteligencia artificial.
+ */
+export const AI_FOCUS_TECH_DOMAINS = new Set([
+  "openai.com",
+  "anthropic.com",
+  "aws.amazon.com",
+  "openrouter.ai",
+  "microsoft.com",
+]);
+
+/**
  * Priority registry: the outlets the owner specified, in the sections they
  * specified. Those with a working native feed are read directly; the rest are
  * read through the Google News bridge (see `server/googleNews.ts`).
@@ -62,6 +75,42 @@ export type FeedSource = {
  */
 export const PRIORITY_FEED_SOURCES: FeedSource[] = [
   // ---- Tecnología --------------------------------------------------------
+  {
+    domain: "openai.com",
+    url: "https://openai.com/news/rss.xml",
+    sections: ["tecnologia"],
+    tier: "priority",
+  },
+  {
+    // Anthropic does not publish a native newsroom RSS feed. Google News
+    // points to the original announcement URL, which is resolved before use.
+    domain: "anthropic.com",
+    url: googleNewsFeedUrl("site:anthropic.com artificial intelligence", { spanish: false }),
+    sections: ["tecnologia"],
+    tier: "priority",
+    viaGoogleNews: true,
+    outletNames: ["Anthropic"],
+  },
+  {
+    domain: "aws.amazon.com",
+    url: "https://aws.amazon.com/blogs/aws/category/artificial-intelligence/amazon-machine-learning/amazon-bedrock/feed/",
+    sections: ["tecnologia"],
+    tier: "priority",
+  },
+  {
+    domain: "openrouter.ai",
+    url: "https://openrouter.ai/blog/feed.xml",
+    sections: ["tecnologia"],
+    tier: "priority",
+  },
+  {
+    domain: "microsoft.com",
+    url: googleNewsFeedUrl("site:news.microsoft.com artificial intelligence", { spanish: false }),
+    sections: ["tecnologia"],
+    tier: "priority",
+    viaGoogleNews: true,
+    outletNames: ["Microsoft", "Microsoft News"],
+  },
   {
     domain: "thehackernews.com",
     // Read from the outlet's own FeedBurner feed. The Google News bridge was
@@ -650,11 +699,15 @@ const SECTION_KEYWORDS: Partial<Record<SectionKey, string[]>> = {
     "google", "apple", "microsoft", "meta", "amazon", "nvidia", "tesla",
     "criptomoneda", "bitcoin", "blockchain", "satelite", "espacial", "nasa",
     "spacex", "digital", "plataforma", "red social", "streaming", "5g",
-    "telecomunicaciones", "innovacion",
+    "telecomunicaciones", "innovacion", "anthropic", "claude", "bedrock",
+    "openrouter", "copilot", "azure ai", "modelo de lenguaje", "modelos de lenguaje",
+    "ia generativa", "agentes de ia", "seguridad de ia",
     // English
     "artificial intelligence", "machine learning", "cybersecurity", "malware",
     "ransomware", "data breach", "vulnerability", "gadget", "iphone", "android",
     "cloud", "quantum", "rocket", "satellite", "self-driving", "chatbot",
+    "generative ai", "large language model", "foundation model", "llm", "ai agent",
+    "ai agents", "ai safety", "model card", "copilot", "azure ai",
   ],
   negocios: [
     "economia", "economico", "empresa", "empresarial", "negocio", "mercado",
@@ -852,6 +905,20 @@ export const rankItems = (a: FeedItem, b: FeedItem): number => {
   return b.publishedAt - a.publishedAt;
 };
 
+/** True when an item belongs to an official AI provider the editor prioritizes. */
+export const isAiFocusedTechnologySource = (item: FeedItem): boolean =>
+  AI_FOCUS_TECH_DOMAINS.has(item.domain.toLowerCase());
+
+/**
+ * Technology keeps its normal readability/freshness ordering, but fresh items
+ * from official AI providers lead the section before broader technology news.
+ */
+export const rankTechnologyItems = (a: FeedItem, b: FeedItem): number => {
+  const focusDifference =
+    Number(isAiFocusedTechnologySource(b)) - Number(isAiFocusedTechnologySource(a));
+  return focusDifference !== 0 ? focusDifference : rankItems(a, b);
+};
+
 export const isBestSection = (item: FeedItem, section: SectionKey): boolean => {
   const own = sectionScore(item, section);
   if (own === 0) return false;
@@ -884,7 +951,7 @@ export const selectForSection = (
 
   return items
     .filter(item => !isCommercialItem(item) && isBestSection(item, section))
-    .sort(rankItems);
+    .sort(section === "tecnologia" ? rankTechnologyItems : rankItems);
 };
 
 /**

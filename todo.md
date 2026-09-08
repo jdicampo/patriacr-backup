@@ -1359,3 +1359,8 @@ EOF
 - [x] Revisar la prioridad de los interruptores de publicidad propia
 - [x] Mostrar Cloud Learning Center cuando esté activado desde el dashboard
 - [x] Verificar las ubicaciones públicas y publicar el ajuste
+
+## Ronda 101 · Curaduría de inteligencia artificial en Tecnología
+- [x] Priorizar fuentes oficiales de OpenAI, Anthropic, AWS/Bedrock, OpenRouter y Microsoft
+- [x] Mantener fuentes secundarias confiables para tecnología no relacionada con IA
+- [x] Validar actualidad, deduplicación y selección editorial automatizada

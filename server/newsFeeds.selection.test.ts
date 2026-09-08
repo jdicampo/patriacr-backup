@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   isCostaRicanOutlet,
+  isAiFocusedTechnologySource,
   matchesSection,
+  rankTechnologyItems,
   sectionScore,
   selectForSection,
+  sourcesForSection,
   type FeedItem,
 } from "./newsFeeds";
 
@@ -40,6 +43,26 @@ describe("palabras clave en ingles", () => {
     for (const t of titles) {
       expect(sectionScore(item(t, "nytimes.com"), "negocios")).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("prioridad de inteligencia artificial en Tecnología", () => {
+  it("incluye los proveedores oficiales solicitados entre las fuentes prioritarias", () => {
+    const domains = sourcesForSection("tecnologia", "priority").map(source => source.domain);
+    expect(domains).toEqual(expect.arrayContaining([
+      "openai.com",
+      "anthropic.com",
+      "aws.amazon.com",
+      "openrouter.ai",
+      "microsoft.com",
+    ]));
+  });
+
+  it("prioriza una noticia reciente de un proveedor oficial de IA", () => {
+    const official = item("OpenAI presenta un nuevo modelo de inteligencia artificial", "openai.com");
+    const general = item("Nuevo teléfono llega al mercado", "pcmag.com");
+    expect(isAiFocusedTechnologySource(official)).toBe(true);
+    expect(rankTechnologyItems(official, general)).toBeLessThan(0);
   });
 });
 

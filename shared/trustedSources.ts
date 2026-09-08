@@ -214,6 +214,7 @@ const TECHNOLOGY = [
   "ieee.org",
   "openai.com",
   "anthropic.com",
+  "openrouter.ai",
   "deepmind.google",
   "blog.google",
   "google.com",
