@@ -1369,3 +1369,8 @@ EOF
 - [x] Revisar el criterio actual de notas vigentes en portada
 - [x] Completar los espacios faltantes con las notas publicadas más recientes
 - [x] Validar la portada sin afectar el archivo y publicar el ajuste
+
+## Ronda 103 · Continuidad editorial de portada
+- [ ] Revisar por qué la portada muestra exclusivamente notas de hoy
+- [ ] Mezclar notas recientes anteriores sin desplazar las novedades principales
+- [ ] Validar la continuidad de secciones y publicar el ajuste
