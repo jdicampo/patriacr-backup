@@ -1371,6 +1371,6 @@ EOF
 - [x] Validar la portada sin afectar el archivo y publicar el ajuste
 
 ## Ronda 103 · Continuidad editorial de portada
-- [ ] Revisar por qué la portada muestra exclusivamente notas de hoy
-- [ ] Mezclar notas recientes anteriores sin desplazar las novedades principales
-- [ ] Validar la continuidad de secciones y publicar el ajuste
+- [x] Revisar por qué la portada muestra exclusivamente notas de hoy
+- [x] Mezclar notas recientes anteriores sin desplazar las novedades principales
+- [x] Validar la continuidad de secciones y publicar el ajuste
