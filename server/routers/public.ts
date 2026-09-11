@@ -27,6 +27,7 @@ import {
   searchPublishedArticles,
 } from "../newsroomDb";
 import { getBccrExchangeRate } from "../exchangeRate";
+import { fillWithRecentArticles } from "../../shared/homeEditorial";
 
 const sectionSchema = z.enum(SECTION_KEYS);
 
@@ -136,28 +137,39 @@ export const publicRouter = router({
   /** Everything the homepage needs in one round trip. */
   homepage: publicProcedure.query(async () => {
     const expiry = await readExpiryWindows();
-    const top = await listPublishedArticles({
-      limit: 13,
-      orderBy: "rating",
-      maxAgeDays: expiry.home,
-    });
-    const latest = await listPublishedArticles({
-      limit: 12,
-      orderBy: "date",
-      maxAgeDays: expiry.home,
-    });
-    const trending = await listTrendingArticles(6, expiry.home);
+    const [freshTop, freshLatest, trending, recentPublished] = await Promise.all([
+      listPublishedArticles({
+        limit: 13,
+        orderBy: "rating",
+        maxAgeDays: expiry.home,
+      }),
+      listPublishedArticles({
+        limit: 12,
+        orderBy: "date",
+        maxAgeDays: expiry.home,
+      }),
+      listTrendingArticles(6, expiry.home),
+      // This query is deliberately not time-limited. It is used only to fill
+      // vacant homepage shelves after current stories have been selected.
+      listPublishedArticles({ limit: 48, orderBy: "date" }),
+    ]);
+    const top = fillWithRecentArticles(freshTop, recentPublished, 13);
+    const latest = fillWithRecentArticles(freshLatest, recentPublished, 12);
 
     const bySection: Partial<Record<SectionKey, ReturnType<typeof toPublicArticle>[]>> =
       {};
     for (const section of SECTION_KEYS) {
-      const rows = await listPublishedArticles({
+      const freshRows = await listPublishedArticles({
         section,
         limit: 4,
         orderBy: "rating",
         maxAgeDays: expiry.home,
       });
-      bySection[section] = rows.map(toPublicArticle);
+      const recentRows = freshRows.length < 4
+        ? await listPublishedArticles({ section, limit: 8, orderBy: "date" })
+        : [];
+      bySection[section] = fillWithRecentArticles(freshRows, recentRows, 4)
+        .map(toPublicArticle);
     }
 
     return {

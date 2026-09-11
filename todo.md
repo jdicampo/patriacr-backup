@@ -1364,3 +1364,8 @@ EOF
 - [x] Priorizar fuentes oficiales de OpenAI, Anthropic, AWS/Bedrock, OpenRouter y Microsoft
 - [x] Mantener fuentes secundarias confiables para tecnología no relacionada con IA
 - [x] Validar actualidad, deduplicación y selección editorial automatizada
+
+## Ronda 102 · Portada siempre completa
+- [x] Revisar el criterio actual de notas vigentes en portada
+- [x] Completar los espacios faltantes con las notas publicadas más recientes
+- [x] Validar la portada sin afectar el archivo y publicar el ajuste
