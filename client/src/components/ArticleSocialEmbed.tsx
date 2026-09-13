@@ -1,6 +1,7 @@
 import { ExternalLink, Facebook, Instagram } from "lucide-react";
 import {
   normalizeSocialEmbedUrl,
+  socialEmbedRenderMode,
   type SocialEmbedProvider,
 } from "@shared/socialEmbed";
 
@@ -37,6 +38,7 @@ export function ArticleSocialEmbed({ url }: { url: string }) {
   if (!normalized.ok || !normalized.url || !normalized.provider) return null;
 
   const provider = normalized.provider;
+  const renderMode = socialEmbedRenderMode(normalized.url);
   const src =
     provider === "facebook"
       ? facebookEmbedUrl(normalized.url)
@@ -53,22 +55,31 @@ export function ArticleSocialEmbed({ url }: { url: string }) {
           Publicación relacionada · {providerLabel[provider]}
         </p>
       </div>
-      <div className="mx-auto max-w-[500px] overflow-hidden rounded-sm bg-muted/30">
-        <iframe
-          src={src}
-          title={`Publicación relacionada de ${providerLabel[provider]}`}
-          loading="lazy"
-          allow="encrypted-media; clipboard-write; picture-in-picture"
-          className="block w-full border-0"
-          style={{ minHeight: provider === "instagram" ? 560 : 420 }}
-        />
-      </div>
+      {renderMode === "external" ? (
+        <div className="mx-auto max-w-[500px] rounded-sm border border-border bg-muted/30 px-5 py-6">
+          <p className="text-sm font-medium">Video relacionado en Facebook</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Facebook requiere iniciar sesión para mostrar este video compartido dentro de la nota. Ábralo directamente en Facebook para verlo.
+          </p>
+        </div>
+      ) : (
+        <div className="mx-auto max-w-[500px] overflow-hidden rounded-sm bg-muted/30">
+          <iframe
+            src={src}
+            title={`Publicación relacionada de ${providerLabel[provider]}`}
+            loading="lazy"
+            allow="encrypted-media; clipboard-write; picture-in-picture"
+            className="block w-full border-0"
+            style={{ minHeight: provider === "instagram" ? 560 : 420 }}
+          />
+        </div>
+      )}
       <a
         href={normalized.url}
         target="_blank"
         rel="noreferrer"
         className="mt-3 inline-flex items-center gap-1 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-        Ver la publicación original
+        {renderMode === "external" ? "Abrir video en Facebook" : "Ver la publicación original"}
         <ExternalLink className="h-3.5 w-3.5" />
       </a>
     </section>

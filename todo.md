@@ -1393,14 +1393,19 @@ EOF
 ## Ronda 107 · Integración de Facebook en nota específica
 - [x] Verificar el enlace relacionado guardado en la nota de extorsión
 - [x] Corregir la persistencia o el renderizado que impida mostrarlo
-- [ ] Validar la publicación integrada en la nota pública
+- [x] Validar la publicación integrada en la nota pública
 
 ## Ronda 108 · Revisión posterior al segundo guardado
 - [x] Confirmar que el enlace de Facebook actualizado quedó persistido
 - [x] Corregir el punto de integración que aún impida mostrarlo
-- [ ] Volver a guardar el enlace en la nota y validar su publicación integrada
+- [x] Volver a guardar el enlace en la nota y validar su publicación integrada
 
 ## Ronda 109 · Depuración de guardado de enlace social
 - [x] Capturar el enlace recibido por el procedimiento de actualización
 - [x] Corregir la ruta que lo vacía antes de persistirlo
-- [ ] Confirmar el bloque de Facebook visible en la nota 2402
+- [x] Confirmar el bloque de Facebook visible en la nota 2402
+
+## Ronda 110 · Enlace de video de Facebook no embebible
+- [x] Verificar si el enlace compartido redirige a un permalink público
+- [x] Evitar el cuadro de video no disponible cuando Facebook no permita insertarlo
+- [x] Validar el comportamiento de la nota 2402 en móvil

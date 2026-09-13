@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { normalizeSocialEmbedUrl, socialEmbedProvider } from "../shared/socialEmbed";
+import {
+  normalizeSocialEmbedUrl,
+  socialEmbedProvider,
+  socialEmbedRenderMode,
+} from "../shared/socialEmbed";
 
 describe("normalizeSocialEmbedUrl", () => {
   it("acepta un permalink público de Facebook", () => {
@@ -29,6 +33,9 @@ describe("normalizeSocialEmbedUrl", () => {
       provider: "facebook",
       url: "https://www.facebook.com/share/1ZyXwVuTsR/",
     });
+    expect(
+      socialEmbedRenderMode("https://www.facebook.com/share/v/1EvxXBPiLY/")
+    ).toBe("external");
   });
 
   it("acepta posts y reels públicos de Instagram", () => {
@@ -40,6 +47,7 @@ describe("normalizeSocialEmbedUrl", () => {
       url: "https://www.instagram.com/reel/ABCdef123/",
     });
     expect(socialEmbedProvider(result.ok ? result.url : null)).toBe("instagram");
+    expect(socialEmbedRenderMode(result.ok ? result.url : null)).toBe("embed");
   });
 
   it("rechaza URLs ajenas, enlaces privados y protocolos inseguros", () => {

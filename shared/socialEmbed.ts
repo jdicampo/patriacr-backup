@@ -1,4 +1,5 @@
 export type SocialEmbedProvider = "facebook" | "instagram";
+export type SocialEmbedRenderMode = "embed" | "external";
 
 export type SocialEmbedUrlResult =
   | { ok: true; url: string | null; provider: SocialEmbedProvider | null }
@@ -82,4 +83,23 @@ export function socialEmbedProvider(
 ): SocialEmbedProvider | null {
   const result = normalizeSocialEmbedUrl(value);
   return result.ok ? result.provider : null;
+}
+
+/**
+ * Facebook's /share URLs are mobile share links, not stable public permalinks.
+ * They often resolve only for signed-in viewers, so rendering their iframe would
+ * leave readers with Facebook's "Video Unavailable" message.
+ */
+export function socialEmbedRenderMode(
+  value: string | null | undefined
+): SocialEmbedRenderMode | null {
+  const result = normalizeSocialEmbedUrl(value);
+  if (!result.ok || !result.url || !result.provider) return null;
+  if (
+    result.provider === "facebook" &&
+    /^\/share\//.test(new URL(result.url).pathname)
+  ) {
+    return "external";
+  }
+  return "embed";
 }
