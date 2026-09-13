@@ -21,6 +21,10 @@ const isFacebookPostPath = (url: URL) => {
     url.pathname === "/permalink.php";
 };
 
+/** Facebook's mobile share sheet gives either /share/<id> or /share/p|r|v/<id>. */
+const isFacebookSharePath = (url: URL) =>
+  /^\/share\/(?:[prv]\/)?[^/]+/.test(url.pathname);
+
 const isInstagramPostPath = (url: URL) =>
   /^\/(p|reel|tv)\/[^/]+/.test(url.pathname);
 
@@ -53,7 +57,10 @@ export function normalizeSocialEmbedUrl(
   }
 
   const host = parsed.hostname.toLowerCase();
-  if (FACEBOOK_HOSTS.has(host) && isFacebookPostPath(parsed)) {
+  if (
+    FACEBOOK_HOSTS.has(host) &&
+    (isFacebookPostPath(parsed) || isFacebookSharePath(parsed))
+  ) {
     parsed.hash = "";
     return { ok: true, url: parsed.toString(), provider: "facebook" };
   }

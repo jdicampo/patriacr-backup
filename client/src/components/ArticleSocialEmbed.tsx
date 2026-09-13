@@ -7,7 +7,9 @@ import {
 function facebookEmbedUrl(url: string) {
   const parsed = new URL(url);
   const plugin =
-    parsed.hostname === "fb.watch" || /\/(videos|reel|watch)\//.test(parsed.pathname)
+    parsed.hostname === "fb.watch" ||
+    /\/(videos|reel|watch)\//.test(parsed.pathname) ||
+    /^\/share\/[rv]\//.test(parsed.pathname)
     ? "video.php"
     : "post.php";
   const params = new URLSearchParams({

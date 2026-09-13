@@ -14,6 +14,23 @@ describe("normalizeSocialEmbedUrl", () => {
     });
   });
 
+  it("acepta enlaces de compartir de Facebook copiados desde móvil", () => {
+    expect(
+      normalizeSocialEmbedUrl("https://www.facebook.com/share/p/1AbCdEfGhJ/")
+    ).toEqual({
+      ok: true,
+      provider: "facebook",
+      url: "https://www.facebook.com/share/p/1AbCdEfGhJ/",
+    });
+    expect(
+      normalizeSocialEmbedUrl("https://www.facebook.com/share/1ZyXwVuTsR/")
+    ).toEqual({
+      ok: true,
+      provider: "facebook",
+      url: "https://www.facebook.com/share/1ZyXwVuTsR/",
+    });
+  });
+
   it("acepta posts y reels públicos de Instagram", () => {
     const result = normalizeSocialEmbedUrl("https://www.instagram.com/reel/ABCdef123/");
 

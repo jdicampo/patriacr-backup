@@ -1389,3 +1389,13 @@ EOF
 ## Ronda 106 · Copiar post para redes
 - [x] Añadir un botón para copiar el texto del post de redes sociales en el editor
 - [x] Mostrar confirmación de copiado y validar el comportamiento
+
+## Ronda 107 · Integración de Facebook en nota específica
+- [x] Verificar el enlace relacionado guardado en la nota de extorsión
+- [x] Corregir la persistencia o el renderizado que impida mostrarlo
+- [ ] Validar la publicación integrada en la nota pública
+
+## Ronda 108 · Revisión posterior al segundo guardado
+- [x] Confirmar que el enlace de Facebook actualizado quedó persistido
+- [x] Corregir el punto de integración que aún impida mostrarlo
+- [ ] Volver a guardar el enlace en la nota y validar su publicación integrada
