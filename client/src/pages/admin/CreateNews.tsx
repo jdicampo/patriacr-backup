@@ -79,6 +79,7 @@ type DraftState = {
   tags: string;
   sourceName: string;
   sourceUrl: string;
+  relatedSocialUrl: string;
   imagePrompt: string;
   people: string[];
 };
@@ -334,6 +335,7 @@ export default function CreateNews() {
         tags: result.draft.tags.join(", "),
         sourceName: result.fuente.sourceName,
         sourceUrl: result.fuente.sourceUrl,
+        relatedSocialUrl: "",
         imagePrompt: result.draft.imagePrompt,
         people: result.draft.people,
       });
@@ -390,6 +392,7 @@ export default function CreateNews() {
         imageUrl: coverImage?.url,
         imageFileName: coverImage?.fileName,
         videoUrl: publishVideo?.url,
+        relatedSocialUrl: draft.relatedSocialUrl || undefined,
         imagePrompt: draft.imagePrompt || undefined,
         generarDesdeEscena: useSceneCover,
         escena: scene?.descripcion || undefined,
@@ -655,6 +658,24 @@ export default function CreateNews() {
               className="max-h-56 w-full border border-border bg-black"
             />
           ) : null}
+
+          <div>
+            <Label htmlFor="cn-related-social" className="flex items-center gap-2">
+              <Link2 className="h-4 w-4" />
+              Publicación relacionada (opcional)
+            </Label>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Pegue un enlace público de Facebook o un post o reel público de Instagram para mostrarlo dentro de la nota.
+            </p>
+            <Input
+              id="cn-related-social"
+              value={draft?.relatedSocialUrl ?? ""}
+              disabled={!draft}
+              onChange={event => patch({ relatedSocialUrl: event.target.value })}
+              placeholder="https://www.instagram.com/p/..."
+              className="mt-2"
+            />
+          </div>
         </Panel>
       </div>
 

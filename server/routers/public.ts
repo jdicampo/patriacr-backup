@@ -59,6 +59,7 @@ const toPublicArticle = (row: {
   imageCardUrl?: string | null;
   imageMobileUrl?: string | null;
   videoUrl?: string | null;
+  relatedSocialUrl?: string | null;
   section: string;
   author: string | null;
   tags: string | null;
@@ -82,6 +83,7 @@ const toPublicArticle = (row: {
   imageCardUrl: row.imageCardUrl ?? null,
   imageMobileUrl: row.imageMobileUrl ?? null,
   videoUrl: row.videoUrl ?? null,
+  relatedSocialUrl: row.relatedSocialUrl ?? null,
   section: row.section as SectionKey,
   author: row.author,
   tags: row.tags ? row.tags.split(",").filter(Boolean) : [],

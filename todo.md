@@ -1374,3 +1374,14 @@ EOF
 - [x] Revisar por qué la portada muestra exclusivamente notas de hoy
 - [x] Mezclar notas recientes anteriores sin desplazar las novedades principales
 - [x] Validar la continuidad de secciones y publicar el ajuste
+
+## Ronda 104 · Imagen de nota individual
+- [x] Revisar la imagen y variantes de la nota sobre rotación territorial de policías
+- [x] Confirmar que la tarjeta y la página individual reciben correctamente la misma portada
+- [x] Validar públicamente la disponibilidad de la imagen y sus variantes
+
+## Ronda 105 · Publicaciones relacionadas de redes sociales
+- [x] Añadir un campo opcional de enlace de Facebook o Instagram a cada nota
+- [x] Validar dominios y formatos públicos permitidos
+- [x] Mostrar la publicación integrada dentro del artículo sin afectar el video
+- [x] Validar el flujo en el dashboard y publicar la función

@@ -1,0 +1,78 @@
+export type SocialEmbedProvider = "facebook" | "instagram";
+
+export type SocialEmbedUrlResult =
+  | { ok: true; url: string | null; provider: SocialEmbedProvider | null }
+  | { ok: false; message: string };
+
+const FACEBOOK_HOSTS = new Set([
+  "facebook.com",
+  "www.facebook.com",
+  "m.facebook.com",
+  "web.facebook.com",
+  "fb.watch",
+]);
+
+const INSTAGRAM_HOSTS = new Set(["instagram.com", "www.instagram.com"]);
+
+const isFacebookPostPath = (url: URL) => {
+  if (url.hostname === "fb.watch") return url.pathname !== "/";
+  return /\/(posts|photos|videos|reel|watch)\//.test(url.pathname) ||
+    url.pathname === "/watch/" ||
+    url.pathname === "/permalink.php";
+};
+
+const isInstagramPostPath = (url: URL) =>
+  /^\/(p|reel|tv)\/[^/]+/.test(url.pathname);
+
+/**
+ * Accepts only a public permalink that Meta can render inside an editorial note.
+ * We persist a clean HTTPS URL rather than raw embed markup so editors never
+ * introduce arbitrary HTML or iframes into articles.
+ */
+export function normalizeSocialEmbedUrl(
+  value: string | null | undefined
+): SocialEmbedUrlResult {
+  const raw = value?.trim() ?? "";
+  if (!raw) return { ok: true, url: null, provider: null };
+
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    return {
+      ok: false,
+      message: "Pegue un enlace completo y público de Facebook o Instagram.",
+    };
+  }
+
+  if (parsed.protocol !== "https:") {
+    return {
+      ok: false,
+      message: "La publicación relacionada debe usar un enlace seguro https://.",
+    };
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  if (FACEBOOK_HOSTS.has(host) && isFacebookPostPath(parsed)) {
+    parsed.hash = "";
+    return { ok: true, url: parsed.toString(), provider: "facebook" };
+  }
+
+  if (INSTAGRAM_HOSTS.has(host) && isInstagramPostPath(parsed)) {
+    parsed.hash = "";
+    return { ok: true, url: parsed.toString(), provider: "instagram" };
+  }
+
+  return {
+    ok: false,
+    message:
+      "Use el enlace de una publicación pública de Facebook o un post o reel público de Instagram.",
+  };
+}
+
+export function socialEmbedProvider(
+  value: string | null | undefined
+): SocialEmbedProvider | null {
+  const result = normalizeSocialEmbedUrl(value);
+  return result.ok ? result.provider : null;
+}

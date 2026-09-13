@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { Streamdown } from "streamdown";
 import { AdSlot } from "@/components/AdSlot";
 import { ArticleVideo } from "@/components/ArticleVideo";
+import { ArticleSocialEmbed } from "@/components/ArticleSocialEmbed";
 import {
   RowArticle,
   SectionHeading,
@@ -228,6 +229,10 @@ export default function Article() {
                 </div>
               </>
             )}
+
+            {article.relatedSocialUrl ? (
+              <ArticleSocialEmbed url={article.relatedSocialUrl} />
+            ) : null}
 
             {article.sourceName ? (
               <div className="mt-6 border-l-2 border-border bg-muted/30 px-4 py-3">

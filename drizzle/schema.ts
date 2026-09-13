@@ -99,6 +99,8 @@ export const articles = mysqlTable(
      * and are never written to this column or to `imageUrl`.
      */
     videoUrl: text("videoUrl"),
+    /** Public Facebook or Instagram post embedded as related editorial context. */
+    relatedSocialUrl: text("relatedSocialUrl"),
     section: mysqlEnum("section", SECTION_VALUES).notNull(),
     /** Internal editorial score 1-5 driving homepage placement. */
     rating: int("rating").default(3).notNull(),

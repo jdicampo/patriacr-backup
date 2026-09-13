@@ -14,6 +14,7 @@ export type PublicArticle = {
   imageCardUrl?: string | null;
   imageMobileUrl?: string | null;
   videoUrl?: string | null;
+  relatedSocialUrl?: string | null;
   section: SectionKey;
   author: string | null;
   tags: string[];

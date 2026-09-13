@@ -47,6 +47,7 @@ import {
 } from "../../shared/reviewSources";
 import { assessScene, buildScenePrompt } from "../scenePrompt";
 import { createArticleImageVariantsFromUrl } from "../imageVariants";
+import { normalizeSocialEmbedUrl } from "../../shared/socialEmbed";
 import {
   buildUniqueSlug,
   getConfigMap,
@@ -306,6 +307,8 @@ export const crearNoticiaRouter = router({
         imageFileName: z.string().max(300).optional(),
         /** Editor-supplied publishable video. */
         videoUrl: z.string().max(1000).optional(),
+        /** Optional public Facebook or Instagram post readers may view in the note. */
+        relatedSocialUrl: z.string().max(1000).optional(),
         /** Prompt for the fallback artwork when no image is supplied. */
         imagePrompt: z.string().max(1200).optional(),
         /**
@@ -332,6 +335,10 @@ export const crearNoticiaRouter = router({
         stripOutletVoice(sanitizeBody(input.description), sourceDomain)
       ).slice(0, 800);
       const cleanTitle = input.title.trim().slice(0, 290);
+      const relatedSocial = normalizeSocialEmbedUrl(input.relatedSocialUrl);
+      if (!relatedSocial.ok) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: relatedSocial.message });
+      }
 
       if (cleanBody.length < 40) {
         throw new TRPCError({
@@ -446,6 +453,7 @@ export const crearNoticiaRouter = router({
         imageLicense,
         imageSourceUrl,
         videoUrl: input.videoUrl?.trim() || null,
+        relatedSocialUrl: relatedSocial.url,
         section: input.section,
         rating: input.rating,
         status: "pending",

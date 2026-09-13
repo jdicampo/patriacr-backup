@@ -3,6 +3,7 @@ import { useLocation, useParams } from "wouter";
 import {
   ArrowLeft,
   ImagePlus,
+  Link2,
   Loader2,
   Save,
   Sparkles,
@@ -43,6 +44,7 @@ type FormState = {
   status: ArticleStatus;
   imageUrl: string;
   videoUrl: string;
+  relatedSocialUrl: string;
   socialCopy: string;
   author: string;
   tags: string;
@@ -58,6 +60,7 @@ const EMPTY: FormState = {
   status: "pending",
   imageUrl: "",
   videoUrl: "",
+  relatedSocialUrl: "",
   socialCopy: "",
   author: "Redacción PatriaCR",
   tags: "",
@@ -111,6 +114,7 @@ export default function ArticleEditor() {
       status: row.status as ArticleStatus,
       imageUrl: row.imageUrl ?? "",
       videoUrl: row.videoUrl ?? "",
+      relatedSocialUrl: row.relatedSocialUrl ?? "",
       socialCopy: row.socialCopy ?? "",
       author: row.author ?? "Redacción PatriaCR",
       tags: row.tags ?? "",
@@ -271,6 +275,7 @@ export default function ArticleEditor() {
       status: form.status,
       imageUrl: form.imageUrl.trim(),
       videoUrl: form.videoUrl.trim(),
+      relatedSocialUrl: form.relatedSocialUrl.trim(),
       socialCopy: form.socialCopy.trim(),
       author: form.author.trim() || "Redacción PatriaCR",
       tags: form.tags.trim(),
@@ -692,6 +697,21 @@ export default function ArticleEditor() {
                 (H.264) o WEBM, hasta 64 MB. No se admite .mov de iPhone porque no
                 todos los navegadores lo reproducen ni Google lo indexa;
                 conviértalo a MP4. Para material largo conviene YouTube.
+              </p>
+            </section>
+
+            <section className="space-y-2.5 clc-panel p-5">
+              <Label htmlFor="relatedSocialUrl" className="flex items-center gap-2">
+                <Link2 className="h-4 w-4" />
+                Publicación relacionada (opcional)
+              </Label>
+              <Input
+                id="relatedSocialUrl"
+                value={form.relatedSocialUrl}
+                placeholder="https://www.facebook.com/... o https://www.instagram.com/p/..."
+                onChange={event => update({ relatedSocialUrl: event.target.value })} />
+              <p className="text-xs text-muted-foreground">
+                Pegue un enlace público de Facebook o un post o reel público de Instagram. Se mostrará dentro de la nota como publicación integrada, separada del video.
               </p>
             </section>
           </div>

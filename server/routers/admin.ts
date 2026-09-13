@@ -47,6 +47,7 @@ import {
   updateArticle,
 } from "../newsroomDb";
 import { runNewsroom, sanitizeBody, SLOT_LABELS } from "../newsroom";
+import { normalizeSocialEmbedUrl } from "../../shared/socialEmbed";
 
 const sectionSchema = z.enum(SECTION_KEYS);
 /**
@@ -219,6 +220,7 @@ export const adminRouter = router({
         status: statusSchema.default("pending"),
         imageUrl: z.string().max(1000).optional(),
         videoUrl: z.string().max(1000).optional(),
+        relatedSocialUrl: z.string().max(1000).optional(),
         author: z.string().max(120).optional(),
         tags: z.string().max(290).optional(),
         socialCopy: z.string().max(5000).optional(),
@@ -238,6 +240,10 @@ export const adminRouter = router({
       if (!video.ok) {
         throw new TRPCError({ code: "BAD_REQUEST", message: video.message });
       }
+      const relatedSocial = normalizeSocialEmbedUrl(input.relatedSocialUrl);
+      if (!relatedSocial.ok) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: relatedSocial.message });
+      }
       const requestedStatus = input.status;
       const id = await insertArticle({
         slug,
@@ -253,6 +259,7 @@ export const adminRouter = router({
         origin: "manual",
         imageUrl: input.imageUrl?.trim() || null,
         videoUrl: video.url || null,
+        relatedSocialUrl: relatedSocial.url,
         author: input.author?.trim() || "Redaccion PatriaCR",
         tags: input.tags?.trim() || null,
         socialCopy: input.socialCopy?.trim() || null,
@@ -304,6 +311,7 @@ export const adminRouter = router({
         status: statusSchema.optional(),
         imageUrl: z.string().max(1000).optional(),
         videoUrl: z.string().max(1000).optional(),
+        relatedSocialUrl: z.string().max(1000).optional(),
         author: z.string().max(120).optional(),
         tags: z.string().max(290).optional(),
         socialCopy: z.string().max(5000).optional(),
@@ -363,6 +371,13 @@ export const adminRouter = router({
           throw new TRPCError({ code: "BAD_REQUEST", message: video.message });
         }
         values.videoUrl = video.url || null;
+      }
+      if (input.relatedSocialUrl !== undefined) {
+        const relatedSocial = normalizeSocialEmbedUrl(input.relatedSocialUrl);
+        if (!relatedSocial.ok) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: relatedSocial.message });
+        }
+        values.relatedSocialUrl = relatedSocial.url;
       }
       if (input.author !== undefined)
         values.author = input.author.trim() || "Redaccion PatriaCR";
