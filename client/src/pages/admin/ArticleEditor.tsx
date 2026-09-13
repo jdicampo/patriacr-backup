@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useParams } from "wouter";
 import {
   ArrowLeft,
+  Copy,
   ImagePlus,
   Link2,
   Loader2,
@@ -34,6 +35,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { trpc } from "@/lib/trpc";
 import { slugify } from "@shared/sections";
+import { copyableSocialPostText } from "@shared/socialCopy";
 
 type FormState = {
   title: string;
@@ -125,6 +127,20 @@ export default function ArticleEditor() {
 
   const update = (patch: Partial<FormState>) =>
     setForm(prev => ({ ...prev, ...patch }));
+
+  const copySocialPost = async () => {
+    const text = copyableSocialPostText(form.socialCopy);
+    if (!text) {
+      toast.error("Primero escriba o genere el post para redes sociales");
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success("Post copiado al portapapeles");
+    } catch {
+      toast.error("No se pudo copiar el post. Selecciónelo y cópielo manualmente.");
+    }
+  };
 
   const invalidate = () => {
     utils.admin.articles.invalidate();
@@ -527,7 +543,18 @@ export default function ArticleEditor() {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="socialCopy">Post para redes sociales</Label>
+                <div className="flex items-center justify-between gap-3">
+                  <Label htmlFor="socialCopy">Post para redes sociales</Label>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={!copyableSocialPostText(form.socialCopy)}
+                    onClick={copySocialPost}>
+                    <Copy />
+                    Copiar post
+                  </Button>
+                </div>
                 <Textarea
                   id="socialCopy"
                   rows={8}

@@ -1385,3 +1385,7 @@ EOF
 - [x] Validar dominios y formatos públicos permitidos
 - [x] Mostrar la publicación integrada dentro del artículo sin afectar el video
 - [x] Validar el flujo en el dashboard y publicar la función
+
+## Ronda 106 · Copiar post para redes
+- [x] Añadir un botón para copiar el texto del post de redes sociales en el editor
+- [x] Mostrar confirmación de copiado y validar el comportamiento
