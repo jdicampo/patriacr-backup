@@ -1399,3 +1399,8 @@ EOF
 - [x] Confirmar que el enlace de Facebook actualizado quedó persistido
 - [x] Corregir el punto de integración que aún impida mostrarlo
 - [ ] Volver a guardar el enlace en la nota y validar su publicación integrada
+
+## Ronda 109 · Depuración de guardado de enlace social
+- [x] Capturar el enlace recibido por el procedimiento de actualización
+- [x] Corregir la ruta que lo vacía antes de persistirlo
+- [ ] Confirmar el bloque de Facebook visible en la nota 2402

@@ -36,6 +36,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { trpc } from "@/lib/trpc";
 import { slugify } from "@shared/sections";
 import { copyableSocialPostText } from "@shared/socialCopy";
+import { normalizeSocialEmbedUrl } from "@shared/socialEmbed";
 
 type FormState = {
   title: string;
@@ -165,6 +166,15 @@ export default function ArticleEditor() {
     onError: error => toast.error(error.message || "No se pudo guardar"),
   });
 
+  const saveRelatedSocial = trpc.admin.updateArticle.useMutation({
+    onSuccess: () => {
+      toast.success("Publicación relacionada guardada");
+      if (isEdit) utils.admin.article.invalidate({ id: articleId as number });
+    },
+    onError: error =>
+      toast.error(error.message || "No se pudo guardar la publicación relacionada"),
+  });
+
   const removeArticle = trpc.admin.deleteArticle.useMutation({
     onSuccess: () => {
       toast.success("Nota eliminada");
@@ -268,6 +278,8 @@ export default function ArticleEditor() {
   };
 
   const saving = createArticle.isPending || updateArticle.isPending;
+  const relatedSocial = normalizeSocialEmbedUrl(form.relatedSocialUrl);
+  const relatedSocialReady = relatedSocial.ok && Boolean(relatedSocial.url);
 
   const handleSubmit = () => {
     if (form.title.trim().length < 6) {
@@ -737,9 +749,38 @@ export default function ArticleEditor() {
                 value={form.relatedSocialUrl}
                 placeholder="https://www.facebook.com/... o https://www.instagram.com/p/..."
                 onChange={event => update({ relatedSocialUrl: event.target.value })} />
-              <p className="text-xs text-muted-foreground">
-                Pegue un enlace público de Facebook o un post o reel público de Instagram. Se mostrará dentro de la nota como publicación integrada, separada del video.
-              </p>
+              {form.relatedSocialUrl.trim() && !relatedSocial.ok ? (
+                <p className="text-xs text-destructive">{relatedSocial.message}</p>
+              ) : relatedSocialReady ? (
+                <p className="text-xs text-emerald-700 dark:text-emerald-300">
+                  Enlace de {relatedSocial.provider === "facebook" ? "Facebook" : "Instagram"} listo para guardar e integrar.
+                </p>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  Pegue un enlace público de Facebook o un post o reel público de Instagram. Se mostrará dentro de la nota como publicación integrada, separada del video.
+                </p>
+              )}
+              {isEdit ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="w-full"
+                  disabled={!relatedSocialReady || saveRelatedSocial.isPending}
+                  onClick={() =>
+                    saveRelatedSocial.mutate({
+                      id: articleId as number,
+                      relatedSocialUrl: form.relatedSocialUrl.trim(),
+                    })
+                  }>
+                  {saveRelatedSocial.isPending ? (
+                    <Loader2 className="animate-spin" />
+                  ) : (
+                    <Save />
+                  )}
+                  Guardar publicación relacionada
+                </Button>
+              ) : null}
             </section>
           </div>
         </div>
