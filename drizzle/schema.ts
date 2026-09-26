@@ -113,6 +113,10 @@ export const articles = mysqlTable(
     ])
       .default("pending")
       .notNull(),
+    /** Correo del editor responsable de trabajar esta nota; no concede acceso. */
+    assignedToEmail: varchar("assignedToEmail", { length: 320 }),
+    /** Momento en que se asignó la responsabilidad editorial actual. */
+    assignedAt: timestamp("assignedAt"),
     /** "auto" for AI-generated drafts, "manual" for editor-authored ones. */
     origin: mysqlEnum("origin", ["auto", "manual"]).default("manual").notNull(),
     author: varchar("author", { length: 120 }).default("Redaccion PatriaCR"),

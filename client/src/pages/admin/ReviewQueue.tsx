@@ -1,10 +1,6 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import {
-  SECTIONS,
-  SECTION_LIST,
-  type SectionKey,
-} from "@shared/sections";
+import { SECTIONS, SECTION_LIST, type SectionKey } from "@shared/sections";
 import {
   Check,
   CheckCheck,
@@ -17,6 +13,10 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/admin/AdminShell";
+import {
+  EditorialAssigneeSelect,
+  type EditorialAssignee,
+} from "@/components/admin/EditorialAssigneeSelect";
 import { RatingPicker } from "@/components/admin/RatingPicker";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -47,6 +47,8 @@ export default function ReviewQueue() {
   } as const;
 
   const { data, isLoading } = trpc.admin.articles.useQuery(listInput);
+  const { data: assigneeData = [] } = trpc.admin.editorialAssignees.useQuery();
+  const assignees = assigneeData as EditorialAssignee[];
 
   const refresh = () => {
     utils.admin.articles.invalidate();
@@ -97,6 +99,19 @@ export default function ReviewQueue() {
     onSettled: () => utils.admin.articles.invalidate(),
   });
 
+  const setAssignee = trpc.admin.setAssignee.useMutation({
+    onSuccess: (_result, variables) => {
+      toast.success(
+        variables.assignedToEmail
+          ? "Nota asignada correctamente"
+          : "Asignación eliminada"
+      );
+      refresh();
+    },
+    onError: error =>
+      toast.error(error.message || "No se pudo actualizar la asignación"),
+  });
+
   const removeArticle = trpc.admin.deleteArticle.useMutation({
     onSuccess: () => {
       toast.success("Nota eliminada");
@@ -131,7 +146,8 @@ export default function ReviewQueue() {
         <>
           <Select
             value={section}
-            onValueChange={value => setSection(value as "all" | SectionKey)}>
+            onValueChange={value => setSection(value as "all" | SectionKey)}
+          >
             <SelectTrigger className="w-[190px]">
               <SelectValue placeholder="Sección" />
             </SelectTrigger>
@@ -147,13 +163,15 @@ export default function ReviewQueue() {
           <Button
             size="sm"
             variant={reviewStatus === "pending" ? "default" : "outline"}
-            onClick={() => setReviewStatus("pending")}>
+            onClick={() => setReviewStatus("pending")}
+          >
             Pendientes
           </Button>
           <Button
             size="sm"
             variant={reviewStatus === "semiaprobada" ? "default" : "outline"}
-            onClick={() => setReviewStatus("semiaprobada")}>
+            onClick={() => setReviewStatus("semiaprobada")}
+          >
             Semiaprobadas
           </Button>
           {reviewStatus === "pending" && (
@@ -161,7 +179,8 @@ export default function ReviewQueue() {
               size="sm"
               variant="outline"
               disabled={approveAll.isPending || items.length === 0}
-              onClick={() => approveAll.mutate({ minRating: 4 })}>
+              onClick={() => approveAll.mutate({ minRating: 4 })}
+            >
               {approveAll.isPending ? (
                 <Loader2 className="animate-spin" />
               ) : (
@@ -171,7 +190,8 @@ export default function ReviewQueue() {
             </Button>
           )}
         </>
-      }>
+      }
+    >
       {isLoading ? (
         <div className="flex min-h-[30vh] items-center justify-center">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -205,17 +225,20 @@ export default function ReviewQueue() {
           {items.map(item => (
             <article
               key={item.id}
-              className="grid gap-4 clc-panel p-4 md:grid-cols-[190px_1fr]">
+              className="grid gap-4 clc-panel p-4 md:grid-cols-[190px_1fr]"
+            >
               <div className="aspect-[16/10] w-full overflow-hidden bg-muted">
                 {item.imageUrl ? (
                   <img
                     src={item.imageUrl}
                     alt={item.title}
-                    className="h-full w-full object-cover" />
+                    className="h-full w-full object-cover"
+                  />
                 ) : (
                   <Link
                     href={`/dashboard/noticias/${item.id}`}
-                    className="flex h-full flex-col items-center justify-center gap-1.5 border border-dashed border-primary/50 bg-primary/5 text-center transition-colors hover:bg-primary/10">
+                    className="flex h-full flex-col items-center justify-center gap-1.5 border border-dashed border-primary/50 bg-primary/5 text-center transition-colors hover:bg-primary/10"
+                  >
                     <ImagePlus className="h-5 w-5 text-primary" />
                     <span className="px-2 text-xs font-semibold leading-tight text-primary">
                       Subir la imagen
@@ -234,8 +257,10 @@ export default function ReviewQueue() {
                     style={{
                       borderColor: SECTIONS[item.section as SectionKey]?.accent,
                       color: SECTIONS[item.section as SectionKey]?.accent,
-                    }}>
-                    {SECTIONS[item.section as SectionKey]?.label ?? item.section}
+                    }}
+                  >
+                    {SECTIONS[item.section as SectionKey]?.label ??
+                      item.section}
                   </Badge>
                   <Badge variant="secondary" className="text-[0.65rem]">
                     {item.origin === "auto" ? "Generada por IA" : "Manual"}
@@ -290,7 +315,24 @@ export default function ReviewQueue() {
                       value={item.rating}
                       onChange={rating =>
                         setRating.mutate({ id: item.id, rating })
-                      } />
+                      }
+                    />
+                  </div>
+
+                  <div className="min-w-[210px]">
+                    <p className="kicker mb-1 text-muted-foreground">
+                      Responsable
+                    </p>
+                    <EditorialAssigneeSelect
+                      assignees={assignees}
+                      value={item.assignedToEmail}
+                      disabled={setAssignee.isPending}
+                      ariaLabel={`Responsable de ${item.title}`}
+                      className="h-8 text-xs"
+                      onChange={assignedToEmail =>
+                        setAssignee.mutate({ id: item.id, assignedToEmail })
+                      }
+                    />
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
@@ -304,7 +346,8 @@ export default function ReviewQueue() {
                             id: item.id,
                             status: checked ? "semiaprobada" : "pending",
                           })
-                        } />
+                        }
+                      />
                       Lista para trabajar
                     </label>
                     <Button asChild variant="outline" size="sm">
@@ -319,7 +362,8 @@ export default function ReviewQueue() {
                       disabled={setStatus.isPending}
                       onClick={() =>
                         setStatus.mutate({ id: item.id, status: "rejected" })
-                      }>
+                      }
+                    >
                       <X />
                       Descartar
                     </Button>
@@ -335,7 +379,8 @@ export default function ReviewQueue() {
                       }
                       onClick={() =>
                         setStatus.mutate({ id: item.id, status: "published" })
-                      }>
+                      }
+                    >
                       <Check />
                       Aprobar y públicar
                     </Button>
@@ -344,7 +389,8 @@ export default function ReviewQueue() {
                       size="icon"
                       aria-label="Eliminar"
                       disabled={removeArticle.isPending}
-                      onClick={() => removeArticle.mutate({ id: item.id })}>
+                      onClick={() => removeArticle.mutate({ id: item.id })}
+                    >
                       <Trash2 className="text-muted-foreground" />
                     </Button>
                   </div>

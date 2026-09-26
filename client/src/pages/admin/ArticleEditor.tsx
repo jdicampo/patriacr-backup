@@ -21,6 +21,10 @@ import {
   type SectionKey,
 } from "@shared/sections";
 import { AdminShell } from "@/components/admin/AdminShell";
+import {
+  EditorialAssigneeSelect,
+  type EditorialAssignee,
+} from "@/components/admin/EditorialAssigneeSelect";
 import { RatingPicker } from "@/components/admin/RatingPicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,6 +49,7 @@ type FormState = {
   section: SectionKey;
   rating: number;
   status: ArticleStatus;
+  assignedToEmail: string | null;
   imageUrl: string;
   videoUrl: string;
   relatedSocialUrl: string;
@@ -61,6 +66,7 @@ const EMPTY: FormState = {
   section: "nacionales",
   rating: 3,
   status: "pending",
+  assignedToEmail: null,
   imageUrl: "",
   videoUrl: "",
   relatedSocialUrl: "",
@@ -104,6 +110,8 @@ export default function ArticleEditor() {
     { id: articleId as number },
     { enabled: isEdit }
   );
+  const { data: assigneeData = [] } = trpc.admin.editorialAssignees.useQuery();
+  const assignees = assigneeData as EditorialAssignee[];
 
   useEffect(() => {
     const row = existing.data;
@@ -115,6 +123,7 @@ export default function ArticleEditor() {
       section: row.section as SectionKey,
       rating: row.rating,
       status: row.status as ArticleStatus,
+      assignedToEmail: row.assignedToEmail ?? null,
       imageUrl: row.imageUrl ?? "",
       videoUrl: row.videoUrl ?? "",
       relatedSocialUrl: row.relatedSocialUrl ?? "",
@@ -139,7 +148,9 @@ export default function ArticleEditor() {
       await navigator.clipboard.writeText(text);
       toast.success("Post copiado al portapapeles");
     } catch {
-      toast.error("No se pudo copiar el post. Selecciónelo y cópielo manualmente.");
+      toast.error(
+        "No se pudo copiar el post. Selecciónelo y cópielo manualmente."
+      );
     }
   };
 
@@ -172,7 +183,9 @@ export default function ArticleEditor() {
       if (isEdit) utils.admin.article.invalidate({ id: articleId as number });
     },
     onError: error =>
-      toast.error(error.message || "No se pudo guardar la publicación relacionada"),
+      toast.error(
+        error.message || "No se pudo guardar la publicación relacionada"
+      ),
   });
 
   const removeArticle = trpc.admin.deleteArticle.useMutation({
@@ -186,7 +199,9 @@ export default function ArticleEditor() {
   const generateImage = trpc.admin.generateArticleImage.useMutation({
     onSuccess: result => {
       update({ imageUrl: result.url });
-      toast.success("Imagen propuesta. Revísela y guarde la nota para aceptarla.");
+      toast.success(
+        "Imagen propuesta. Revísela y guarde la nota para aceptarla."
+      );
     },
     onError: error =>
       toast.error(error.message || "No se pudo generar la imagen"),
@@ -228,7 +243,8 @@ export default function ArticleEditor() {
     },
     // The server explains each refusal (format, size, not an image), so show it
     // rather than a generic failure the editor cannot act on.
-    onError: error => toast.error(error.message || "No se pudo subir la imagen"),
+    onError: error =>
+      toast.error(error.message || "No se pudo subir la imagen"),
   });
 
   const uploadVideo = trpc.admin.uploadArticleVideo.useMutation({
@@ -301,6 +317,7 @@ export default function ArticleEditor() {
       section: form.section,
       rating: form.rating,
       status: form.status,
+      assignedToEmail: form.assignedToEmail,
       imageUrl: form.imageUrl.trim(),
       videoUrl: form.videoUrl.trim(),
       relatedSocialUrl: form.relatedSocialUrl.trim(),
@@ -332,7 +349,8 @@ export default function ArticleEditor() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => navigate("/dashboard/noticias")}>
+            onClick={() => navigate("/dashboard/noticias")}
+          >
             <ArrowLeft />
             Volver
           </Button>
@@ -341,7 +359,8 @@ export default function ArticleEditor() {
               variant="outline"
               size="sm"
               disabled={removeArticle.isPending}
-              onClick={() => removeArticle.mutate({ id: articleId as number })}>
+              onClick={() => removeArticle.mutate({ id: articleId as number })}
+            >
               <Trash2 />
               Eliminar
             </Button>
@@ -351,7 +370,8 @@ export default function ArticleEditor() {
             Guardar
           </Button>
         </>
-      }>
+      }
+    >
       {isEdit && existing.isLoading ? (
         <div className="flex min-h-[40vh] items-center justify-center">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -373,7 +393,8 @@ export default function ArticleEditor() {
                 id="title"
                 value={form.title}
                 placeholder="Título de la nota"
-                onChange={event => update({ title: event.target.value })} />
+                onChange={event => update({ title: event.target.value })}
+              />
               <p className="text-xs text-muted-foreground">
                 Enlace público: /noticia/{previewSlug}
               </p>
@@ -386,7 +407,8 @@ export default function ArticleEditor() {
                 rows={3}
                 value={form.description}
                 placeholder="Resumen breve que aparece en la portada y en los listados"
-                onChange={event => update({ description: event.target.value })} />
+                onChange={event => update({ description: event.target.value })}
+              />
             </div>
 
             <div className="space-y-1.5">
@@ -396,13 +418,22 @@ export default function ArticleEditor() {
                 rows={16}
                 value={form.body}
                 placeholder="Escriba el cuerpo completo. Separe los parrafos con una linea en blanco."
-                onChange={event => update({ body: event.target.value })} />
+                onChange={event => update({ body: event.target.value })}
+              />
               <p className="text-xs text-muted-foreground">
-                Para un subtítulo, escríbalo entre asteriscos en una línea aparte:{" "}
+                Para un subtítulo, escríbalo entre asteriscos en una línea
+                aparte:{" "}
                 <code className="rounded bg-muted px-1 py-0.5">
                   *Qué dice el informe*
                 </code>
-                . Dentro de un párrafo, use <code className="rounded bg-muted px-1 py-0.5">**texto**</code> para negrita. Los subtítulos generados por OpenAI se escriben como <code className="rounded bg-muted px-1 py-0.5">## Subtítulo</code>.
+                . Dentro de un párrafo, use{" "}
+                <code className="rounded bg-muted px-1 py-0.5">**texto**</code>{" "}
+                para negrita. Los subtítulos generados por OpenAI se escriben
+                como{" "}
+                <code className="rounded bg-muted px-1 py-0.5">
+                  ## Subtítulo
+                </code>
+                .
               </p>
             </div>
           </div>
@@ -418,9 +449,14 @@ export default function ArticleEditor() {
             <section className="rounded-lg border border-primary/25 bg-primary/[0.04] p-4">
               <div className="flex flex-col gap-3">
                 <div>
-                  <p className="text-sm font-semibold">Asistencia editorial con OpenAI</p>
+                  <p className="text-sm font-semibold">
+                    Asistencia editorial con OpenAI
+                  </p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Use <strong>Mejorar nota</strong> para actualizar el título, bajada y cuerpo en español con negritas y subtítulos ##, o <strong>Generar post</strong> para obtener únicamente el texto para redes. Nada se guarda hasta presionar Guardar.
+                    Use <strong>Mejorar nota</strong> para actualizar el título,
+                    bajada y cuerpo en español con negritas y subtítulos ##, o{" "}
+                    <strong>Generar post</strong> para obtener únicamente el
+                    texto para redes. Nada se guarda hasta presionar Guardar.
                   </p>
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -440,7 +476,8 @@ export default function ArticleEditor() {
                         description: form.description.trim(),
                         body: form.body.trim(),
                       })
-                    }>
+                    }
+                  >
                     {improveWriting.isPending ? (
                       <Loader2 className="animate-spin" />
                     ) : (
@@ -463,7 +500,8 @@ export default function ArticleEditor() {
                         description: form.description.trim(),
                         body: form.body.trim(),
                       })
-                    }>
+                    }
+                  >
                     {generateSocialPost.isPending ? (
                       <Loader2 className="animate-spin" />
                     ) : (
@@ -487,7 +525,8 @@ export default function ArticleEditor() {
                   value={form.section}
                   onValueChange={value =>
                     update({ section: value as SectionKey })
-                  }>
+                  }
+                >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
@@ -512,13 +551,18 @@ export default function ArticleEditor() {
                   value={form.status}
                   onValueChange={value =>
                     update({ status: value as ArticleStatus })
-                  }>
+                  }
+                >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="pending">Pendiente de aprobar</SelectItem>
-                    <SelectItem value="semiaprobada">Semiaprobada para trabajar</SelectItem>
+                    <SelectItem value="pending">
+                      Pendiente de aprobar
+                    </SelectItem>
+                    <SelectItem value="semiaprobada">
+                      Semiaprobada para trabajar
+                    </SelectItem>
                     <SelectItem value="trabajada">Trabajada</SelectItem>
                     <SelectItem value="published">Publicada</SelectItem>
                     <SelectItem value="rejected">Descartada</SelectItem>
@@ -527,10 +571,25 @@ export default function ArticleEditor() {
               </div>
 
               <div className="space-y-1.5">
+                <Label>Responsable editorial</Label>
+                <EditorialAssigneeSelect
+                  assignees={assignees}
+                  value={form.assignedToEmail}
+                  disabled={saving}
+                  onChange={assignedToEmail => update({ assignedToEmail })}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Asigne esta nota a una persona del equipo. Esto no modifica
+                  sus permisos de acceso.
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
                 <Label>Calificación interna</Label>
                 <RatingPicker
                   value={form.rating}
-                  onChange={rating => update({ rating })} />
+                  onChange={rating => update({ rating })}
+                />
                 <p className="text-xs text-muted-foreground">
                   Solo visible aquí. Define la jerarquia en la portada: 5 va al
                   espacio principal.
@@ -542,7 +601,8 @@ export default function ArticleEditor() {
                 <Input
                   id="author"
                   value={form.author}
-                  onChange={event => update({ author: event.target.value })} />
+                  onChange={event => update({ author: event.target.value })}
+                />
               </div>
 
               <div className="space-y-1.5">
@@ -551,7 +611,8 @@ export default function ArticleEditor() {
                   id="tags"
                   value={form.tags}
                   placeholder="asamblea, presupuesto"
-                  onChange={event => update({ tags: event.target.value })} />
+                  onChange={event => update({ tags: event.target.value })}
+                />
               </div>
 
               <div className="space-y-1.5">
@@ -562,7 +623,8 @@ export default function ArticleEditor() {
                     size="sm"
                     variant="outline"
                     disabled={!copyableSocialPostText(form.socialCopy)}
-                    onClick={copySocialPost}>
+                    onClick={copySocialPost}
+                  >
                     <Copy />
                     Copiar post
                   </Button>
@@ -572,11 +634,12 @@ export default function ArticleEditor() {
                   rows={8}
                   value={form.socialCopy}
                   placeholder={`Resumen breve de la nota\n\nVer la nota en el siguiente link:\n\n#CostaRica #Noticias #PatriaCR`}
-                  onChange={event => update({ socialCopy: event.target.value })} />
+                  onChange={event => update({ socialCopy: event.target.value })}
+                />
                 <p className="text-xs text-muted-foreground">
-                  Revise y ajuste este texto antes de usarlo. El enlace se agrega
-                  después de la frase “Ver la nota en el siguiente link:”; esta
-                  nota sigue pendiente hasta que usted la apruebe.
+                  Revise y ajuste este texto antes de usarlo. El enlace se
+                  agrega después de la frase “Ver la nota en el siguiente
+                  link:”; esta nota sigue pendiente hasta que usted la apruebe.
                 </p>
               </div>
 
@@ -586,7 +649,8 @@ export default function ArticleEditor() {
                   id="sourceName"
                   value={form.sourceName}
                   placeholder="nacion.com"
-                  onChange={event => update({ sourceName: event.target.value })} />
+                  onChange={event => update({ sourceName: event.target.value })}
+                />
                 <p className="text-xs text-muted-foreground">
                   Se muestra como crédito discreto al final de la nota. Nunca se
                   publica como enlace.
@@ -601,7 +665,8 @@ export default function ArticleEditor() {
                   <img
                     src={form.imageUrl}
                     alt="Vista previa"
-                    className="h-full w-full object-cover" />
+                    className="h-full w-full object-cover"
+                  />
                 ) : (
                   <div className="flex h-full flex-col items-center justify-center gap-1 text-xs text-muted-foreground">
                     <ImagePlus className="h-5 w-5" />
@@ -613,7 +678,8 @@ export default function ArticleEditor() {
                 id="imageUrl"
                 value={form.imageUrl}
                 placeholder="https://..."
-                onChange={event => update({ imageUrl: event.target.value })} />
+                onChange={event => update({ imageUrl: event.target.value })}
+              />
               <input
                 ref={fileInputRef}
                 type="file"
@@ -623,12 +689,14 @@ export default function ArticleEditor() {
                   handleFilePicked(event.target.files?.[0]);
                   // Cleared so picking the same file twice fires onChange again.
                   event.target.value = "";
-                }} />
+                }}
+              />
               <Button
                 variant="outline"
                 className="w-full"
                 disabled={uploadImage.isPending}
-                onClick={() => fileInputRef.current?.click()}>
+                onClick={() => fileInputRef.current?.click()}
+              >
                 {uploadImage.isPending ? (
                   <Loader2 className="animate-spin" />
                 ) : (
@@ -649,18 +717,20 @@ export default function ArticleEditor() {
                     title: form.title.trim(),
                     description: form.description.trim(),
                   })
-                }>
-                  {generateImage.isPending ? (
-                    <Loader2 className="animate-spin" />
-                  ) : (
-                    <Sparkles />
-                  )}
-                  Solicitar a OpenAI
+                }
+              >
+                {generateImage.isPending ? (
+                  <Loader2 className="animate-spin" />
+                ) : (
+                  <Sparkles />
+                )}
+                Solicitar a OpenAI
               </Button>
               <p className="text-xs text-muted-foreground">
-                Puede subir una imagen propia (JPG, PNG, WEBP o GIF, hasta 8 MB),
-                pegar una URL o solicitar una portada a OpenAI usando el título y la
-                descripción. No se guarda ni publica hasta que usted la revise y presione Guardar.
+                Puede subir una imagen propia (JPG, PNG, WEBP o GIF, hasta 8
+                MB), pegar una URL o solicitar una portada a OpenAI usando el
+                título y la descripción. No se guarda ni publica hasta que usted
+                la revise y presione Guardar.
               </p>
             </section>
 
@@ -680,13 +750,15 @@ export default function ArticleEditor() {
                     title="Vista previa del video"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
-                    className="h-full w-full" />
+                    className="h-full w-full"
+                  />
                 ) : form.videoUrl.trim() ? (
                   <video
                     src={form.videoUrl.trim()}
                     controls
                     preload="metadata"
-                    className="h-full w-full bg-black" />
+                    className="h-full w-full bg-black"
+                  />
                 ) : (
                   <div className="flex h-full flex-col items-center justify-center gap-1 text-xs text-muted-foreground">
                     <Video className="h-5 w-5" />
@@ -698,7 +770,8 @@ export default function ArticleEditor() {
                 id="videoUrl"
                 value={form.videoUrl}
                 placeholder="https://www.youtube.com/watch?v=..."
-                onChange={event => update({ videoUrl: event.target.value })} />
+                onChange={event => update({ videoUrl: event.target.value })}
+              />
               <input
                 ref={videoInputRef}
                 type="file"
@@ -708,12 +781,14 @@ export default function ArticleEditor() {
                   handleVideoPicked(event.target.files?.[0]);
                   // Cleared so picking the same file twice fires onChange again.
                   event.target.value = "";
-                }} />
+                }}
+              />
               <Button
                 variant="outline"
                 className="w-full"
                 disabled={uploadVideo.isPending}
-                onClick={() => videoInputRef.current?.click()}>
+                onClick={() => videoInputRef.current?.click()}
+              >
                 {uploadVideo.isPending ? (
                   <Loader2 className="animate-spin" />
                 ) : (
@@ -725,22 +800,26 @@ export default function ArticleEditor() {
                 <Button
                   variant="outline"
                   className="w-full"
-                  onClick={() => update({ videoUrl: "" })}>
+                  onClick={() => update({ videoUrl: "" })}
+                >
                   <X />
                   Quitar el video
                 </Button>
               ) : null}
               <p className="text-xs text-muted-foreground">
                 Dos opciones: pegue el enlace de YouTube y se muestra el
-                reproductor incrustado en la nota, o suba un archivo propio en MP4
-                (H.264) o WEBM, hasta 64 MB. No se admite .mov de iPhone porque no
-                todos los navegadores lo reproducen ni Google lo indexa;
-                conviértalo a MP4. Para material largo conviene YouTube.
+                reproductor incrustado en la nota, o suba un archivo propio en
+                MP4 (H.264) o WEBM, hasta 64 MB. No se admite .mov de iPhone
+                porque no todos los navegadores lo reproducen ni Google lo
+                indexa; conviértalo a MP4. Para material largo conviene YouTube.
               </p>
             </section>
 
             <section className="space-y-2.5 clc-panel p-5">
-              <Label htmlFor="relatedSocialUrl" className="flex items-center gap-2">
+              <Label
+                htmlFor="relatedSocialUrl"
+                className="flex items-center gap-2"
+              >
                 <Link2 className="h-4 w-4" />
                 Publicación relacionada (opcional)
               </Label>
@@ -748,16 +827,27 @@ export default function ArticleEditor() {
                 id="relatedSocialUrl"
                 value={form.relatedSocialUrl}
                 placeholder="https://www.facebook.com/... o https://www.instagram.com/p/..."
-                onChange={event => update({ relatedSocialUrl: event.target.value })} />
+                onChange={event =>
+                  update({ relatedSocialUrl: event.target.value })
+                }
+              />
               {form.relatedSocialUrl.trim() && !relatedSocial.ok ? (
-                <p className="text-xs text-destructive">{relatedSocial.message}</p>
+                <p className="text-xs text-destructive">
+                  {relatedSocial.message}
+                </p>
               ) : relatedSocialReady ? (
                 <p className="text-xs text-emerald-700 dark:text-emerald-300">
-                  Enlace de {relatedSocial.provider === "facebook" ? "Facebook" : "Instagram"} listo para guardar e integrar.
+                  Enlace de{" "}
+                  {relatedSocial.provider === "facebook"
+                    ? "Facebook"
+                    : "Instagram"}{" "}
+                  listo para guardar e integrar.
                 </p>
               ) : (
                 <p className="text-xs text-muted-foreground">
-                  Pegue un enlace público de Facebook o un post o reel público de Instagram. Se mostrará dentro de la nota como publicación integrada, separada del video.
+                  Pegue un enlace público de Facebook o un post o reel público
+                  de Instagram. Se mostrará dentro de la nota como publicación
+                  integrada, separada del video.
                 </p>
               )}
               {isEdit ? (
@@ -772,7 +862,8 @@ export default function ArticleEditor() {
                       id: articleId as number,
                       relatedSocialUrl: form.relatedSocialUrl.trim(),
                     })
-                  }>
+                  }
+                >
                   {saveRelatedSocial.isPending ? (
                     <Loader2 className="animate-spin" />
                   ) : (

@@ -1409,3 +1409,10 @@ EOF
 - [x] Verificar si el enlace compartido redirige a un permalink público
 - [x] Evitar el cuadro de video no disponible cuando Facebook no permita insertarlo
 - [x] Validar el comportamiento de la nota 2402 en móvil
+
+## Ronda 111 · Asignación editorial por correo
+- [x] Guardar el correo de la persona asignada en cada nota, sin cambiar sus permisos de acceso
+- [x] Mostrar y cambiar la asignación desde Todas las notas, la cola de revisión y el editor
+- [x] Permitir filtrar el listado por persona asignada y limpiar una asignación
+- [x] Validar la migración, el flujo de guardado y la interfaz del dashboard
+      (5 pruebas específicas, TypeScript y build correctos; la sesión del navegador de validación no estaba autenticada)

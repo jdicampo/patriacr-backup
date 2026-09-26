@@ -36,9 +36,11 @@ import {
   getArticleById,
   getConfigMap,
   insertArticle,
+  isEditorialAssigneeEmail,
   listArticlesForAdmin,
   listAutomationRuns,
   listContactMessages,
+  listEditorialAssignees,
   listSubscribers,
   markContactMessageRead,
   removeSubscriber,
@@ -48,6 +50,7 @@ import {
 } from "../newsroomDb";
 import { runNewsroom, sanitizeBody, SLOT_LABELS } from "../newsroom";
 import { normalizeSocialEmbedUrl } from "../../shared/socialEmbed";
+import { normalizeEmail } from "../../shared/editorAccess";
 
 const sectionSchema = z.enum(SECTION_KEYS);
 /**
@@ -86,7 +89,7 @@ function hasAllImageVariants(article: ArticleImageCandidate): boolean {
     article.imageCardUrl,
     article.imageHeroUrl,
     article.imageMobileUrl,
-  ].every((url) => Boolean(url?.trim()));
+  ].every(url => Boolean(url?.trim()));
 }
 
 async function requiredImageVariantsForPublication(
@@ -115,6 +118,22 @@ async function requiredImageVariantsForPublication(
 
 const statusSchema = z.enum(ARTICLE_STATUSES);
 const ratingSchema = z.number().int().min(RATING_MIN).max(RATING_MAX);
+
+/** Validates an assignment without ever changing a person's dashboard access. */
+async function resolveEditorialAssignee(
+  email: string | null | undefined
+): Promise<string | null> {
+  const normalized = normalizeEmail(email);
+  if (!normalized) return null;
+  if (!(await isEditorialAssigneeEmail(normalized))) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message:
+        "Ese correo no corresponde a un editor autorizado del dashboard. La asignación no otorga permisos de acceso.",
+    });
+  }
+  return normalized;
+}
 
 const editableConfigSchema = z.object({
   contactEmail: z.string().email().max(320).optional(),
@@ -161,6 +180,9 @@ const editableConfigSchema = z.object({
 export const adminRouter = router({
   stats: adminProcedure.query(() => getAdminStats()),
 
+  /** Existing editorial users who can be made responsible for a note. */
+  editorialAssignees: adminProcedure.query(() => listEditorialAssignees()),
+
   /** Filterable article queue for the review dashboard. */
   articles: adminProcedure
     .input(
@@ -168,11 +190,19 @@ export const adminRouter = router({
         status: statusSchema.optional(),
         section: sectionSchema.optional(),
         origin: z.enum(["auto", "manual"]).optional(),
+        assignee: z.string().email().max(320).optional(),
+        unassigned: z.boolean().optional(),
         search: z.string().max(200).optional(),
         /** ISO calendar day (YYYY-MM-DD) marking the start of the range. */
-        from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+        from: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .optional(),
         /** ISO calendar day (YYYY-MM-DD) marking the end of the range. */
-        to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+        to: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .optional(),
         page: z.number().int().min(1).max(500).default(1),
         pageSize: z.number().int().min(5).max(60).default(20),
       })
@@ -186,6 +216,8 @@ export const adminRouter = router({
         status: input.status,
         section: input.section,
         origin: input.origin,
+        assignee: input.assignee,
+        unassigned: input.unassigned,
         search: input.search,
         from,
         to,
@@ -200,7 +232,10 @@ export const adminRouter = router({
     .query(async ({ input }) => {
       const row = await getArticleById(input.id);
       if (!row) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "Nota no encontrada" });
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Nota no encontrada",
+        });
       }
       return row;
     }),
@@ -221,6 +256,7 @@ export const adminRouter = router({
         imageUrl: z.string().max(1000).optional(),
         videoUrl: z.string().max(1000).optional(),
         relatedSocialUrl: z.string().max(1000).optional(),
+        assignedToEmail: z.string().email().max(320).nullable().optional(),
         author: z.string().max(120).optional(),
         tags: z.string().max(290).optional(),
         socialCopy: z.string().max(5000).optional(),
@@ -233,6 +269,9 @@ export const adminRouter = router({
       }
       const slug = await buildUniqueSlug(input.title);
       const sourceName = normalizeSourceName(input.sourceName) || null;
+      const assignedToEmail = await resolveEditorialAssignee(
+        input.assignedToEmail
+      );
       // A YouTube link is reduced to its canonical watch URL, and anything a
       // browser could not play is refused here — better a clear message to the
       // editor than a dead player discovered by a reader.
@@ -242,7 +281,10 @@ export const adminRouter = router({
       }
       const relatedSocial = normalizeSocialEmbedUrl(input.relatedSocialUrl);
       if (!relatedSocial.ok) {
-        throw new TRPCError({ code: "BAD_REQUEST", message: relatedSocial.message });
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: relatedSocial.message,
+        });
       }
       const requestedStatus = input.status;
       const id = await insertArticle({
@@ -260,6 +302,8 @@ export const adminRouter = router({
         imageUrl: input.imageUrl?.trim() || null,
         videoUrl: video.url || null,
         relatedSocialUrl: relatedSocial.url,
+        assignedToEmail,
+        assignedAt: assignedToEmail ? new Date() : null,
         author: input.author?.trim() || "Redaccion PatriaCR",
         tags: input.tags?.trim() || null,
         socialCopy: input.socialCopy?.trim() || null,
@@ -273,7 +317,11 @@ export const adminRouter = router({
           imageVariants = await createArticleImageVariantsFromUrl(imageUrl, id);
           await updateArticle(id, imageVariants as never);
         } catch (error) {
-          console.warn("[Image variants] No se pudo crear variante inicial", id, error);
+          console.warn(
+            "[Image variants] No se pudo crear variante inicial",
+            id,
+            error
+          );
           if (requestedStatus === "published") {
             throw new TRPCError({
               code: "BAD_REQUEST",
@@ -312,6 +360,7 @@ export const adminRouter = router({
         imageUrl: z.string().max(1000).optional(),
         videoUrl: z.string().max(1000).optional(),
         relatedSocialUrl: z.string().max(1000).optional(),
+        assignedToEmail: z.string().email().max(320).nullable().optional(),
         author: z.string().max(120).optional(),
         tags: z.string().max(290).optional(),
         socialCopy: z.string().max(5000).optional(),
@@ -323,7 +372,10 @@ export const adminRouter = router({
     .mutation(async ({ input }) => {
       const existing = await getArticleById(input.id);
       if (!existing) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "Nota no encontrada" });
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Nota no encontrada",
+        });
       }
 
       const values: Record<string, unknown> = {};
@@ -375,9 +427,19 @@ export const adminRouter = router({
       if (input.relatedSocialUrl !== undefined) {
         const relatedSocial = normalizeSocialEmbedUrl(input.relatedSocialUrl);
         if (!relatedSocial.ok) {
-          throw new TRPCError({ code: "BAD_REQUEST", message: relatedSocial.message });
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: relatedSocial.message,
+          });
         }
         values.relatedSocialUrl = relatedSocial.url;
+      }
+      if (input.assignedToEmail !== undefined) {
+        const assignedToEmail = await resolveEditorialAssignee(
+          input.assignedToEmail
+        );
+        values.assignedToEmail = assignedToEmail;
+        values.assignedAt = assignedToEmail ? new Date() : null;
       }
       if (input.author !== undefined)
         values.author = input.author.trim() || "Redaccion PatriaCR";
@@ -398,10 +460,7 @@ export const adminRouter = router({
         values.status = input.status;
         // Against the cover the row will END UP with, so clearing the image and
         // publishing in the same save is caught too.
-        requireCoverToPublish(
-          input.status,
-          imageForSave
-        );
+        requireCoverToPublish(input.status, imageForSave);
         if (input.status === "published") {
           Object.assign(
             values,
@@ -451,7 +510,10 @@ export const adminRouter = router({
     .mutation(async ({ input }) => {
       const existing = await getArticleById(input.id);
       if (!existing) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "Nota no encontrada" });
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Nota no encontrada",
+        });
       }
       const values: Record<string, unknown> = { status: input.status };
       requireCoverToPublish(input.status, existing.imageUrl);
@@ -479,18 +541,45 @@ export const adminRouter = router({
     }),
 
   setRating: adminProcedure
-    .input(
-      z.object({ id: z.number().int().positive(), rating: ratingSchema })
-    )
+    .input(z.object({ id: z.number().int().positive(), rating: ratingSchema }))
     .mutation(async ({ input }) => {
       const existing = await getArticleById(input.id);
       if (!existing) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "Nota no encontrada" });
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Nota no encontrada",
+        });
       }
       await updateArticle(input.id, {
         rating: input.rating,
       });
       return { success: true } as const;
+    }),
+
+  /** Assigns or clears the editor responsible for working a specific story. */
+  setAssignee: adminProcedure
+    .input(
+      z.object({
+        id: z.number().int().positive(),
+        assignedToEmail: z.string().email().max(320).nullable(),
+      })
+    )
+    .mutation(async ({ input }) => {
+      const existing = await getArticleById(input.id);
+      if (!existing) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Nota no encontrada",
+        });
+      }
+      const assignedToEmail = await resolveEditorialAssignee(
+        input.assignedToEmail
+      );
+      await updateArticle(input.id, {
+        assignedToEmail,
+        assignedAt: assignedToEmail ? new Date() : null,
+      });
+      return { success: true, assignedToEmail } as const;
     }),
 
   deleteArticle: adminProcedure
@@ -595,7 +684,10 @@ export const adminRouter = router({
       if (input.articleId) {
         const existing = await getArticleById(input.articleId);
         if (!existing) {
-          throw new TRPCError({ code: "NOT_FOUND", message: "Nota no encontrada" });
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Nota no encontrada",
+          });
         }
         const variants = await requiredImageVariantsForPublication({
           id: existing.id,
@@ -730,13 +822,14 @@ export const adminRouter = router({
     .mutation(async ({ input }) => {
       const runId = await startAutomationRun("manual");
       try {
-        const { results, created, published, held, skipped } = await runNewsroom({
-          slot: "manual",
-          sections: input.sections,
-          perSection: input.perSection,
-          withImages: input.withImages,
-          autoPublish: input.autoPublish,
-        });
+        const { results, created, published, held, skipped } =
+          await runNewsroom({
+            slot: "manual",
+            sections: input.sections,
+            perSection: input.perSection,
+            withImages: input.withImages,
+            autoPublish: input.autoPublish,
+          });
         const failures = results.filter(item => item.error);
         if (runId) {
           await finishAutomationRun(runId, {

@@ -16,6 +16,10 @@ import {
   type SectionKey,
 } from "@shared/sections";
 import { AdminShell } from "@/components/admin/AdminShell";
+import {
+  EditorialAssigneeSelect,
+  type EditorialAssignee,
+} from "@/components/admin/EditorialAssigneeSelect";
 import { RatingPicker } from "@/components/admin/RatingPicker";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -64,6 +68,7 @@ const DATE_PRESETS: { label: string; from: string; to: string }[] = [
 export default function ArticleList() {
   const [status, setStatus] = useState<"all" | ArticleStatus>("all");
   const [section, setSection] = useState<"all" | SectionKey>("all");
+  const [assigneeFilter, setAssigneeFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -77,6 +82,11 @@ export default function ArticleList() {
   const listInput = {
     status: status === "all" ? undefined : status,
     section: section === "all" ? undefined : section,
+    assignee:
+      assigneeFilter === "all" || assigneeFilter === "unassigned"
+        ? undefined
+        : assigneeFilter,
+    unassigned: assigneeFilter === "unassigned" ? true : undefined,
     search: search.trim() || undefined,
     from: from || undefined,
     to: to || undefined,
@@ -85,6 +95,8 @@ export default function ArticleList() {
   };
 
   const { data, isLoading } = trpc.admin.articles.useQuery(listInput);
+  const { data: assigneeData = [] } = trpc.admin.editorialAssignees.useQuery();
+  const assignees = assigneeData as EditorialAssignee[];
 
   const setRating = trpc.admin.setRating.useMutation({
     // Paint the new value at once: the star is a direct manipulation and waiting
@@ -121,6 +133,43 @@ export default function ArticleList() {
     },
   });
 
+  const setArticleAssignee = trpc.admin.setAssignee.useMutation({
+    onMutate: async ({ id, assignedToEmail }) => {
+      await utils.admin.articles.cancel(listInput);
+      const previous = utils.admin.articles.getData(listInput);
+      utils.admin.articles.setData(listInput, current =>
+        current
+          ? {
+              ...current,
+              items: current.items.map(row =>
+                row.id === id
+                  ? {
+                      ...row,
+                      assignedToEmail,
+                      assignedAt: assignedToEmail ? new Date() : null,
+                    }
+                  : row
+              ),
+            }
+          : current
+      );
+      return { previous };
+    },
+    onSuccess: (_result, variables) =>
+      toast.success(
+        variables.assignedToEmail
+          ? "Nota asignada correctamente"
+          : "Asignación eliminada"
+      ),
+    onError: (error, _vars, context) => {
+      if (context?.previous) {
+        utils.admin.articles.setData(listInput, context.previous);
+      }
+      toast.error(error.message || "No se pudo actualizar la asignación");
+    },
+    onSettled: () => utils.admin.articles.invalidate(),
+  });
+
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -136,7 +185,8 @@ export default function ArticleList() {
             Nueva nota
           </Link>
         </Button>
-      }>
+      }
+    >
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-[220px] flex-1">
@@ -148,14 +198,16 @@ export default function ArticleList() {
               onChange={event => {
                 setSearch(event.target.value);
                 setPage(1);
-              }} />
+              }}
+            />
           </div>
           <Select
             value={status}
             onValueChange={value => {
               setStatus(value as "all" | ArticleStatus);
               setPage(1);
-            }}>
+            }}
+          >
             <SelectTrigger className="w-[180px]">
               <SelectValue placeholder="Estado" />
             </SelectTrigger>
@@ -173,7 +225,8 @@ export default function ArticleList() {
             onValueChange={value => {
               setSection(value as "all" | SectionKey);
               setPage(1);
-            }}>
+            }}
+          >
             <SelectTrigger className="w-[190px]">
               <SelectValue placeholder="Sección" />
             </SelectTrigger>
@@ -182,6 +235,26 @@ export default function ArticleList() {
               {SECTION_LIST.map(item => (
                 <SelectItem key={item.slug} value={item.slug}>
                   {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select
+            value={assigneeFilter}
+            onValueChange={value => {
+              setAssigneeFilter(value);
+              setPage(1);
+            }}
+          >
+            <SelectTrigger className="w-[210px]">
+              <SelectValue placeholder="Responsable" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todas las personas</SelectItem>
+              <SelectItem value="unassigned">Sin asignar</SelectItem>
+              {assignees.map(editor => (
+                <SelectItem key={editor.email} value={editor.email}>
+                  {editor.name?.trim() || editor.email}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -204,7 +277,8 @@ export default function ArticleList() {
             onChange={event => {
               setFrom(event.target.value);
               setPage(1);
-            }} />
+            }}
+          />
           <span className="text-xs text-muted-foreground">a</span>
           <Input
             type="date"
@@ -215,7 +289,8 @@ export default function ArticleList() {
             onChange={event => {
               setTo(event.target.value);
               setPage(1);
-            }} />
+            }}
+          />
           <div className="flex flex-wrap gap-1">
             {DATE_PRESETS.map(preset => {
               const active = from === preset.from && to === preset.to;
@@ -229,7 +304,8 @@ export default function ArticleList() {
                     setFrom(preset.from);
                     setTo(preset.to);
                     setPage(1);
-                  }}>
+                  }}
+                >
                   {preset.label}
                 </Button>
               );
@@ -243,7 +319,8 @@ export default function ArticleList() {
                   setFrom("");
                   setTo("");
                   setPage(1);
-                }}>
+                }}
+              >
                 Limpiar
               </Button>
             )}
@@ -265,9 +342,12 @@ export default function ArticleList() {
                 <TableRow>
                   <TableHead className="w-[64px]">N.º</TableHead>
                   <TableHead className="min-w-[280px]">Nota</TableHead>
-                  <TableHead className="min-w-[190px]">Fuente original</TableHead>
+                  <TableHead className="min-w-[190px]">
+                    Fuente original
+                  </TableHead>
                   <TableHead>Sección</TableHead>
                   <TableHead>Estado</TableHead>
+                  <TableHead className="min-w-[190px]">Responsable</TableHead>
                   <TableHead>Calificación</TableHead>
                   <TableHead className="text-right">Acciones</TableHead>
                 </TableRow>
@@ -285,7 +365,8 @@ export default function ArticleList() {
                             <span
                               className="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.15)]"
                               aria-label="Nota trabajada"
-                              title="Trabajada" />
+                              title="Trabajada"
+                            />
                           )}
                           {item.title}
                         </span>
@@ -304,7 +385,8 @@ export default function ArticleList() {
                           target="_blank"
                           rel="noreferrer"
                           title={item.sourceUrl}
-                          className="group inline-flex max-w-[220px] flex-col gap-0.5">
+                          className="group inline-flex max-w-[220px] flex-col gap-0.5"
+                        >
                           <span className="inline-flex items-center gap-1 text-xs font-medium text-primary underline decoration-dotted underline-offset-2 group-hover:decoration-solid">
                             {item.sourceName ?? "Ver origen"}
                             <ExternalLink className="h-3 w-3 shrink-0" />
@@ -335,7 +417,8 @@ export default function ArticleList() {
                               id: item.id,
                               status: value as ArticleStatus,
                             })
-                          }>
+                          }
+                        >
                           <SelectTrigger className="h-8 w-[140px] text-xs">
                             <SelectValue>
                               {STATUS_LABEL[item.status as ArticleStatus]}
@@ -343,13 +426,16 @@ export default function ArticleList() {
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="pending">Pendiente</SelectItem>
-                            <SelectItem value="semiaprobada">Semiaprobada</SelectItem>
+                            <SelectItem value="semiaprobada">
+                              Semiaprobada
+                            </SelectItem>
                             <SelectItem value="trabajada">Trabajada</SelectItem>
                             <SelectItem value="published">Publicada</SelectItem>
                             <SelectItem value="rejected">Descartada</SelectItem>
                           </SelectContent>
                         </Select>
-                        {(item.status === "pending" || item.status === "semiaprobada") && (
+                        {(item.status === "pending" ||
+                          item.status === "semiaprobada") && (
                           <label className="flex cursor-pointer items-center gap-1.5 text-[0.65rem] font-medium text-muted-foreground">
                             <Switch
                               checked={item.status === "semiaprobada"}
@@ -360,11 +446,27 @@ export default function ArticleList() {
                                   id: item.id,
                                   status: checked ? "semiaprobada" : "pending",
                                 })
-                              } />
+                              }
+                            />
                             Lista para trabajar
                           </label>
                         )}
                       </div>
+                    </TableCell>
+                    <TableCell className="align-top">
+                      <EditorialAssigneeSelect
+                        assignees={assignees}
+                        value={item.assignedToEmail}
+                        disabled={setArticleAssignee.isPending}
+                        ariaLabel={`Responsable de ${item.title}`}
+                        className="h-8 min-w-[180px] text-xs"
+                        onChange={assignedToEmail =>
+                          setArticleAssignee.mutate({
+                            id: item.id,
+                            assignedToEmail,
+                          })
+                        }
+                      />
                     </TableCell>
                     <TableCell>
                       <RatingPicker
@@ -374,14 +476,16 @@ export default function ArticleList() {
                         // stars of every row in the table.
                         onChange={rating =>
                           setRating.mutate({ id: item.id, rating })
-                        } />
+                        }
+                      />
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
                         <Button asChild variant="ghost" size="icon">
                           <Link
                             href={`/dashboard/noticias/${item.id}`}
-                            aria-label="Editar">
+                            aria-label="Editar"
+                          >
                             <Pencil />
                           </Link>
                         </Button>
@@ -391,7 +495,8 @@ export default function ArticleList() {
                               href={`/noticia/${item.slug}`}
                               target="_blank"
                               rel="noreferrer"
-                              aria-label="Ver públicada">
+                              aria-label="Ver públicada"
+                            >
                               <ExternalLink />
                             </a>
                           </Button>
@@ -415,14 +520,16 @@ export default function ArticleList() {
                 variant="outline"
                 size="sm"
                 disabled={page <= 1}
-                onClick={() => setPage(current => current - 1)}>
+                onClick={() => setPage(current => current - 1)}
+              >
                 Anterior
               </Button>
               <Button
                 variant="outline"
                 size="sm"
                 disabled={page >= totalPages}
-                onClick={() => setPage(current => current + 1)}>
+                onClick={() => setPage(current => current + 1)}
+              >
                 Siguiente
               </Button>
             </div>

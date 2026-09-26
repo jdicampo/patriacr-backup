@@ -6,6 +6,7 @@ import {
   gt,
   gte,
   inArray,
+  isNull,
   like,
   lt,
   lte,
@@ -19,6 +20,7 @@ import {
   contactMessages,
   siteConfig,
   subscribers,
+  users,
   type InsertArticle,
   type InsertContactMessage,
   type InsertSubscriber,
@@ -32,6 +34,7 @@ import {
   type ConfigKey,
   type SectionKey,
 } from "../shared/sections";
+import { EDITOR_EMAILS, normalizeEmail } from "../shared/editorAccess";
 import { getDb } from "./db";
 
 /** Thrown when a query runs without a configured database. */
@@ -293,21 +296,20 @@ export async function listArchivedArticles(options: {
     limit = 40,
     offset = 0,
   } = options;
-  const filters = [
-    eq(articles.status, "published"),
-  ];
+  const filters = [eq(articles.status, "published")];
   if (section) {
     filters.push(eq(articles.section, section));
     filters.push(lt(articles.publishedAt, expiryCutoff(olderThanDays)));
   } else if (expiryDaysBySection) {
-    const perSection: SQL[] = SECTION_KEYS.map(sectionKey =>
-      and(
-        eq(articles.section, sectionKey),
-        lt(
-          articles.publishedAt,
-          expiryCutoff(expiryDaysBySection[sectionKey] ?? olderThanDays)
-        )
-      ) as SQL
+    const perSection: SQL[] = SECTION_KEYS.map(
+      sectionKey =>
+        and(
+          eq(articles.section, sectionKey),
+          lt(
+            articles.publishedAt,
+            expiryCutoff(expiryDaysBySection[sectionKey] ?? olderThanDays)
+          )
+        ) as SQL
     );
     filters.push(or(...perSection) as SQL);
   } else {
@@ -334,14 +336,15 @@ export async function countArchivedArticles(
     filters.push(eq(articles.section, section));
     filters.push(lt(articles.publishedAt, expiryCutoff(olderThanDays)));
   } else if (expiryDaysBySection) {
-    const perSection: SQL[] = SECTION_KEYS.map(sectionKey =>
-      and(
-        eq(articles.section, sectionKey),
-        lt(
-          articles.publishedAt,
-          expiryCutoff(expiryDaysBySection[sectionKey] ?? olderThanDays)
-        )
-      ) as SQL
+    const perSection: SQL[] = SECTION_KEYS.map(
+      sectionKey =>
+        and(
+          eq(articles.section, sectionKey),
+          lt(
+            articles.publishedAt,
+            expiryCutoff(expiryDaysBySection[sectionKey] ?? olderThanDays)
+          )
+        ) as SQL
     );
     filters.push(or(...perSection) as SQL);
   } else {
@@ -438,10 +441,64 @@ export async function countSearchMatchesBySection(query: string) {
   return counts;
 }
 
+/** An editorial assignee is already authorised to use the newsroom dashboard. */
+export type EditorialAssignee = {
+  email: string;
+  name: string | null;
+};
+
+/**
+ * Returns the people who can be selected as responsible for a story.
+ *
+ * The configured editorial allow-list is included even before a colleague has
+ * signed in for the first time. Existing database administrators are also
+ * included so a manually promoted editor does not disappear from assignments.
+ * This list is deliberately separate from access management: selecting an
+ * email never creates an account or changes a user's role.
+ */
+export async function listEditorialAssignees(): Promise<EditorialAssignee[]> {
+  const byEmail = new Map<string, EditorialAssignee>();
+  for (const email of EDITOR_EMAILS) {
+    const normalized = normalizeEmail(email);
+    byEmail.set(normalized, { email: normalized, name: null });
+  }
+
+  const db = await getDb();
+  if (db) {
+    const rows = await db
+      .select({ email: users.email, name: users.name })
+      .from(users)
+      .where(eq(users.role, "admin"));
+    for (const row of rows) {
+      const email = normalizeEmail(row.email);
+      if (!email) continue;
+      byEmail.set(email, { email, name: row.name ?? null });
+    }
+  }
+
+  return Array.from(byEmail.values()).sort((left, right) =>
+    (left.name ?? left.email).localeCompare(right.name ?? right.email, "es")
+  );
+}
+
+/** Confirms that a normalized address can receive an editorial assignment. */
+export async function isEditorialAssigneeEmail(
+  email: string | null | undefined
+): Promise<boolean> {
+  const normalized = normalizeEmail(email);
+  if (!normalized) return false;
+  const assignees = await listEditorialAssignees();
+  return assignees.some(assignee => assignee.email === normalized);
+}
+
 export async function listArticlesForAdmin(options: {
   status?: ArticleStatus;
   section?: SectionKey;
   origin?: "auto" | "manual";
+  /** Exact email of the responsible editor. */
+  assignee?: string;
+  /** Stories with no responsible editor assigned. */
+  unassigned?: boolean;
   search?: string;
   /** Inclusive lower bound on the creation date. */
   from?: Date;
@@ -456,6 +513,8 @@ export async function listArticlesForAdmin(options: {
     status,
     section,
     origin,
+    assignee,
+    unassigned,
     search,
     from,
     to,
@@ -467,6 +526,9 @@ export async function listArticlesForAdmin(options: {
   if (status) filters.push(eq(articles.status, status));
   if (section) filters.push(eq(articles.section, section));
   if (origin) filters.push(eq(articles.origin, origin));
+  if (assignee)
+    filters.push(eq(articles.assignedToEmail, normalizeEmail(assignee)));
+  if (unassigned) filters.push(isNull(articles.assignedToEmail));
   if (from) filters.push(gte(articles.createdAt, from));
   if (to) filters.push(lte(articles.createdAt, to));
   if (search && search.trim()) {
@@ -622,10 +684,7 @@ export async function removeSubscriber(id: number) {
 
 export async function addContactMessage(values: InsertContactMessage) {
   const db = await requireDb();
-  const result = await db
-    .insert(contactMessages)
-    .values(values)
-    .$returningId();
+  const result = await db.insert(contactMessages).values(values).$returningId();
   return result[0]?.id;
 }
 
