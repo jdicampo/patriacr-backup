@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "wouter";
-import { ArrowLeft, Loader2, Save } from "lucide-react";
+import { ArrowLeft, Copy, Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { Button } from "@/components/ui/button";
@@ -52,6 +52,22 @@ export default function EditorArticle() {
 
   const update = (patch: Partial<FormState>) =>
     setForm(current => ({ ...current, ...patch }));
+
+  const copyDescription = async () => {
+    const text = form.description.trim();
+    if (!text) {
+      toast.error("Primero escriba una descripción");
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success("Descripción copiada al portapapeles");
+    } catch {
+      toast.error(
+        "No se pudo copiar la descripción. Selecciónela y cópiela manualmente."
+      );
+    }
+  };
 
   const submit = () => {
     if (
@@ -118,7 +134,19 @@ export default function EditorArticle() {
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="description">Descripción / entradilla</Label>
+            <div className="flex items-center justify-between gap-3">
+              <Label htmlFor="description">Descripción / entradilla</Label>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={!form.description.trim()}
+                onClick={copyDescription}
+              >
+                <Copy />
+                Copiar descripción
+              </Button>
+            </div>
             <Textarea
               id="description"
               rows={4}

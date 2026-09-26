@@ -154,6 +154,22 @@ export default function ArticleEditor() {
     }
   };
 
+  const copyDescription = async () => {
+    const text = form.description.trim();
+    if (!text) {
+      toast.error("Primero escriba una descripción");
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success("Descripción copiada al portapapeles");
+    } catch {
+      toast.error(
+        "No se pudo copiar la descripción. Selecciónela y cópiela manualmente."
+      );
+    }
+  };
+
   const invalidate = () => {
     utils.admin.articles.invalidate();
     utils.admin.stats.invalidate();
@@ -401,7 +417,19 @@ export default function ArticleEditor() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="description">Descripción / entradilla</Label>
+              <div className="flex items-center justify-between gap-3">
+                <Label htmlFor="description">Descripción / entradilla</Label>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={!form.description.trim()}
+                  onClick={copyDescription}
+                >
+                  <Copy />
+                  Copiar descripción
+                </Button>
+              </div>
               <Textarea
                 id="description"
                 rows={3}

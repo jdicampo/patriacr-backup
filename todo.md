@@ -1479,9 +1479,15 @@ ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
       (5 pruebas específicas, TypeScript y build correctos; la sesión del navegador de validación no estaba autenticada)
 
 ## Ronda 112 · Equipo editorial con acceso restringido
+
 - [x] Gestionar correos de usuarios editoriales desde el dashboard
 - [x] Permitir inicio de sesión con Manus solo a correos agregados por un administrador
 - [x] Restringir a cada editor a las notas que tenga asignadas
 - [x] Mantener para administradores la vista y las acciones completas
 - [x] Validar migración, permisos, interfaz y publicación
       (9 pruebas específicas y TypeScript/build correctos; suite completa: 727 aprobadas, 3 fallos externos conocidos de Meta por token invalidado)
+
+## Ronda 113 · Copiar descripción de nota
+- [x] Añadir un botón Copiar descripción en el editor administrativo y el editor asignado
+- [x] Confirmar el resultado al portapapeles y validar la interfaz
+      (4 pruebas específicas, TypeScript y build correctos)
