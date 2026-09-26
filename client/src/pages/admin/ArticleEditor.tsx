@@ -76,6 +76,9 @@ const EMPTY: FormState = {
   sourceName: "",
 };
 
+const COPY_BODY_PROMPT =
+  "Crea nota original que tenga titulo, descripcion o entradilla y cuerpo de la nota en modo humano para el diario patria CR, utiliza ## para los subtitulos y no agregues referencias ni links de las noticias originales, actua como editor de noticias";
+
 /**
  * Recognises the shapes of a YouTube link people actually paste, so the preview
  * can show the embedded player before the note is saved. The server normalises
@@ -154,18 +157,18 @@ export default function ArticleEditor() {
     }
   };
 
-  const copyDescription = async () => {
-    const text = form.description.trim();
-    if (!text) {
-      toast.error("Primero escriba una descripción");
+  const copyPromptAndBody = async () => {
+    const body = form.body.trim();
+    if (!body) {
+      toast.error("Primero escriba el cuerpo de la nota");
       return;
     }
     try {
-      await navigator.clipboard.writeText(text);
-      toast.success("Descripción copiada al portapapeles");
+      await navigator.clipboard.writeText(`${COPY_BODY_PROMPT}\n\n${body}`);
+      toast.success("Prompt y cuerpo de la nota copiados al portapapeles");
     } catch {
       toast.error(
-        "No se pudo copiar la descripción. Selecciónela y cópiela manualmente."
+        "No se pudo copiar el contenido. Selecciónelo y cópielo manualmente."
       );
     }
   };
@@ -423,11 +426,11 @@ export default function ArticleEditor() {
                   type="button"
                   size="sm"
                   variant="outline"
-                  disabled={!form.description.trim()}
-                  onClick={copyDescription}
+                  disabled={!form.body.trim()}
+                  onClick={copyPromptAndBody}
                 >
                   <Copy />
-                  Copiar descripción
+                  Copiar prompt y cuerpo
                 </Button>
               </div>
               <Textarea

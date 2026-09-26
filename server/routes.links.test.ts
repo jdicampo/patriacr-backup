@@ -21,9 +21,7 @@ function collectTsx(dir: string, acc: string[] = []): string[] {
 
 const registeredRoutes = (() => {
   const app = readFileSync(join(CLIENT_SRC, "App.tsx"), "utf8");
-  return new Set(
-    [...app.matchAll(/path="([^"]+)"/g)].map(match => match[1])
-  );
+  return new Set([...app.matchAll(/path="([^"]+)"/g)].map(match => match[1]));
 })();
 
 /** Static dashboard hrefs, skipping template literals with interpolation. */
@@ -38,16 +36,24 @@ const dashboardHrefs = (() => {
   return [...found];
 })();
 
+/** A static link may validly point at a parameterized route, such as :id. */
+const matchesRegisteredRoute = (href: string) =>
+  [...registeredRoutes].some(route => {
+    const pattern = `^${route.replace(/:[^/]+/g, "[^/]+")}$`;
+    return new RegExp(pattern).test(href);
+  });
+
 describe("dashboard navigation links", () => {
   it("registers the routes the sidebar and pages link to", () => {
     expect(registeredRoutes.has("/dashboard")).toBe(true);
     expect(registeredRoutes.has("/dashboard/configuracion")).toBe(true);
     expect(registeredRoutes.has("/dashboard/noticias/nueva")).toBe(true);
     expect(registeredRoutes.has("/dashboard/noticias/:id")).toBe(true);
+    expect(registeredRoutes.has("/dashboard/mis-notas/:id")).toBe(true);
   });
 
   it("has no static dashboard href pointing at a missing route", () => {
-    const broken = dashboardHrefs.filter(href => !registeredRoutes.has(href));
+    const broken = dashboardHrefs.filter(href => !matchesRegisteredRoute(href));
     expect(broken).toEqual([]);
   });
 

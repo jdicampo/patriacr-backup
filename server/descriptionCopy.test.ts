@@ -14,19 +14,24 @@ for (const [name, source] of [
   ["editor administrativo", adminEditor],
   ["editor asignado", assignedEditor],
 ] as const) {
-  describe(`copiar descripción · ${name}`, () => {
-    it("copia únicamente la descripción no vacía y confirma el resultado", () => {
-      expect(source).toContain("const copyDescription = async () =>");
-      expect(source).toContain("const text = form.description.trim()");
-      expect(source).toContain("await navigator.clipboard.writeText(text)");
-      expect(source).toContain("Descripción copiada al portapapeles");
-      expect(source).toContain("Primero escriba una descripción");
+  describe(`copiar prompt y cuerpo · ${name}`, () => {
+    it("antepone el prompt editorial al cuerpo no vacío de la nota", () => {
+      expect(source).toContain(
+        "Crea nota original que tenga titulo, descripcion o entradilla"
+      );
+      expect(source).toContain("const body = form.body.trim()");
+      expect(source).toContain("Primero escriba el cuerpo de la nota");
+      expect(source).toContain("await navigator.clipboard.writeText(`${");
+      expect(source).toContain(
+        "Prompt y cuerpo de la nota copiados al portapapeles"
+      );
     });
 
-    it("muestra un botón accesible junto al campo", () => {
-      expect(source).toContain("Copiar descripción");
-      expect(source).toContain("disabled={!form.description.trim()}");
-      expect(source).toContain("onClick={copyDescription}");
+    it("mantiene el botón junto a la descripción, pero no copia la entradilla", () => {
+      expect(source).toContain("Copiar prompt y cuerpo");
+      expect(source).toContain("disabled={!form.body.trim()}");
+      expect(source).toContain("onClick={copyPromptAndBody}");
+      expect(source).not.toContain("const text = form.description.trim()");
     });
   });
 }

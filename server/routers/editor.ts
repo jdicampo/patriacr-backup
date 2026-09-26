@@ -1,11 +1,13 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { SECTION_KEYS } from "../../shared/sections";
 import { editorProcedure, router } from "../_core/trpc";
 import { normalizeEmail } from "../../shared/editorAccess";
 import { sanitizeBody } from "../newsroom";
 import {
   buildUniqueSlug,
   getArticleById,
+  insertArticle,
   listArticlesAssignedToEditor,
   updateArticle,
 } from "../newsroomDb";
@@ -36,6 +38,51 @@ async function getActiveAssignedArticle(articleId: number, email: string) {
  * email or retrieve the general newsroom queue.
  */
 export const editorRouter = router({
+  /** Creates a self-assigned draft for an editor; it always awaits admin review. */
+  createArticle: editorProcedure
+    .input(
+      z.object({
+        title: z.string().min(6).max(290),
+        description: z.string().min(10).max(800),
+        body: z.string().min(40),
+        section: z.enum(SECTION_KEYS),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const email = normalizeEmail(ctx.user.email);
+      if (!email) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message:
+            "La cuenta de Manus debe tener un correo para crear una nota.",
+        });
+      }
+      const title = input.title.trim();
+      const id = await insertArticle({
+        slug: await buildUniqueSlug(title),
+        title,
+        description: sanitizeBody(input.description).slice(0, 800),
+        body: sanitizeBody(input.body),
+        section: input.section,
+        rating: 3,
+        status: "trabajada",
+        origin: "manual",
+        assignedToEmail: email,
+        assignedAt: new Date(),
+        author: ctx.user.name?.trim() || "Redacción PatriaCR",
+        imageUrl: null,
+        videoUrl: null,
+        relatedSocialUrl: null,
+        sourceName: null,
+        sourceUrl: null,
+        sourcePublishedAt: null,
+        tags: null,
+        socialCopy: null,
+        publishedAt: null,
+      });
+      return { id, success: true } as const;
+    }),
+
   assignedArticles: editorProcedure
     .input(
       z.object({

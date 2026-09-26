@@ -1488,6 +1488,14 @@ ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
       (9 pruebas específicas y TypeScript/build correctos; suite completa: 727 aprobadas, 3 fallos externos conocidos de Meta por token invalidado)
 
 ## Ronda 113 · Copiar descripción de nota
+
 - [x] Añadir un botón Copiar descripción en el editor administrativo y el editor asignado
 - [x] Confirmar el resultado al portapapeles y validar la interfaz
       (4 pruebas específicas, TypeScript y build correctos)
+
+## Ronda 114 · Flujo de trabajo de editores
+- [x] Permitir que editores creen notas propias en estado Trabajada
+- [x] Mantener en Trabajada las notas asignadas que guarden
+- [x] Corregir el botón para copiar el prompt editorial más el cuerpo de la nota
+- [x] Validar permisos, contenido copiado, compilación y publicación
+      (16 pruebas específicas y TypeScript/build correctos; suite completa: 734 aprobadas, 3 fallos externos conocidos de Meta por token invalidado)

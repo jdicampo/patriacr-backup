@@ -1,5 +1,11 @@
 import { Link } from "wouter";
-import { CheckCircle2, FilePenLine, Loader2, Newspaper } from "lucide-react";
+import {
+  CheckCircle2,
+  FilePenLine,
+  Loader2,
+  Newspaper,
+  PenSquare,
+} from "lucide-react";
 import {
   ARTICLE_STATUS_LABELS,
   SECTIONS,
@@ -22,6 +28,14 @@ export default function AssignedNotes() {
     <AdminShell
       title="Mis notas asignadas"
       description="Aquí aparecen únicamente las notas que el administrador le asignó para trabajar."
+      actions={
+        <Button asChild size="sm">
+          <Link href="/dashboard/mis-notas/nueva">
+            <PenSquare />
+            Nueva nota
+          </Link>
+        </Button>
+      }
     >
       {isLoading ? (
         <div className="flex min-h-[35vh] items-center justify-center">
