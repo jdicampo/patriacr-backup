@@ -1,5 +1,6 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useAuth } from "@/_core/hooks/useAuth";
 import NotFound from "@/pages/NotFound";
 import { Route, Switch, useLocation } from "wouter";
 import { useEffect, useRef } from "react";
@@ -23,6 +24,14 @@ import Social from "./pages/admin/Social";
 import Subscribers from "./pages/admin/Subscribers";
 import Messages from "./pages/admin/Messages";
 import Settings from "./pages/admin/Settings";
+import AssignedNotes from "./pages/editor/AssignedNotes";
+import EditorArticle from "./pages/editor/EditorArticle";
+
+function DashboardHome() {
+  const { user, loading } = useAuth();
+  if (loading) return null;
+  return user?.role === "editor" ? <AssignedNotes /> : <Overview />;
+}
 
 function Router() {
   return (
@@ -33,7 +42,8 @@ function Router() {
       <Route path="/archivo" component={Archive} />
       <Route path="/contacto" component={Contact} />
       <Route path="/principios-editoriales" component={EditorialPrinciples} />
-      <Route path="/dashboard" component={Overview} />
+      <Route path="/dashboard" component={DashboardHome} />
+      <Route path="/dashboard/mis-notas/:id" component={EditorArticle} />
       <Route path="/dashboard/revision" component={ReviewQueue} />
       <Route path="/dashboard/noticias" component={ArticleList} />
       <Route path="/dashboard/noticias/nueva" component={ArticleEditor} />

@@ -20,7 +20,6 @@ import {
   contactMessages,
   siteConfig,
   subscribers,
-  users,
   type InsertArticle,
   type InsertContactMessage,
   type InsertSubscriber,
@@ -34,8 +33,8 @@ import {
   type ConfigKey,
   type SectionKey,
 } from "../shared/sections";
-import { EDITOR_EMAILS, normalizeEmail } from "../shared/editorAccess";
-import { getDb } from "./db";
+import { normalizeEmail } from "../shared/editorAccess";
+import { getDb, listEditorialTeam } from "./db";
 
 /** Thrown when a query runs without a configured database. */
 const requireDb = async () => {
@@ -457,28 +456,7 @@ export type EditorialAssignee = {
  * email never creates an account or changes a user's role.
  */
 export async function listEditorialAssignees(): Promise<EditorialAssignee[]> {
-  const byEmail = new Map<string, EditorialAssignee>();
-  for (const email of EDITOR_EMAILS) {
-    const normalized = normalizeEmail(email);
-    byEmail.set(normalized, { email: normalized, name: null });
-  }
-
-  const db = await getDb();
-  if (db) {
-    const rows = await db
-      .select({ email: users.email, name: users.name })
-      .from(users)
-      .where(eq(users.role, "admin"));
-    for (const row of rows) {
-      const email = normalizeEmail(row.email);
-      if (!email) continue;
-      byEmail.set(email, { email, name: row.name ?? null });
-    }
-  }
-
-  return Array.from(byEmail.values()).sort((left, right) =>
-    (left.name ?? left.email).localeCompare(right.name ?? right.email, "es")
-  );
+  return listEditorialTeam();
 }
 
 /** Confirms that a normalized address can receive an editorial assignment. */
@@ -553,6 +531,41 @@ export async function listArticlesForAdmin(options: {
     .select({ total: sql<number>`count(*)` })
     .from(articles)
     .where(where);
+
+  return { items, total: Number(totalRows[0]?.total ?? 0) };
+}
+
+/**
+ * Restricted work queue for an editor. The email predicate is applied in the
+ * database, rather than filtered after fetching, so another editor's notes can
+ * never travel across the API boundary.
+ */
+export async function listArticlesAssignedToEditor(options: {
+  email: string;
+  limit?: number;
+  offset?: number;
+}) {
+  const db = await getDb();
+  if (!db) return { items: [], total: 0 };
+  const email = normalizeEmail(options.email);
+  if (!email) return { items: [], total: 0 };
+  const limit = options.limit ?? 50;
+  const offset = options.offset ?? 0;
+  const where = eq(articles.assignedToEmail, email);
+
+  const [items, totalRows] = await Promise.all([
+    db
+      .select()
+      .from(articles)
+      .where(where)
+      .orderBy(desc(articles.updatedAt), desc(articles.id))
+      .limit(limit)
+      .offset(offset),
+    db
+      .select({ total: sql<number>`count(*)` })
+      .from(articles)
+      .where(where),
+  ]);
 
   return { items, total: Number(totalRows[0]?.total ?? 0) };
 }

@@ -1,54 +1,65 @@
-/**
- * La lista de editores es el unico camino para entrar al panel de redaccion,
- * asi que conviene fijar su comportamiento: quien esta dentro, quien queda
- * fuera y que la comparacion no dependa de mayusculas ni de espacios sobrantes.
- */
-
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  EDITOR_EMAILS,
-  isEditorEmail,
-  normalizeEmail,
-} from "../shared/editorAccess";
+import { normalizeEmail } from "../shared/editorAccess";
 
-describe("lista de editores autorizados", () => {
-  it("incluye al propietario y al editor recien habilitado", () => {
-    expect(isEditorEmail("diegommacr@gmail.com")).toBe(true);
-    expect(isEditorEmail("ntpa0218@gmail.com")).toBe(true);
+const schema = readFileSync("drizzle/schema.ts", "utf8");
+const db = readFileSync("server/db.ts", "utf8");
+const newsroomDb = readFileSync("server/newsroomDb.ts", "utf8");
+const trpc = readFileSync("server/_core/trpc.ts", "utf8");
+const editorRouter = readFileSync("server/routers/editor.ts", "utf8");
+const settings = readFileSync("client/src/pages/admin/Settings.tsx", "utf8");
+const shell = readFileSync(
+  "client/src/components/admin/AdminShell.tsx",
+  "utf8"
+);
+const assignedNotes = readFileSync(
+  "client/src/pages/editor/AssignedNotes.tsx",
+  "utf8"
+);
+
+const upsertBlock = db.slice(
+  db.indexOf("export async function upsertUser"),
+  db.indexOf("export async function getUserByOpenId")
+);
+
+describe("equipo editorial con acceso restringido", () => {
+  it("normaliza los correos antes de persistirlos o compararlos", () => {
+    expect(normalizeEmail("  Editor@Correo.COM ")).toBe("editor@correo.com");
+    expect(normalizeEmail(null)).toBe("");
   });
 
-  it("ignora mayusculas y espacios alrededor del correo", () => {
-    expect(isEditorEmail("  NTPA0218@Gmail.com  ")).toBe(true);
-    expect(normalizeEmail(" Diego@Example.COM ")).toBe("diego@example.com");
+  it("define el rol editor y una lista de acceso gestionada en la base", () => {
+    expect(schema).toContain('mysqlEnum("role", ["user", "editor", "admin"])');
+    expect(schema).toContain('mysqlTable("editorialAccess"');
+    expect(schema).toContain(
+      'email: varchar("email", { length: 320 }).notNull().unique()'
+    );
   });
 
-  it("rechaza correos ajenos y valores vacios", () => {
-    expect(isEditorEmail("otra.persona@gmail.com")).toBe(false);
-    expect(isEditorEmail("")).toBe(false);
-    expect(isEditorEmail(null)).toBe(false);
-    expect(isEditorEmail(undefined)).toBe(false);
+  it("promueve a editor solo a un correo registrado y revoca solo ese rol", () => {
+    expect(upsertBlock).toContain("await isEditorialEmailAllowed(user.email)");
+    expect(upsertBlock).toContain('values.role = "editor"');
+    expect(db).toContain("export async function addEditorialAccess");
+    expect(db).toContain("export async function removeEditorialAccess");
+    expect(db).toContain('eq(users.role, "editor")');
+    expect(db).not.toContain('set({ role: "user" }).where(eq(users.email');
   });
 
-  it("no acepta coincidencias parciales del correo autorizado", () => {
-    expect(isEditorEmail("ntpa0218@gmail.com.mx")).toBe(false);
-    expect(isEditorEmail("xntpa0218@gmail.com")).toBe(false);
+  it("expone la administración de correos únicamente a administradores", () => {
+    expect(settings).toContain("Equipo editorial");
+    expect(settings).toContain("trpc.admin.addTeamMember.useMutation");
+    expect(settings).toContain("trpc.admin.removeTeamMember.useMutation");
+    expect(shell).toContain('user?.role === "editor" ? EDITOR_NAV : ADMIN_NAV');
+    expect(shell).toContain("Vista restringida");
   });
 
-  it("mantiene la lista sin duplicados ni entradas vacias", () => {
-    const normalized = EDITOR_EMAILS.map(normalizeEmail);
-    expect(new Set(normalized).size).toBe(normalized.length);
-    normalized.forEach(email => expect(email).toContain("@"));
-  });
-
-  it("la promocion a admin esta conectada al inicio de sesion", () => {
-    const dbSource = readFileSync(join(__dirname, "db.ts"), "utf8");
-    expect(dbSource).toContain("isEditorEmail(user.email)");
-    // La promocion debe ocurrir en el upsert que corre en cada ingreso.
-    const upsertStart = dbSource.indexOf("export async function upsertUser");
-    const upsertEnd = dbSource.indexOf("export async function getUserByOpenId");
-    const upsertBlock = dbSource.slice(upsertStart, upsertEnd);
-    expect(upsertBlock).toContain("isEditorEmail(user.email)");
+  it("hace que cada consulta del editor derive el correo de su sesión", () => {
+    expect(trpc).toContain("export const editorProcedure");
+    expect(editorRouter).toContain("const email = ctx.user.email");
+    expect(editorRouter).toContain("listArticlesAssignedToEditor");
+    expect(newsroomDb).toContain("eq(articles.assignedToEmail, email)");
+    expect(editorRouter).toContain("Esta nota no está asignada a su cuenta.");
+    expect(editorRouter).not.toContain("listArticlesForAdmin");
+    expect(assignedNotes).toContain("trpc.editor.assignedArticles.useQuery");
   });
 });

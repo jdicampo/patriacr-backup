@@ -1,6 +1,7 @@
 # PatriaCR - TODO
 
 ## Ronda 24: publicacion manual en el panel de redes
+
 - [x] El campo "Numero de la nota" debe aceptar el numero consecutivo visible (#190), no el id interno
       (findPublishableArticleByNumber busca primero por numeroNota y deja el id
       interno como respaldo; el mensaje de error ahora explica que numero usar)
@@ -11,6 +12,7 @@
       (server/socialDb.manual.test.ts, 7 pruebas; 282 en total)
 
 ## Base de datos y backend
+
 - [x] Tabla `articles` (title, slug unico, description, body, imageUrl, section, rating 1-5, status draft/pending/published, publishedAt, source)
 - [x] Tabla `subscribers` (email unico, createdAt, status)
 - [x] Tabla `contactMessages` (name, email, subject, message, createdAt, read)
@@ -22,6 +24,7 @@
 - [x] Generador de slug unico desde el titulo
 
 ## Sitio publico
+
 - [x] Header con logo PatriaCR, navegacion de 8 secciones e iconos sociales
 - [x] Portada: hero principal + grid secundario ordenado por rating interno
 - [x] Paginas de listado por seccion (sucesos, nacionales, deportes, internacionales, tecnologia, politica, entretenimiento, negocios)
@@ -36,6 +39,7 @@
 - [x] La calificacion 1-5 NO se muestra en el sitio publico
 
 ## Dashboard admin
+
 - [x] Login protegido, solo administradores (adminProcedure + AdminShell)
 - [x] Lista de noticias pendientes de aprobacion con acciones aprobar/rechazar
 - [x] Editor de noticias (titulo, descripcion, cuerpo, imagen, seccion, slug)
@@ -47,6 +51,7 @@
 - [x] Panel de automatizacion con historial de corridas y ejecucion manual
 
 ## Automatizacion
+
 - [x] Endpoint programado con auth de cron (server/scheduled.ts)
 - [x] 3 noticias por seccion por corrida usando gpt-5-mini
 - [x] Imagen generada por IA para cada articulo
@@ -61,6 +66,7 @@
 - [x] Ejecutar los 6 `manus-heartbeat create` (6 jobs activos: manana/mediodia/noche x lotes a y b)
 
 ## Calidad
+
 - [x] Pruebas vitest para slug, secciones y flujo publico (10 pruebas pasando)
 - [x] Verificacion visual de portada, seccion y contacto
 - [x] Hero rediseniado y logo ampliado tras revision visual
@@ -79,6 +85,7 @@
 - [x] Entrega del formulario de contacto documentada en NOTES.md (guarda en DB + notifica al owner; SMTP requiere proveedor externo)
 
 ## Ronda 2: originalidad, imagenes y caducidad
+
 - [x] Campo `sourceName` en articles para la atribucion de fuente
 - [x] Mostrar "Fuente: xxxxx.com" al final de la nota en gris pequenio
 - [x] Eliminar enlaces externos del cuerpo (nunca linkear investing.com ni otros)
@@ -99,6 +106,7 @@
 - [x] Auditoria scripts/verify-content.mts: 25 notas, 0 con enlaces, 0 sin imagen, 20 con fuente
 
 ## Ronda 3: identidad visual
+
 - [x] Recortar el margen blanco del logo y generar version de alta resolucion transparente (1056x320)
 - [x] Duplicar el tamano del logo en el encabezado (movil 48px -> 88px, escritorio 76px -> 144px)
 - [x] Ajustar el logo en footer (44 -> 96px), popup (36 -> 64px) y panel de redaccion
@@ -106,6 +114,7 @@
 - [x] Tipos y 29 pruebas vitest pasando tras el cambio
 
 ## Ronda 4: tarjetas de noticias de la portada
+
 - [x] Hero: superponer titular sobre la imagen con degradado para maxima jerarquia
 - [x] Tarjetas apiladas: contenedor con borde, hover elevado y linea de acento por seccion
 - [x] Tarjetas de fila: acento lateral animado y mejor separacion
@@ -115,6 +124,7 @@
 - [x] Verificacion visual en escritorio (1280) y movil (375)
 
 ## Ronda 5: reubicar "Lo ultimo"
+
 - [x] Quitar "Lo ultimo" de la columna lateral del bloque de apertura
 - [x] Colocar "Lo ultimo" como banda de 3 columnas al cierre de la portada
 - [x] Rellenar el hueco lateral con "Tambien hoy" (resto de destacadas)
@@ -122,6 +132,7 @@
 - [x] Tipos y 29 pruebas vitest pasando
 
 ## Ronda 6: buscador funcional
+
 - [x] Helper de consulta en newsroomDb: buscar por titular, descripcion y cuerpo
 - [x] Filtro por seccion y paginacion en el procedimiento publico
 - [x] Procedimiento site.search en el router publico (solo notas publicadas)
@@ -349,7 +360,7 @@ con respaldo en otras fuentes confiables cuando no haya material nuevo relevante
 - [x] La ingesta agota los feeds prioritarios antes de recurrir al respaldo
 - [x] Puente Google News (server/googleNews.ts) para los 10 medios sin RSS
 - [~] Corregir la fecha de las 74 notas: SUPERADO por la Ronda 14. No tienen
-      fecha real que consultar porque no corresponden a articulos reales
+  fecha real que consultar porque no corresponden a articulos reales
 - [~] Publicar 74 notas nuevas: se replantea como repoblado verificado
 
 ## Ronda 14: eliminar el contenido inventado (instruccion del usuario)
@@ -389,11 +400,13 @@ medios que te pase, elimina las q no son reales".
 - [x] Reembolso de creditos: se solicita en help.manus.im, no se procesa desde aqui
 
 ## Ronda 16
+
 - [x] Quitar el hipervinculo de la fuente en la nota publica (solo nombre del medio, sin enlace)
 - [x] Dejar de exponer sourceUrl e imageSourceUrl en la API publica
 - [x] Mantener el enlace verificable solo en el panel de administracion
 
 ## Ronda 17 - Panel /crearnoticia
+
 - [x] Seccion 1 FUENTE: enlace de la noticia (prioridad 1) con extraccion de contenido real
 - [x] Seccion 1 FUENTE: pantallazo de la noticia leido por vision (OCR) para obtener los hechos
 - [x] Seccion 1 FUENTE: video de la noticia transcrito para obtener los hechos
@@ -456,12 +469,14 @@ medios que te pase, elimina las q no son reales".
 ## Ronda 22 - Publicacion automatica en Facebook e Instagram
 
 ### Credenciales y configuracion
+
 - [x] Guardar META_PAGE_ID (1626707244243538) como secreto del proyecto
 - [x] Guardar META_PAGE_TOKEN (token de Pagina validado, tipo PAGE)
 - [x] RESUELTO el 05-ago-2026: el dueno entrego META_APP_SECRET y con el se hizo la
       cadena de canje (token de usuario -> token de 60 dias -> token de Pagina).
       El token de Pagina resultante no tiene fecha de caducidad (expires_at=0),
       asi que no hay que renovarlo mas. Ver server/metaTokenExchange.ts
+
 ## Ronda 37 — subir una imagen propia al editar una nota (05-ago-2026)
 
 Reportado: "Al editar la nota, en la imagen, da la opcion de subir un archivo...
@@ -675,7 +690,7 @@ creatividad de casa porque no tienen id de bloque guardado.
 - [x] Guarda de longitud: una frase entera resaltada queda en negrita, no como
       subtitulo, para que una cita destacada no se vuelva un rotulo de seccion
 - [x] Instruido el redactor automatico: subtitulos cuando la nota pasa de seis
-      parrafos, maximo cuatro palabras, y prohibidos los genericos tipo *Contexto*
+      parrafos, maximo cuatro palabras, y prohibidos los genericos tipo _Contexto_
 - [x] El revisor de legibilidad tiene prohibido borrarlos o convertirlos en parrafo
 - [x] Ayuda visible en el editor, junto al campo del cuerpo
 - [x] Estilo propio: filete fino arriba y tamanio cercano al cuerpo, para que el
@@ -800,17 +815,19 @@ pequeña y repartir entre secciones.
 - [x] Memoria de rotacion = 9 (mayor que las 8 secciones) para que ninguna se
       repita antes de completar el ciclo
 - [x] Cubrir con vitest (7 pruebas de rotacion + 5 de duplicados)
-- [x] Exponer los tres valores en server/_core/env.ts
+- [x] Exponer los tres valores en server/\_core/env.ts
 - [x] Nuevas claves en CONFIG_KEYS: socialEnabled, socialMaxPerDay,
       socialMinGapMinutes, socialLinkInComment, socialToFacebook, socialToInstagram
 
 ### Esquema de la cola de publicacion
+
 - [x] Tabla socialPosts: articleId, network, status, hookText, linkUrl,
       imageUrl, remotePostId, remoteCommentId, error, scheduledFor, postedAt
 - [x] Indice unico (articleId, network) para no repetir una nota en la misma red
 - [x] Migracion generada con drizzle-kit y aplicada con webdev_execute_sql
 
 ### Seleccion de noticias
+
 - [x] Seleccion por calificacion, vistas y frescura; solo notas con imagen
 - [x] Carga inicial: las 10 mas llamativas del historial, una cada 30 minutos
 - [x] Operacion diaria: entre 10 y 20 notas por dia, separacion minima 20 minutos
@@ -818,6 +835,7 @@ pequeña y repartir entre secciones.
 - [x] Respetar el tope de 25 publicaciones por 24 h de Instagram
 
 ### Publicador de Meta
+
 - [x] server/socialMeta.ts: publicar foto en la Pagina de Facebook
 - [x] Enlace como primer comentario (POST /{post_id}/comments)
 - [x] Publicar en Instagram por contenedor + publish
@@ -831,11 +849,13 @@ pequeña y repartir entre secciones.
 - [x] Publicacion real verificada en la Pagina (nota del dolar, id 2820001)
 
 ### Trabajos programados
+
 - [x] Endpoint /api/scheduled/social que publica una nota por invocacion
 - [x] Cron unico de reparto cada 10 minutos (`social-reparto`, task_uid QM8WzSfk2PiEa55si37qJj); el gate interno decide historial (una cada 30 min, se detiene al completar 10) u operacion diaria (separacion minima de 20 min)
 - [x] Primera ejecucion verificada en produccion: HTTP 200 y responde "apagado" mientras el interruptor esta en off
 
 ### Panel de control
+
 - [x] Router admin server/routers/social.ts: ajustes, contadores, bitacora,
       sonda de credenciales, tick manual y publicacion puntual
 - [x] Pagina /dashboard/redes con historial, estado y errores
@@ -844,6 +864,7 @@ pequeña y repartir entre secciones.
 - [x] Enlace "Redes sociales" en la navegacion del panel
 
 ### Pruebas
+
 - [x] Pruebas vitest de seleccion de notas, limites y separacion minima
       (server/socialQueue.test.ts, 15 pruebas)
 - [x] Prueba vitest que valida las credenciales de Meta contra la API
@@ -852,6 +873,7 @@ pequeña y repartir entre secciones.
 - [x] Pruebas vitest del manejo de errores de la API de Meta (server/socialMeta.publish.test.ts, 16 casos)
 
 ### Regla editorial por fuente (pedido del usuario)
+
 - [x] digital506.com con calificacion 2 en las notas nuevas
       (shared/sourceRatings.ts, aplicado en ratingForSlot)
 - [x] Recalificar a 2 las notas ya existentes de digital506.com (13 notas)
@@ -861,7 +883,9 @@ pequeña y repartir entre secciones.
 - [x] El tope tambien se aplica al crear, editar y recalificar a mano desde el
       panel (createArticle, updateArticle, setStatus, setRating)
 - [x] Verificado en base: 13 notas de digital506.com, calificacion maxima 2
+
 ### Aviso de vencimiento del token (Ronda 23)
+
 - [x] Consultar la fecha de expiracion del token con debug_token y guardarla
 - [x] Mostrar en el panel de Redes la fecha de vencimiento del token de la Pagina
 - [x] Avisar de forma visible cuando falten 5 dias o menos para el vencimiento
@@ -869,9 +893,13 @@ pequeña y repartir entre secciones.
 - [x] Evitar avisos repetidos: un mensaje al dia como maximo
 - [x] Omitir las verificaciones en vivo de Meta cuando el token no esta vigente
 - [x] Pruebas del calculo de dias restantes y de los estados del aviso
+
 ### Google Analytics (Ronda 23)
+
 - [x] Instalar el tag de Google Analytics G-1RV42TWQVY en client/index.html
+
 ## Ronda 25: la nota 184 no aparecia para publicar
+
 - [x] Ordenar las notas disponibles por fecha de publicacion (mas recientes
       primero) en vez de por calificacion, que es lo que un editor espera
 - [x] Buscador por numero o titular para llegar a cualquier nota, no solo a las
@@ -990,11 +1018,11 @@ ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
       escribio; si la reescritura pierde cifras o acorta la nota, se descarta
 - [x] Repasar las notas ya publicadas con jerga sin explicar, empezando por 228
       (el dueno pidio detener el barrido retroactivo: la revision aplica de aqui
-       en adelante. Quedaron revisadas 233 a 173; las anteriores se dejan como
-       estan)
+      en adelante. Quedaron revisadas 233 a 173; las anteriores se dejan como
+      estan)
 - [x] Guarda que impide dejar una explicacion encajada antes de un nombre propio
       (hasDanglingApposition / unwedgeAppositions, con clases Unicode porque las
-       tildes rompian la deteccion)
+      tildes rompian la deteccion)
 - [x] Filtro de palabras corrientes que nunca se explican (penal, deuda, credito,
       expediente, bonos, podio, sencillo) y tope de 4 terminos por nota
 - [x] Limpieza de las explicaciones innecesarias que dejo el primer barrido
@@ -1118,6 +1146,7 @@ ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
 - [x] 15 pruebas nuevas, 676 en total
 
 ## Ronda 51 · OpenAI en el editor, bajo control editorial
+
 - [x] Guardar la clave de OpenAI como secreto del proyecto y verificarla sin exponerla
 - [x] Añadir una acción manual para mejorar el titular, bajada y cuerpo sin incorporar
       ningún hecho, cifra, cita, fecha o conclusión que no esté en la fuente entregada
@@ -1141,6 +1170,7 @@ ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
 - [x] Verificar el resultado en el panel y avisar al editor con los números de nota
 
 ### Hallazgos de la corrida (defectos reales, no solo de esta prueba)
+
 - [x] Reuters (401) y PCMag (403) bloquean la descarga del artículo, así que sus notas
       se escribían con el resumen del feed: cuerpos de un párrafo
 - [x] The Hacker News se leía por el puente de Google News, que devolvía un solo
@@ -1150,7 +1180,9 @@ ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
       de PCMag (aspiradoras, laptops, transmisiones de fútbol) desplazaban al material
       periodístico legible
 - [x] Descartar las piezas comerciales y preferir el material que sí se puede leer
+
 ### Alcance ampliado por el editor
+
 - [x] Pedir a OpenAI título, descripción y cuerpo mejorados en un único resultado,
       con **negritas** y subtítulos `##` dentro del cuerpo
 - [x] Contrastar los hechos contra el texto fuente guardado cuando exista; si la nota
@@ -1177,7 +1209,6 @@ ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
 - [x] Ejecutar la prueba específica de OpenAI: 14 pruebas exitosas
 - [x] Guardar checkpoint y avisar al editor
 
-
 ## Ronda 55 · Auditoría de desaparición de portadas en notas 580 y 581
 
 - [x] Consultar el estado exacto en la base de datos de las notas 580 y 581 (imageUrl, imageSource, status)
@@ -1185,8 +1216,7 @@ ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
 - [x] Revisar el comportamiento del componente ArticleEditor al abrir notas sin imagen o con imagen persistida
 - [x] Identificar si la pérdida ocurre al guardar desde el panel o al procesar la entidad
 - [x] Aplicar solución definitiva y registrar prueba de regresión
-EOF
-
+      EOF
 
 ## Ronda 56 · Auditoría de notas 580 a 595 en el dashboard
 
@@ -1194,16 +1224,14 @@ EOF
 - [x] Verificar si las notas entre 580 y 595 existen en la base o si fueron borradas
 - [x] Revisar si la paginación o el filtro del dashboard oculta graders o sin imagen
 - [x] Diagnosticar el motivo exacto por el cual el usuario no las ve en el panel
-EOF
-
+      EOF
 
 ## Ronda 57 · Clarificación de la política de imágenes de OpenAI
 
 - [x] Aclarar la diferencia: la automatización masiva no crea imágenes por defecto, pero el botón manual de OpenAI en el editor debe generar y proponer la portada con OpenAI cuando el editor lo solicite
 - [x] Mantener todas las notas generadas en estado Pendiente para revisión y aprobación manual
 - [x] Confirmar con el usuario si desea que se ejecute la generación por OpenAI para las notas 580 a 595 desde el panel o script auxiliar
-EOF
-
+      EOF
 
 ## Ronda 58 · Botón manual “Solicitar a OpenAI”
 
@@ -1214,8 +1242,8 @@ EOF
 - [x] Verificar que no exista generación masiva automática
 - [x] Añadir pruebas y publicar checkpoint
 
-
 ## Ronda 59 · Separación de acciones: “Mejorar nota” y “Generar post”
+
 - [x] Auditar por qué el botón anterior no rellenaba los campos o dejaba inglés
 - [x] Dividir en dos botones independientes en el editor: “Mejorar nota” y “Generar post”
 - [x] Asegurar que “Mejorar nota” llene título, descripción y cuerpo en español con negritas y subtítulos ##
@@ -1223,196 +1251,237 @@ EOF
 - [x] Pruebas unitarias de separación y fidelidad en español
 - [x] Guardar checkpoint y publicar
 
-
 ## Ronda 60 · Verificación del botón único en el editor
+
 - [x] Revisar si ArticleEditor.tsx tiene múltiples secciones de IA o si el cambio se hizo en otro archivo
 - [x] Comprobar si hay componentes duplicados o vistas de edición separadas (crear vs editar)
 - [x] Asegurar que ambos botones (“Mejorar nota” y “Generar post”) aparezcan tanto al crear como al editar una nota
 - [x] Verificar con captura de pantalla interna y prueba de compilación
 - [x] Guardar checkpoint y confirmar al usuario
 
-
 ## Ronda 61 · Corrección del validador del botón “Generar post”
+
 - [x] Auditar `socialPostGuard` y `normalizeSocialPost` en `openaiEditorial.ts`
 - [x] Asegurar que si el modelo omite o varía ligeramente la frase de llamada, el normalizador la asegure de forma determinista antes de validarla
 - [x] Ajustar el prompt para que el modelo incluya obligatoriamente "Ver la nota en el siguiente link:"
 - [x] Añadir prueba unitaria para verificar la normalización robusta del post
 - [x] Guardar checkpoint y publicar
 
-
 ## Ronda 62 · Desacoplamiento total entre Mejorar nota y Generar post
+
 - [x] Eliminar cualquier validación o dependencia de socialPost en improveArticleWithOpenAi
 - [x] Ajustar EDITORIAL_SCHEMA para que solo pida title, description, body, summary, verificationStatus y verificationNote
 - [x] Asegurar que el botón "Mejorar nota" mejore exclusivamente el texto editorial sin requerir formato de redes sociales
 - [x] Ejecutar suite de pruebas y TypeScript
 - [x] Guardar checkpoint y publicar
 
-
 ## Ronda 63 · Auditoría del error persistente en “Mejorar nota”
+
 - [x] Revisar `.manus-logs/` o rastro tRPC para ver qué procedimiento exacto lanzó la excepción "El post no contiene la llamada al enlace..."
 - [x] Verificar si ArticleEditor.tsx sigue llamando aimproveWriting esperando `socialPost` o si otro archivo ejecuta la mejora combinada
 - [x] Asegurar que ninguna función auxiliar de OpenAI valide `socialPost` cuando solo se mejora el texto
 - [x] Guardar checkpoint y confirmar al usuario
 
 ## Ronda 79 · Diagnóstico de notificaciones de noticias
+
 - [x] Revisar programación, configuración, destinatarios y ejecuciones recientes
 - [x] Identificar y corregir la causa sin enviar notificaciones de prueba
 - [x] Verificar que la próxima ejecución quede habilitada y publicar el resultado
 
 ## Ronda 80 · Auditoría completa de automatizaciones
+
 - [x] Revisar tareas programadas, autenticación de callbacks y registros del servidor
 - [x] Aislar la respuesta exacta de la generación automática sin asumir un problema de créditos
 - [x] Corregir el componente técnico que impide crear noticias o notificaciones
 - [x] Verificar la próxima ejecución habilitada y publicar el diagnóstico
 
 ## Ronda 81 · Ejecución manual completa de newsroom
+
 - [x] Ejecutar las tandas A y B solicitadas para las ocho secciones
 - [x] Verificar las notas creadas, su estado pendiente y los posibles bloqueos
 - [x] Informar el resultado de la ronda manual
 
 ## Ronda 82 · Desactivación del modal de leads
+
 - [x] Desactivar el renderizado público del modal sin eliminar el componente ni suscripciones
 - [x] Verificar la portada sin modal y publicar el cambio reversible
 
 ## Ronda 83 · Consulta de clics publicitarios
+
 - [x] Identificar si Cloud Learning Center registra eventos de clic en la analítica actual
 - [x] Consultar y comunicar el total disponible de clics registrados
 
 ## Ronda 84 · Ocultación temporal de publicidad
+
 - [x] Desactivar el renderizado de todos los espacios publicitarios y su altura reservada
 - [x] Verificar las vistas públicas sin publicidad y publicar el cambio reversible
 
 ## Ronda 85 · Tipo de cambio y bloque central
+
 - [x] Restaurar el widget actualizado dólar–colón en el encabezado público
 - [x] Ocultar el bloque central restante de Cloud Learning Center sin dejar espacio reservado
 - [x] Verificar escritorio y móvil y publicar el ajuste
 
 ## Ronda 86 · Vigencia extendida por sección
+
 - [x] Mantener visibles Tecnología y Negocios durante 14 días
 - [x] Conservar la vigencia actual en las demás secciones
 - [x] Validar listados y archivo y publicar el ajuste
 
 ## Ronda 87 · Actualización de “También hoy”
+
 - [x] Identificar la fuente y la causa de notas desactualizadas en el bloque
 - [x] Corregir la consulta o caché para mostrar notas recientes
 - [x] Validar portada y publicar el ajuste
 
 ## Ronda 88 · Estado editorial semiaprobada
+
 - [x] Añadir el estado semiaprobada al modelo y procedimientos editoriales
 - [x] Incorporar un toggle y filtros visuales en el dashboard de notas
 - [x] Garantizar que las notas semiaprobadas no se publiquen automáticamente
 - [x] Validar y publicar el flujo de trabajo compartido
 
 ## Ronda 89 · Estado editorial trabajada
+
 - [x] Añadir trabajada al modelo y procedimientos de estado de las notas
 - [x] Mostrar trabajada en los dropdowns y filtros del dashboard
 - [x] Garantizar que trabajada siga siendo un estado interno no publicado
 - [x] Validar y publicar el ajuste
 
 ## Ronda 90 · Indicador visual de notas trabajadas
+
 - [x] Añadir un punto verde a las notas trabajadas en el Resumen
 - [x] Añadir un punto verde a las notas trabajadas en Todas las notas
 - [x] Validar y publicar el indicador visual
 
 ## Ronda 91 · Encabezado móvil y tipo de cambio
+
 - [x] Separar visualmente el logo y la cotización dólar–colón en móvil
 - [x] Verificar el encabezado en móvil y escritorio y publicar el arreglo
 
 ## Ronda 92 · Separación final del logo móvil
+
 - [x] Bajar únicamente el logo móvil sin mover la cotización USD/BCCR
 - [x] Verificar visualmente la separación y publicar el ajuste
 
 ## Ronda 93 · Incidencia de disponibilidad
+
 - [x] Confirmar el estado público y de los servicios del sitio
 - [x] Identificar la incidencia de enrutamiento externo y ejecutar recuperaciones disponibles
 - [x] Informar el bloqueo externo y la ruta de escalamiento posterior al mantenimiento
 
 ## Ronda 94 · Respaldo privado en GitHub
+
 - [x] Revisar el repositorio local y confirmar la exclusión de secretos
 - [x] Crear un repositorio privado de respaldo y subir el código
 - [x] Verificar el respaldo remoto y compartir el enlace
 
 ## Ronda 95 · Miniaturas propias de video
+
 - [x] Eliminar la imagen de portada de la nota como respaldo visual del video
 - [x] Conservar solo la miniatura propia del video o la que entrega YouTube
 - [x] Validar y publicar el ajuste
 
 ## Ronda 96 · Revisión de video en nota 1137
+
 - [x] Revisar los datos y el renderizado de video de la nota 1137
 - [x] Eliminar cualquier uso residual de la portada como imagen del video
 - [x] Validar la nota 1137 y publicar la corrección
 
 ## Ronda 97 · Verificación HTML de Search Console
+
 - [x] Insertar la etiqueta de verificación de Google Search Console en el encabezado
 - [x] Verificar que la etiqueta esté disponible y publicar el cambio
 
 ## Ronda 98 · Reparación de optimización de imágenes
+
 - [x] Auditar la generación, persistencia y selección de variantes WebP
 - [x] Corregir la ruta que impide optimizar nuevas imágenes
 - [x] Reparar variantes faltantes de las notas afectadas y validar la publicación
 
 ## Ronda 99 · Límite de reparación manual de imágenes
+
 - [x] Restringir el reparador manual a un máximo de las seis notas más recientes
 - [x] Validar y guardar el límite solicitado
 
 ## Ronda 100 · Restauración de Cloud Learning Center
+
 - [x] Revisar la prioridad de los interruptores de publicidad propia
 - [x] Mostrar Cloud Learning Center cuando esté activado desde el dashboard
 - [x] Verificar las ubicaciones públicas y publicar el ajuste
 
 ## Ronda 101 · Curaduría de inteligencia artificial en Tecnología
+
 - [x] Priorizar fuentes oficiales de OpenAI, Anthropic, AWS/Bedrock, OpenRouter y Microsoft
 - [x] Mantener fuentes secundarias confiables para tecnología no relacionada con IA
 - [x] Validar actualidad, deduplicación y selección editorial automatizada
 
 ## Ronda 102 · Portada siempre completa
+
 - [x] Revisar el criterio actual de notas vigentes en portada
 - [x] Completar los espacios faltantes con las notas publicadas más recientes
 - [x] Validar la portada sin afectar el archivo y publicar el ajuste
 
 ## Ronda 103 · Continuidad editorial de portada
+
 - [x] Revisar por qué la portada muestra exclusivamente notas de hoy
 - [x] Mezclar notas recientes anteriores sin desplazar las novedades principales
 - [x] Validar la continuidad de secciones y publicar el ajuste
 
 ## Ronda 104 · Imagen de nota individual
+
 - [x] Revisar la imagen y variantes de la nota sobre rotación territorial de policías
 - [x] Confirmar que la tarjeta y la página individual reciben correctamente la misma portada
 - [x] Validar públicamente la disponibilidad de la imagen y sus variantes
 
 ## Ronda 105 · Publicaciones relacionadas de redes sociales
+
 - [x] Añadir un campo opcional de enlace de Facebook o Instagram a cada nota
 - [x] Validar dominios y formatos públicos permitidos
 - [x] Mostrar la publicación integrada dentro del artículo sin afectar el video
 - [x] Validar el flujo en el dashboard y publicar la función
 
 ## Ronda 106 · Copiar post para redes
+
 - [x] Añadir un botón para copiar el texto del post de redes sociales en el editor
 - [x] Mostrar confirmación de copiado y validar el comportamiento
 
 ## Ronda 107 · Integración de Facebook en nota específica
+
 - [x] Verificar el enlace relacionado guardado en la nota de extorsión
 - [x] Corregir la persistencia o el renderizado que impida mostrarlo
 - [x] Validar la publicación integrada en la nota pública
 
 ## Ronda 108 · Revisión posterior al segundo guardado
+
 - [x] Confirmar que el enlace de Facebook actualizado quedó persistido
 - [x] Corregir el punto de integración que aún impida mostrarlo
 - [x] Volver a guardar el enlace en la nota y validar su publicación integrada
 
 ## Ronda 109 · Depuración de guardado de enlace social
+
 - [x] Capturar el enlace recibido por el procedimiento de actualización
 - [x] Corregir la ruta que lo vacía antes de persistirlo
 - [x] Confirmar el bloque de Facebook visible en la nota 2402
 
 ## Ronda 110 · Enlace de video de Facebook no embebible
+
 - [x] Verificar si el enlace compartido redirige a un permalink público
 - [x] Evitar el cuadro de video no disponible cuando Facebook no permita insertarlo
 - [x] Validar el comportamiento de la nota 2402 en móvil
 
 ## Ronda 111 · Asignación editorial por correo
+
 - [x] Guardar el correo de la persona asignada en cada nota, sin cambiar sus permisos de acceso
 - [x] Mostrar y cambiar la asignación desde Todas las notas, la cola de revisión y el editor
 - [x] Permitir filtrar el listado por persona asignada y limpiar una asignación
 - [x] Validar la migración, el flujo de guardado y la interfaz del dashboard
       (5 pruebas específicas, TypeScript y build correctos; la sesión del navegador de validación no estaba autenticada)
+
+## Ronda 112 · Equipo editorial con acceso restringido
+- [x] Gestionar correos de usuarios editoriales desde el dashboard
+- [x] Permitir inicio de sesión con Manus solo a correos agregados por un administrador
+- [x] Restringir a cada editor a las notas que tenga asignadas
+- [x] Mantener para administradores la vista y las acciones completas
+- [x] Validar migración, permisos, interfaz y publicación
+      (9 pruebas específicas y TypeScript/build correctos; suite completa: 727 aprobadas, 3 fallos externos conocidos de Meta por token invalidado)

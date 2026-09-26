@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Loader2, Save } from "lucide-react";
+import { Loader2, Save, Trash2, UserPlus, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { CONFIG_DEFAULTS, type ConfigKey } from "@shared/sections";
 import { AdminShell } from "@/components/admin/AdminShell";
@@ -183,7 +183,10 @@ const FIELD_GROUPS: {
 export default function Settings() {
   const utils = trpc.useUtils();
   const { data: config, isLoading } = trpc.admin.config.useQuery();
+  const { data: teamMembers = [], isLoading: isTeamLoading } =
+    trpc.admin.teamMembers.useQuery();
   const [form, setForm] = useState<FormState>({});
+  const [newEditorEmail, setNewEditorEmail] = useState("");
 
   useEffect(() => {
     if (config) setForm({ ...CONFIG_DEFAULTS, ...config });
@@ -200,6 +203,41 @@ export default function Settings() {
 
   const setField = (key: string, value: string) =>
     setForm(current => ({ ...current, [key]: value }));
+
+  const refreshTeam = () => {
+    utils.admin.teamMembers.invalidate();
+    utils.admin.editorialAssignees.invalidate();
+  };
+
+  const addTeamMember = trpc.admin.addTeamMember.useMutation({
+    onSuccess: ({ email }) => {
+      setNewEditorEmail("");
+      refreshTeam();
+      toast.success(
+        `${email} ya puede ingresar con Manus y verá solo sus notas asignadas`
+      );
+    },
+    onError: error =>
+      toast.error(error.message || "No se pudo agregar el correo"),
+  });
+
+  const removeTeamMember = trpc.admin.removeTeamMember.useMutation({
+    onSuccess: () => {
+      refreshTeam();
+      toast.success("Acceso editorial retirado");
+    },
+    onError: error =>
+      toast.error(error.message || "No se pudo retirar el acceso"),
+  });
+
+  const addEditor = () => {
+    const email = newEditorEmail.trim();
+    if (!email) {
+      toast.error("Escriba el correo de la persona");
+      return;
+    }
+    addTeamMember.mutate({ email });
+  };
 
   const save = () => updateConfig.mutate(form);
 
@@ -226,12 +264,11 @@ export default function Settings() {
           )}
           Guardar cambios
         </Button>
-      }>
+      }
+    >
       <div className="space-y-6">
         {FIELD_GROUPS.map(group => (
-          <section
-            key={group.title}
-            className="clc-panel p-5">
+          <section key={group.title} className="clc-panel p-5">
             <h2 className="clc-title text-lg">{group.title}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               {group.description}
@@ -243,7 +280,8 @@ export default function Settings() {
                   return (
                     <label
                       key={field.key}
-                      className="flex items-center justify-between gap-4 border border-border px-3 py-2.5 text-sm sm:col-span-2">
+                      className="flex items-center justify-between gap-4 border border-border px-3 py-2.5 text-sm sm:col-span-2"
+                    >
                       <span>
                         {field.label}
                         {field.hint && (
@@ -256,7 +294,8 @@ export default function Settings() {
                         checked={value === "true"}
                         onCheckedChange={checked =>
                           setField(field.key, checked ? "true" : "false")
-                        } />
+                        }
+                      />
                     </label>
                   );
                 }
@@ -271,7 +310,8 @@ export default function Settings() {
                         placeholder={field.placeholder}
                         onChange={event =>
                           setField(field.key, event.target.value)
-                        } />
+                        }
+                      />
                       {field.hint && (
                         <p className="text-xs text-muted-foreground">
                           {field.hint}
@@ -292,7 +332,8 @@ export default function Settings() {
                       placeholder={field.placeholder}
                       onChange={event =>
                         setField(field.key, event.target.value)
-                      } />
+                      }
+                    />
                     {field.hint && (
                       <p className="text-xs text-muted-foreground">
                         {field.hint}
@@ -304,6 +345,93 @@ export default function Settings() {
             </div>
           </section>
         ))}
+
+        <section className="clc-panel p-5">
+          <h2 className="clc-title text-lg">Equipo editorial</h2>
+          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+            Agregue el correo de cada persona que trabajará notas. Al ingresar
+            con su cuenta de Manus, verá exclusivamente las notas que usted le
+            asigne; no tendrá acceso a la cola general, ajustes ni publicación.
+          </p>
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+            <Input
+              type="email"
+              value={newEditorEmail}
+              placeholder="nombre@correo.com"
+              aria-label="Correo del nuevo editor"
+              onChange={event => setNewEditorEmail(event.target.value)}
+              onKeyDown={event => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  addEditor();
+                }
+              }}
+            />
+            <Button
+              type="button"
+              className="shrink-0"
+              disabled={addTeamMember.isPending}
+              onClick={addEditor}
+            >
+              {addTeamMember.isPending ? (
+                <Loader2 className="animate-spin" />
+              ) : (
+                <UserPlus />
+              )}
+              Agregar editor
+            </Button>
+          </div>
+          <div className="mt-4 divide-y divide-border border-y border-border">
+            {isTeamLoading ? (
+              <div className="flex items-center gap-2 px-3 py-5 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Cargando equipo...
+              </div>
+            ) : teamMembers.length === 0 ? (
+              <p className="px-3 py-5 text-sm text-muted-foreground">
+                Aún no hay correos editoriales registrados.
+              </p>
+            ) : (
+              teamMembers.map(member => (
+                <div
+                  key={member.email}
+                  className="flex flex-wrap items-center justify-between gap-3 px-3 py-3"
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <UserRound className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">
+                        {member.name || member.email}
+                      </p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {member.email}
+                      </p>
+                    </div>
+                  </div>
+                  {member.role === "admin" ? (
+                    <span className="text-xs font-medium text-muted-foreground">
+                      Administrador
+                    </span>
+                  ) : (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="text-destructive hover:text-destructive"
+                      disabled={removeTeamMember.isPending}
+                      onClick={() =>
+                        removeTeamMember.mutate({ email: member.email })
+                      }
+                    >
+                      <Trash2 />
+                      Retirar
+                    </Button>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        </section>
 
         <div className="flex justify-end">
           <Button disabled={updateConfig.isPending} onClick={save}>

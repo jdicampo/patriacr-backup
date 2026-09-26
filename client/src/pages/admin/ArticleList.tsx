@@ -347,7 +347,6 @@ export default function ArticleList() {
                   </TableHead>
                   <TableHead>Sección</TableHead>
                   <TableHead>Estado</TableHead>
-                  <TableHead className="min-w-[190px]">Responsable</TableHead>
                   <TableHead>Calificación</TableHead>
                   <TableHead className="text-right">Acciones</TableHead>
                 </TableRow>
@@ -451,22 +450,25 @@ export default function ArticleList() {
                             Lista para trabajar
                           </label>
                         )}
+                        <div className="border-t border-border/70 pt-2">
+                          <p className="mb-1 text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground">
+                            Asignar responsable
+                          </p>
+                          <EditorialAssigneeSelect
+                            assignees={assignees}
+                            value={item.assignedToEmail}
+                            disabled={setArticleAssignee.isPending}
+                            ariaLabel={`Responsable de ${item.title}`}
+                            className="h-8 w-[180px] text-xs"
+                            onChange={assignedToEmail =>
+                              setArticleAssignee.mutate({
+                                id: item.id,
+                                assignedToEmail,
+                              })
+                            }
+                          />
+                        </div>
                       </div>
-                    </TableCell>
-                    <TableCell className="align-top">
-                      <EditorialAssigneeSelect
-                        assignees={assignees}
-                        value={item.assignedToEmail}
-                        disabled={setArticleAssignee.isPending}
-                        ariaLabel={`Responsable de ${item.title}`}
-                        className="h-8 min-w-[180px] text-xs"
-                        onChange={assignedToEmail =>
-                          setArticleAssignee.mutate({
-                            id: item.id,
-                            assignedToEmail,
-                          })
-                        }
-                      />
                     </TableCell>
                     <TableCell>
                       <RatingPicker

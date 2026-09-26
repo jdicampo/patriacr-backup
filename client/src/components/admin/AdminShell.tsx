@@ -22,7 +22,7 @@ import { startLogin } from "@/const";
 import { LOGO_URL } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-const NAV = [
+const ADMIN_NAV = [
   { href: "/dashboard", label: "Resumen", icon: BarChart3 },
   { href: "/crearnoticia", label: "Crear noticia", icon: Radio },
   { href: "/dashboard/revision", label: "Cola de revisión", icon: Inbox },
@@ -33,6 +33,10 @@ const NAV = [
   { href: "/dashboard/suscriptores", label: "Suscriptores", icon: Users },
   { href: "/dashboard/mensajes", label: "Mensajes", icon: Mail },
   { href: "/dashboard/configuracion", label: "Ajustes", icon: Settings },
+];
+
+const EDITOR_NAV = [
+  { href: "/dashboard", label: "Mis notas asignadas", icon: Newspaper },
 ];
 
 function CenteredCard({ children }: { children: ReactNode }) {
@@ -58,6 +62,7 @@ export function AdminShell({
 }) {
   const { user, loading, isAuthenticated, logout } = useAuth();
   const [location] = useLocation();
+  const nav = user?.role === "editor" ? EDITOR_NAV : ADMIN_NAV;
 
   if (loading) {
     return (
@@ -86,14 +91,15 @@ export function AdminShell({
         </Button>
         <Link
           href="/"
-          className="mt-4 inline-block text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground">
+          className="mt-4 inline-block text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+        >
           Volver al sitio
         </Link>
       </CenteredCard>
     );
   }
 
-  if (user?.role !== "admin") {
+  if (user?.role !== "admin" && user?.role !== "editor") {
     return (
       <CenteredCard>
         <ShieldAlert className="mx-auto h-8 w-8 text-primary" />
@@ -103,8 +109,8 @@ export function AdminShell({
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           La cuenta <span className="font-medium">{user?.email}</span> no tiene
           acceso a la redacción. Pida al propietario del sitio que agregue este
-          correo a la lista de editores autorizados; el permiso queda activo en
-          el siguiente inicio de sesión.
+          correo en Ajustes → Equipo editorial; el permiso queda activo en el
+          siguiente inicio de sesión con Manus.
         </p>
         <div className="mt-6 flex justify-center gap-2">
           <Button variant="outline" onClick={() => logout()}>
@@ -119,6 +125,28 @@ export function AdminShell({
     );
   }
 
+  if (
+    user?.role === "editor" &&
+    location !== "/dashboard" &&
+    !location.startsWith("/dashboard/mis-notas/")
+  ) {
+    return (
+      <CenteredCard>
+        <ShieldAlert className="mx-auto h-8 w-8 text-primary" />
+        <h1 className="mt-4 font-serif text-2xl font-bold">
+          Vista restringida
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          Su cuenta editorial solo puede ver y trabajar las notas que tenga
+          asignadas.
+        </p>
+        <Button asChild className="mt-6">
+          <Link href="/dashboard">Ver mis notas asignadas</Link>
+        </Button>
+      </CenteredCard>
+    );
+  }
+
   return (
     <div className="clc-dash flex min-h-screen">
       <aside className="hidden w-64 shrink-0 flex-col border-r border-[var(--clc-line)] bg-[var(--clc-surface)] lg:flex">
@@ -129,7 +157,7 @@ export function AdminShell({
           <p className="clc-kicker mt-2">Panel de redacción</p>
         </div>
         <nav className="flex-1 space-y-1 p-3">
-          {NAV.map(item => {
+          {nav.map(item => {
             const active =
               item.href === "/dashboard"
                 ? location === "/dashboard"
@@ -140,7 +168,8 @@ export function AdminShell({
                 key={item.href}
                 href={item.href}
                 data-active={active}
-                className="clc-nav-item flex items-center gap-2.5 px-3 py-2 text-sm">
+                className="clc-nav-item flex items-center gap-2.5 px-3 py-2 text-sm"
+              >
                 <Icon className="h-4 w-4" />
                 {item.label}
               </Link>
@@ -152,7 +181,8 @@ export function AdminShell({
             href="/"
             target="_blank"
             rel="noreferrer"
-            className="clc-nav-item flex items-center gap-2 px-3 py-2 text-sm">
+            className="clc-nav-item flex items-center gap-2 px-3 py-2 text-sm"
+          >
             <ExternalLink className="h-4 w-4" />
             Ver el sitio
           </a>
@@ -166,7 +196,8 @@ export function AdminShell({
             variant="ghost"
             size="sm"
             className="w-full justify-start px-3 text-[var(--clc-muted)]"
-            onClick={() => logout()}>
+            onClick={() => logout()}
+          >
             <LogOut />
             Cerrar sesion
           </Button>
@@ -177,7 +208,7 @@ export function AdminShell({
         {/* Mobile nav */}
         <div className="flex items-center gap-3 overflow-x-auto border-b border-[var(--clc-line)] bg-[var(--clc-surface)] px-4 py-2.5 lg:hidden">
           <img src={LOGO_URL} alt="PatriaCR" className="h-10 w-auto shrink-0" />
-          {NAV.map(item => (
+          {nav.map(item => (
             <Link
               key={item.href}
               href={item.href}
@@ -186,7 +217,8 @@ export function AdminShell({
                 location === item.href
                   ? "clc-gradient-text"
                   : "text-[var(--clc-muted)]"
-              )}>
+              )}
+            >
               {item.label}
             </Link>
           ))}
@@ -202,7 +234,9 @@ export function AdminShell({
                 </p>
               )}
             </div>
-            {actions && <div className="flex items-center gap-2">{actions}</div>}
+            {actions && (
+              <div className="flex items-center gap-2">{actions}</div>
+            )}
           </div>
         </header>
 

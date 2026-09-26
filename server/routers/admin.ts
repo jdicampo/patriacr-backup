@@ -48,6 +48,11 @@ import {
   startAutomationRun,
   updateArticle,
 } from "../newsroomDb";
+import {
+  addEditorialAccess,
+  listEditorialTeam,
+  removeEditorialAccess,
+} from "../db";
 import { runNewsroom, sanitizeBody, SLOT_LABELS } from "../newsroom";
 import { normalizeSocialEmbedUrl } from "../../shared/socialEmbed";
 import { normalizeEmail } from "../../shared/editorAccess";
@@ -179,6 +184,23 @@ const editableConfigSchema = z.object({
 
 export const adminRouter = router({
   stats: adminProcedure.query(() => getAdminStats()),
+
+  /** Owner-managed editorial accounts. Adding one never sends credentials. */
+  teamMembers: adminProcedure.query(() => listEditorialTeam()),
+
+  addTeamMember: adminProcedure
+    .input(z.object({ email: z.string().email().max(320) }))
+    .mutation(async ({ input }) => {
+      const email = await addEditorialAccess(input.email);
+      return { success: true, email } as const;
+    }),
+
+  removeTeamMember: adminProcedure
+    .input(z.object({ email: z.string().email().max(320) }))
+    .mutation(async ({ input }) => {
+      await removeEditorialAccess(input.email);
+      return { success: true } as const;
+    }),
 
   /** Existing editorial users who can be made responsible for a note. */
   editorialAssignees: adminProcedure.query(() => listEditorialAssignees()),
@@ -535,6 +557,10 @@ export const adminRouter = router({
       }
       if (input.status === "published" && !existing.publishedAt) {
         values.publishedAt = new Date();
+      }
+      if (input.status === "published" || input.status === "rejected") {
+        values.assignedToEmail = null;
+        values.assignedAt = null;
       }
       await updateArticle(input.id, values as never);
       return { success: true } as const;

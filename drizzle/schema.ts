@@ -26,7 +26,9 @@ export const users = mysqlTable("users", {
   name: text("name"),
   email: varchar("email", { length: 320 }),
   loginMethod: varchar("loginMethod", { length: 64 }),
-  role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
+  role: mysqlEnum("role", ["user", "editor", "admin"])
+    .default("user")
+    .notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
@@ -34,6 +36,21 @@ export const users = mysqlTable("users", {
 
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
+
+/**
+ * Email allow-list administered by the owner for the restricted editorial desk.
+ *
+ * A row grants the `editor` role when its holder signs in through Manus OAuth.
+ * It does not create an account or store a password: the user still authenticates
+ * with their own Manus account and is matched by its verified email address.
+ */
+export const editorialAccess = mysqlTable("editorialAccess", {
+  id: int("id").autoincrement().primaryKey(),
+  email: varchar("email", { length: 320 }).notNull().unique(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type EditorialAccess = typeof editorialAccess.$inferSelect;
 
 /** Editorial sections of the portal. */
 export const SECTION_VALUES = [

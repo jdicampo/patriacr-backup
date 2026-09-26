@@ -1,8 +1,8 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
-import { ENV } from './_core/env';
-import { isEditorEmail } from "../shared/editorAccess";
+import { InsertUser, editorialAccess, users } from "../drizzle/schema";
+import { ENV } from "./_core/env";
+import { normalizeEmail } from "../shared/editorAccess";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -17,6 +17,98 @@ export async function getDb() {
     }
   }
   return _db;
+}
+
+export type EditorialTeamMember = {
+  email: string;
+  name: string | null;
+  role: "admin" | "editor";
+};
+
+/** True only when the email is in the owner-managed editorial allow-list. */
+export async function isEditorialEmailAllowed(
+  email: string | null | undefined
+): Promise<boolean> {
+  const normalized = normalizeEmail(email);
+  if (!normalized) return false;
+  const db = await getDb();
+  if (!db) return false;
+  const rows = await db
+    .select({ id: editorialAccess.id })
+    .from(editorialAccess)
+    .where(eq(editorialAccess.email, normalized))
+    .limit(1);
+  return rows.length > 0;
+}
+
+/** Lists administrators and allow-listed editors for user management and assignment. */
+export async function listEditorialTeam(): Promise<EditorialTeamMember[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  const [accessRows, userRows] = await Promise.all([
+    db.select({ email: editorialAccess.email }).from(editorialAccess),
+    db
+      .select({ email: users.email, name: users.name, role: users.role })
+      .from(users)
+      .where(eq(users.role, "admin")),
+  ]);
+
+  const knownUsers = new Map(
+    (
+      await db
+        .select({ email: users.email, name: users.name, role: users.role })
+        .from(users)
+    ).map(user => [normalizeEmail(user.email), user])
+  );
+  const members = new Map<string, EditorialTeamMember>();
+
+  for (const row of accessRows) {
+    const email = normalizeEmail(row.email);
+    if (!email) continue;
+    const user = knownUsers.get(email);
+    members.set(email, {
+      email,
+      name: user?.name ?? null,
+      role: user?.role === "admin" ? "admin" : "editor",
+    });
+  }
+
+  for (const user of userRows) {
+    const email = normalizeEmail(user.email);
+    if (!email) continue;
+    members.set(email, { email, name: user.name ?? null, role: "admin" });
+  }
+
+  return Array.from(members.values()).sort((left, right) =>
+    (left.name ?? left.email).localeCompare(right.name ?? right.email, "es")
+  );
+}
+
+/** Adds an address that will become an editor only after authenticating with Manus. */
+export async function addEditorialAccess(email: string): Promise<string> {
+  const normalized = normalizeEmail(email);
+  if (!normalized) throw new Error("Editorial email is required");
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db
+    .insert(editorialAccess)
+    .values({ email: normalized })
+    .onDuplicateKeyUpdate({ set: { email: normalized } });
+  return normalized;
+}
+
+/** Revokes only the restricted editor role; administrators always retain access. */
+export async function removeEditorialAccess(email: string): Promise<void> {
+  const normalized = normalizeEmail(email);
+  if (!normalized) return;
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.delete(editorialAccess).where(eq(editorialAccess.email, normalized));
+  await db
+    .update(users)
+    .set({ role: "user" })
+    .where(and(eq(users.email, normalized), eq(users.role, "editor")));
 }
 
 export async function upsertUser(user: InsertUser): Promise<void> {
@@ -42,7 +134,8 @@ export async function upsertUser(user: InsertUser): Promise<void> {
     const assignNullable = (field: TextField) => {
       const value = user[field];
       if (value === undefined) return;
-      const normalized = value ?? null;
+      const normalized =
+        field === "email" ? normalizeEmail(value) || null : (value ?? null);
       values[field] = normalized;
       updateSet[field] = normalized;
     };
@@ -57,13 +150,13 @@ export async function upsertUser(user: InsertUser): Promise<void> {
       values.role = user.role;
       updateSet.role = user.role;
     } else if (user.openId === ENV.ownerOpenId) {
-      values.role = 'admin';
-      updateSet.role = 'admin';
-    } else if (isEditorEmail(user.email)) {
-      // Correo en la lista de editores autorizados: se le abre el panel de
-      // redaccion desde su primer ingreso, sin trabajo manual en la base.
-      values.role = 'admin';
-      updateSet.role = 'admin';
+      values.role = "admin";
+      updateSet.role = "admin";
+    } else if (await isEditorialEmailAllowed(user.email)) {
+      // The owner has allow-listed this email. The account becomes a restricted
+      // editor after completing its own Manus login; no password is managed here.
+      values.role = "editor";
+      updateSet.role = "editor";
     }
 
     if (!values.lastSignedIn) {
@@ -90,7 +183,11 @@ export async function getUserByOpenId(openId: string) {
     return undefined;
   }
 
-  const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
+  const result = await db
+    .select()
+    .from(users)
+    .where(eq(users.openId, openId))
+    .limit(1);
 
   return result.length > 0 ? result[0] : undefined;
 }
