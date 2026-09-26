@@ -1,9 +1,20 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "wouter";
-import { ArrowLeft, Copy, Loader2, Save } from "lucide-react";
+import { ArrowLeft, Copy, Loader2, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { SECTION_LIST, type SectionKey } from "@shared/sections";
 import { AdminShell } from "@/components/admin/AdminShell";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -222,7 +233,47 @@ export default function EditorArticle() {
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="body">Cuerpo de la nota</Label>
+            <div className="flex items-center justify-between gap-3">
+              <Label htmlFor="body">Cuerpo de la nota</Label>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={!form.body.trim()}
+                  >
+                    <Trash2 />
+                    Borrar cuerpo
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>
+                      ¿Borrar el cuerpo de la nota?
+                    </AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Se eliminará todo el texto del cuerpo que todavía no se
+                      haya guardado. Esta acción no se puede deshacer.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                    <AlertDialogAction
+                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                      onClick={() => {
+                        update({ body: "" });
+                        toast.success(
+                          "Cuerpo borrado. Recuerde guardar la nota."
+                        );
+                      }}
+                    >
+                      Borrar cuerpo
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
             <Textarea
               id="body"
               rows={20}

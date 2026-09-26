@@ -1494,8 +1494,15 @@ ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
       (4 pruebas específicas, TypeScript y build correctos)
 
 ## Ronda 114 · Flujo de trabajo de editores
+
 - [x] Permitir que editores creen notas propias en estado Trabajada
 - [x] Mantener en Trabajada las notas asignadas que guarden
 - [x] Corregir el botón para copiar el prompt editorial más el cuerpo de la nota
 - [x] Validar permisos, contenido copiado, compilación y publicación
       (16 pruebas específicas y TypeScript/build correctos; suite completa: 734 aprobadas, 3 fallos externos conocidos de Meta por token invalidado)
+
+## Ronda 115 · Borrar cuerpo de nota
+- [x] Añadir un control de borrado con confirmación junto al cuerpo de la nota
+- [x] Mantener la acción disponible para administradores y editores restringidos
+- [x] Validar el flujo, la compilación y la publicación
+      (4 pruebas específicas y TypeScript/build correctos; suite completa: 738 aprobadas, 3 fallos externos conocidos de Meta por token invalidado)
