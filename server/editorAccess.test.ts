@@ -55,7 +55,8 @@ describe("equipo editorial con acceso restringido", () => {
 
   it("hace que cada consulta del editor derive el correo de su sesión", () => {
     expect(trpc).toContain("export const editorProcedure");
-    expect(editorRouter).toContain("const email = ctx.user.email");
+    expect(editorRouter).toContain("getEditorEmail(ctx.user.email)");
+    expect(editorRouter).toContain("const normalized = normalizeEmail(email)");
     expect(editorRouter).toContain("listArticlesAssignedToEditor");
     expect(newsroomDb).toContain("eq(articles.assignedToEmail, email)");
     expect(editorRouter).toContain("Esta nota no está asignada a su cuenta.");

@@ -1502,7 +1502,15 @@ ligeramente el fraseo, no reescribiendola desde cero ni recortandola.
       (16 pruebas específicas y TypeScript/build correctos; suite completa: 734 aprobadas, 3 fallos externos conocidos de Meta por token invalidado)
 
 ## Ronda 115 · Borrar cuerpo de nota
+
 - [x] Añadir un control de borrado con confirmación junto al cuerpo de la nota
 - [x] Mantener la acción disponible para administradores y editores restringidos
 - [x] Validar el flujo, la compilación y la publicación
       (4 pruebas específicas y TypeScript/build correctos; suite completa: 738 aprobadas, 3 fallos externos conocidos de Meta por token invalidado)
+
+## Ronda 116 · Ficha completa para editores
+- [x] Permitir que un editor complete metadatos, fuente y enlaces de una nota asignada o propia
+- [x] Permitir cargar o vincular imagen y video solo en sus propias notas asignadas
+- [x] Conservar el estado Trabajada y la aprobación/publicación exclusiva del administrador
+- [x] Validar permisos, cargas, interfaz y publicación
+      (24 pruebas específicas y TypeScript/build correctos; suite completa: 742 aprobadas, 3 fallos externos conocidos de Meta por token invalidado)
