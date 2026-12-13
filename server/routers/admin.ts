@@ -12,8 +12,11 @@ import { adminProcedure, router } from "../_core/trpc";
 import {
   generateCoverWithOpenAi,
   generateSocialPostWithOpenAi,
+  imagePromptFromArticle,
   improveArticleWithOpenAi,
 } from "../openaiEditorial";
+import { callMCPTool } from "../MCPConnexions";
+import type { MCPProvider } from "../../shared/mcpModels";
 import {
   buildImageKey,
   IMAGE_ERROR_MESSAGES,
@@ -673,6 +676,111 @@ export const adminRouter = router({
           message: "No se pudo generar la imagen",
         });
       }
+      return { url };
+    }),
+
+  mcpImproveArticle: adminProcedure
+    .input(
+      z.object({
+        articleId: z.number().int().positive().optional(),
+        provider: z.enum(["openai", "anthropic", "deepseek"]),
+        model: z.string().min(1).max(120),
+        title: z.string().min(6).max(290),
+        description: z.string().min(10).max(800),
+        body: z.string().min(120).max(30_000),
+      })
+    )
+    .mutation(async ({ input }) => {
+      const existing = input.articleId
+        ? await getArticleById(input.articleId)
+        : undefined;
+      const response = await callMCPTool("improve_note", {
+        provider: input.provider as MCPProvider,
+        model: input.model,
+        note: {
+          title: input.title,
+          description: input.description,
+          body: input.body,
+          source: existing?.sourceUrl,
+        },
+      });
+      try {
+        return JSON.parse(String(response.result ?? "{}")) as {
+          title: string;
+          description: string;
+          body: string;
+          verificationStatus?: string;
+          verificationNote?: string;
+        };
+      } catch {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "El proveedor MCP devolvió una respuesta que no se pudo leer.",
+        });
+      }
+    }),
+
+  mcpGenerateSocialPost: adminProcedure
+    .input(
+      z.object({
+        provider: z.enum(["openai", "anthropic", "deepseek"]),
+        model: z.string().min(1).max(120),
+        title: z.string().min(6).max(290),
+        description: z.string().min(10).max(800),
+        body: z.string().min(120).max(30_000),
+      })
+    )
+    .mutation(async ({ input }) => {
+      const response = await callMCPTool("create_social_post", {
+        provider: input.provider as MCPProvider,
+        model: input.model,
+        note: {
+          title: input.title,
+          description: input.description,
+          body: input.body,
+        },
+      });
+      return { socialPost: String(response.socialPost ?? "") };
+    }),
+
+  mcpGenerateArticleImage: adminProcedure
+    .input(
+      z.object({
+        articleId: z.number().int().positive().optional(),
+        provider: z.enum(["openai", "anthropic", "deepseek"]),
+        model: z.string().min(1).max(120),
+        title: z.string().min(6).max(290),
+        description: z.string().min(10).max(800),
+      })
+    )
+    .mutation(async ({ input }) => {
+      const response = await callMCPTool("generate_image", {
+        provider: input.provider as MCPProvider,
+        model: input.model,
+        prompt: imagePromptFromArticle({
+          title: input.title,
+          description: input.description,
+          body: "",
+        }),
+        size: "1536x1024",
+      });
+      const item = Array.isArray(response.image) ? response.image[0] : undefined;
+      const base64 =
+        item && typeof item === "object" && "b64_json" in item
+          ? String((item as { b64_json?: unknown }).b64_json ?? "")
+          : "";
+      const image = validateImagePayload(base64, "image/jpeg");
+      if (!image.ok) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "El proveedor MCP no devolvió una imagen JPEG utilizable.",
+        });
+      }
+      const { url } = await storagePut(
+        buildImageKey(image.type, input.articleId),
+        image.bytes,
+        image.type
+      );
       return { url };
     }),
 

@@ -52,6 +52,7 @@ import { trpc } from "@/lib/trpc";
 import { slugify } from "@shared/sections";
 import { copyableSocialPostText } from "@shared/socialCopy";
 import { normalizeSocialEmbedUrl } from "@shared/socialEmbed";
+import { MCP_MODEL_OPTIONS, type MCPCost } from "@shared/mcpModels";
 
 type FormState = {
   title: string;
@@ -116,6 +117,13 @@ export default function ArticleEditor() {
   const [form, setForm] = useState<FormState>(EMPTY);
   const [loadedId, setLoadedId] = useState<number | null>(null);
   const [verificationNote, setVerificationNote] = useState<string | null>(null);
+  const [mcpCost, setMcpCost] = useState<MCPCost>("medio");
+  const [mcpModel, setMcpModel] = useState("claude-sonnet-5-5");
+  const mcpModelOptions = MCP_MODEL_OPTIONS.filter(item => item.cost === mcpCost);
+  const selectedMcp =
+    MCP_MODEL_OPTIONS.find(item => item.model === mcpModel) ??
+    mcpModelOptions[0] ??
+    MCP_MODEL_OPTIONS[0];
   // Held so the hidden file input can be opened from a styled button.
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
@@ -151,6 +159,12 @@ export default function ArticleEditor() {
 
   const update = (patch: Partial<FormState>) =>
     setForm(prev => ({ ...prev, ...patch }));
+
+  useEffect(() => {
+    if (!mcpModelOptions.some(item => item.model === mcpModel)) {
+      setMcpModel(mcpModelOptions[0]?.model ?? "gpt-5-mini");
+    }
+  }, [mcpCost, mcpModel]);
 
   const copySocialPost = async () => {
     const text = copyableSocialPostText(form.socialCopy);
@@ -226,44 +240,33 @@ export default function ArticleEditor() {
     },
   });
 
-  const generateImage = trpc.admin.generateArticleImage.useMutation({
-    onSuccess: result => {
-      update({ imageUrl: result.url });
-      toast.success(
-        "Imagen propuesta. Revísela y guarde la nota para aceptarla."
-      );
-    },
-    onError: error =>
-      toast.error(error.message || "No se pudo generar la imagen"),
-  });
-
-  const improveWriting = trpc.admin.improveArticleWriting.useMutation({
+  const improveWriting = trpc.admin.mcpImproveArticle.useMutation({
     onSuccess: result => {
       update({
         title: result.title,
         description: result.description,
         body: result.body,
       });
-      setVerificationNote(result.verificationNote);
-      toast.success(
-        result.verificationStatus === "verificada_con_fuente"
-          ? "Nota mejorada y cotejada con la fuente disponible"
-          : "Nota mejorada. Revise el aviso de cotejo antes de aprobar."
-      );
+      setVerificationNote(result.verificationNote ?? null);
+      toast.success("Nota mejorada con MCP. Revise los cambios antes de guardar.");
     },
-    onError: error =>
-      toast.error(error.message || "No se pudo mejorar la nota"),
+    onError: error => toast.error(error.message || "No se pudo mejorar la nota con MCP"),
   });
 
-  const generateSocialPost = trpc.admin.generateSocialPost.useMutation({
+  const mcpGenerateSocialPost = trpc.admin.mcpGenerateSocialPost.useMutation({
     onSuccess: result => {
-      update({
-        socialCopy: result.socialPost,
-      });
-      toast.success("Post para redes generado correctamente");
+      update({ socialCopy: result.socialPost });
+      toast.success("Post generado con MCP");
     },
-    onError: error =>
-      toast.error(error.message || "No se pudo generar el post"),
+    onError: error => toast.error(error.message || "No se pudo generar el post con MCP"),
+  });
+
+  const mcpGenerateImage = trpc.admin.mcpGenerateArticleImage.useMutation({
+    onSuccess: result => {
+      update({ imageUrl: result.url });
+      toast.success("Imagen propuesta con MCP. Revísela y guarde la nota.");
+    },
+    onError: error => toast.error(error.message || "No se pudo generar la imagen con MCP"),
   });
 
   const uploadImage = trpc.admin.uploadArticleImage.useMutation({
@@ -532,14 +535,46 @@ export default function ArticleEditor() {
               <div className="flex flex-col gap-3">
                 <div>
                   <p className="text-sm font-semibold">
-                    Asistencia editorial con OpenAI
+                    Asistencia editorial por MCP
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Use <strong>Mejorar nota</strong> para actualizar el título,
-                    bajada y cuerpo en español con negritas y subtítulos ##, o{" "}
-                    <strong>Generar post</strong> para obtener únicamente el
-                    texto para redes. Nada se guarda hasta presionar Guardar.
+                    Escoja un nivel de costo y un modelo. Las respuestas se
+                    reflejan en título, descripción, cuerpo o post, pero nada
+                    se guarda hasta presionar Guardar.
                   </p>
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label>Nivel de costo</Label>
+                    <Select
+                      value={mcpCost}
+                      onValueChange={value => setMcpCost(value as MCPCost)}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="bajo">Bajo</SelectItem>
+                        <SelectItem value="medio">Medio</SelectItem>
+                        <SelectItem value="alto">Alto</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Modelo disponible</Label>
+                    <Select value={mcpModel} onValueChange={setMcpModel}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Seleccione un modelo" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {mcpModelOptions.map(item => (
+                          <SelectItem key={item.model} value={item.model}>
+                            {item.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <Button
@@ -549,11 +584,14 @@ export default function ArticleEditor() {
                     disabled={
                       improveWriting.isPending ||
                       form.title.trim().length < 6 ||
-                      form.description.trim().length < 10
+                      form.description.trim().length < 10 ||
+                      form.body.trim().length < 120
                     }
                     onClick={() =>
                       improveWriting.mutate({
                         articleId: isEdit ? (articleId as number) : undefined,
+                        provider: selectedMcp.provider,
+                        model: selectedMcp.model,
                         title: form.title.trim(),
                         description: form.description.trim(),
                         body: form.body.trim(),
@@ -572,19 +610,22 @@ export default function ArticleEditor() {
                     variant="outline"
                     className="w-full"
                     disabled={
-                      generateSocialPost.isPending ||
+                      mcpGenerateSocialPost.isPending ||
                       form.title.trim().length < 6 ||
-                      form.description.trim().length < 10
+                      form.description.trim().length < 10 ||
+                      form.body.trim().length < 120
                     }
                     onClick={() =>
-                      generateSocialPost.mutate({
+                      mcpGenerateSocialPost.mutate({
+                        provider: selectedMcp.provider,
+                        model: selectedMcp.model,
                         title: form.title.trim(),
                         description: form.description.trim(),
                         body: form.body.trim(),
                       })
                     }
                   >
-                    {generateSocialPost.isPending ? (
+                    {mcpGenerateSocialPost.isPending ? (
                       <Loader2 className="animate-spin" />
                     ) : (
                       <Sparkles />
@@ -790,29 +831,35 @@ export default function ArticleEditor() {
                 variant="outline"
                 className="w-full"
                 disabled={
-                  generateImage.isPending ||
+                  mcpGenerateImage.isPending ||
+                  selectedMcp.provider !== "openai" ||
                   form.title.trim().length < 6 ||
                   form.description.trim().length < 10
                 }
                 onClick={() =>
-                  generateImage.mutate({
+                  mcpGenerateImage.mutate({
+                    articleId: isEdit ? (articleId as number) : undefined,
+                    provider: selectedMcp.provider,
+                    model: selectedMcp.model,
                     title: form.title.trim(),
                     description: form.description.trim(),
                   })
                 }
               >
-                {generateImage.isPending ? (
+                {mcpGenerateImage.isPending ? (
                   <Loader2 className="animate-spin" />
                 ) : (
                   <Sparkles />
                 )}
-                Solicitar a OpenAI
+                {selectedMcp.provider === "openai"
+                  ? "Solicitar a OpenAI (MCP)"
+                  : "Imagen: seleccione OpenAI"}
               </Button>
               <p className="text-xs text-muted-foreground">
                 Puede subir una imagen propia (JPG, PNG, WEBP o GIF, hasta 8
-                MB), pegar una URL o solicitar una portada a OpenAI usando el
-                título y la descripción. No se guarda ni publica hasta que usted
-                la revise y presione Guardar.
+                MB), pegar una URL o solicitar una portada a OpenAI por MCP.
+                La imagen se refleja aquí y no se publica hasta que usted la
+                revise y presione Guardar.
               </p>
             </section>
 

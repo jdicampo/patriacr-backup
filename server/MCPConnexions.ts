@@ -13,8 +13,7 @@
  */
 
 import readline from "node:readline";
-
-export type MCPProvider = "openai" | "anthropic" | "deepseek";
+import { type MCPProvider } from "../shared/mcpModels";
 
 type Json = Record<string, unknown>;
 
@@ -32,8 +31,8 @@ type ProviderResponse = {
 
 const DEFAULT_MODELS: Record<MCPProvider, string> = {
   openai: process.env.MCP_OPENAI_MODEL ?? "gpt-5-mini",
-  anthropic: process.env.MCP_ANTHROPIC_MODEL ?? "claude-3-5-sonnet-latest",
-  deepseek: process.env.MCP_DEEPSEEK_MODEL ?? "deepseek-chat",
+  anthropic: process.env.MCP_ANTHROPIC_MODEL ?? "claude-sonnet-5-5",
+  deepseek: process.env.MCP_DEEPSEEK_MODEL ?? "deepseek-flash",
 };
 
 const PROVIDER_LABELS: Record<MCPProvider, string> = {
@@ -302,6 +301,15 @@ const toolDefinitions = [
   },
 ];
 
+export async function callMCPTool(
+  name: "improve_note" | "create_social_post" | "generate_image",
+  args: Json
+): Promise<Json> {
+  if (name === "improve_note") return improveNote(args);
+  if (name === "create_social_post") return createSocialPost(args);
+  return generateImage(args);
+}
+
 const result = (value: unknown) => ({
   content: [{ type: "text", text: JSON.stringify(value, null, 2) }],
 });
@@ -336,14 +344,14 @@ export async function handleMCPMessage(message: Json): Promise<Json | null> {
     const name = String(params.name ?? "");
     const args = (params.arguments ?? {}) as Json;
     try {
-      const value =
-        name === "improve_note"
-          ? await improveNote(args)
-          : name === "create_social_post"
-            ? await createSocialPost(args)
-            : name === "generate_image"
-              ? await generateImage(args)
-              : (() => { throw new Error(`Herramienta MCP desconocida: ${name}`); })();
+      if (
+        name !== "improve_note" &&
+        name !== "create_social_post" &&
+        name !== "generate_image"
+      ) {
+        throw new Error(`Herramienta MCP desconocida: ${name}`);
+      }
+      const value = await callMCPTool(name, args);
       return { jsonrpc: "2.0", id, result: result(value) };
     } catch (error) {
       return { jsonrpc: "2.0", id, result: errorResult(error) };

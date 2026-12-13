@@ -146,7 +146,7 @@ describe("contrato con OpenAI", () => {
   it("el procedimiento de portada no exige el cuerpo completo", () => {
     const imageProcedure = admin.slice(
       admin.indexOf("generateArticleImage"),
-      admin.indexOf("uploadArticleImage")
+      admin.indexOf("mcpImproveArticle")
     );
     expect(imageProcedure).toContain("title: z.string().min(6).max(290)");
     expect(imageProcedure).toContain("description: z.string().min(10).max(800)");
