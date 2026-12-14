@@ -70,20 +70,29 @@ function parseMcpJson(value: unknown): Record<string, unknown> {
     .trim()
     .replace(/^```(?:json)?\s*/i, "")
     .replace(/\s*```$/i, "")
+    .replace(/<think>[\s\S]*?<\/think>/gi, "")
     .trim();
-  try {
-    const parsed: unknown = JSON.parse(text);
-    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-      return parsed as Record<string, unknown>;
+
+  const parseObject = (candidate: string): Record<string, unknown> | null => {
+    try {
+      const parsed: unknown = JSON.parse(candidate);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+        ? (parsed as Record<string, unknown>)
+        : null;
+    } catch {
+      return null;
     }
-  } catch {
-    const start = text.indexOf("{");
-    const end = text.lastIndexOf("}");
-    if (start >= 0 && end > start) {
-      const parsed: unknown = JSON.parse(text.slice(start, end + 1));
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-        return parsed as Record<string, unknown>;
-      }
+  };
+
+  const direct = parseObject(text);
+  if (direct) return direct;
+
+  // Try every plausible object boundary. This handles provider reasoning,
+  // Markdown fences, introductory text, and braces that appear before JSON.
+  for (let start = text.indexOf("{"); start >= 0; start = text.indexOf("{", start + 1)) {
+    for (let end = text.lastIndexOf("}"); end > start; end = text.lastIndexOf("}", end - 1)) {
+      const parsed = parseObject(text.slice(start, end + 1));
+      if (parsed) return parsed;
     }
   }
   throw new Error("La respuesta no contiene un objeto JSON válido.");
