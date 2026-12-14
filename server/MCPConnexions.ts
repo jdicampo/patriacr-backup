@@ -138,7 +138,7 @@ const providerText = async (
       },
       {
         model,
-        max_tokens: 4096,
+        max_tokens: 8192,
         system,
         messages: [{ role: "user", content: user }],
       }
@@ -161,6 +161,7 @@ const providerText = async (
         { role: "user", content: user },
       ],
       temperature: 0.2,
+      max_tokens: 8192,
     }
   );
   const choice = Array.isArray(payload.choices) ? payload.choices[0] : undefined;
@@ -208,7 +209,8 @@ const improveNote = async (args: Json): Promise<Json> => {
     [
       "Devuelve únicamente JSON válido con estas claves: title, description, body, socialPost, verificationStatus, verificationNote.",
       "Reescribe de forma perceptible el título, la descripción y el cuerpo: corrige sintaxis, claridad, orden, repeticiones y tono periodístico humano.",
-      "No devuelvas la nota idéntica ni te limites a corregir una palabra. Conserva una extensión y un nivel de detalle similares; no la resumas ni elimines información verificable.",
+      `No devuelvas la nota idéntica ni te limites a corregir una palabra. El cuerpo original tiene ${note.body.length} caracteres; devuelve como mínimo aproximadamente el 85% de esa extensión (${Math.floor(note.body.length * 0.85)} caracteres), salvo que una fuente verificable obligue a corregir una afirmación. No la conviertas en un resumen ni elimines información verificable.`,
+      "Conserva o amplía el nivel de detalle. Desarrolla los antecedentes, las explicaciones y las consecuencias que estén respaldados por fuentes, con varios párrafos completos y subtítulos cuando ayuden a la comprensión.",
       "Verifica en línea los hechos, nombres, cifras, fechas, citas y atribuciones usando la fuente entregada y fuentes públicas confiables. Si no puedes abrir o comprobar una fuente, indícalo en verificationStatus y verificationNote; no presentes el dato como confirmado.",
       "Puedes agregar contexto adicional que haga la nota más profesional y útil para el lector —por ejemplo, antecedentes, explicaciones o datos relacionados— únicamente si está confirmado por fuentes públicas confiables y es directamente relevante. No agregues contexto por suposición, conocimiento general no comprobado o memoria del modelo.",
       "No mantengas ni agregues una afirmación que contradiga una fuente verificable. Ante discrepancias, conserva la atribución, explica la diferencia en verificationNote y no elijas un dato arbitrariamente.",
