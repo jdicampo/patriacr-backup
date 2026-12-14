@@ -61,6 +61,34 @@ import { normalizeSocialEmbedUrl } from "../../shared/socialEmbed";
 import { normalizeEmail } from "../../shared/editorAccess";
 
 const sectionSchema = z.enum(SECTION_KEYS);
+
+function parseMcpJson(value: unknown): Record<string, unknown> {
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    return value as Record<string, unknown>;
+  }
+  const text = String(value ?? "")
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+  } catch {
+    const start = text.indexOf("{");
+    const end = text.lastIndexOf("}");
+    if (start >= 0 && end > start) {
+      const parsed: unknown = JSON.parse(text.slice(start, end + 1));
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        return parsed as Record<string, unknown>;
+      }
+    }
+  }
+  throw new Error("La respuesta no contiene un objeto JSON válido.");
+}
+
 /**
  * A published note must carry a cover image.
  *
@@ -705,7 +733,7 @@ export const adminRouter = router({
         },
       });
       try {
-        return JSON.parse(String(response.result ?? "{}")) as {
+        return parseMcpJson(response.result) as {
           title: string;
           description: string;
           body: string;

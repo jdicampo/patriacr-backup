@@ -190,7 +190,10 @@ const improveNote = async (args: Json): Promise<Json> => {
     editorialSystem,
     [
       "Devuelve únicamente JSON válido con estas claves: title, description, body, socialPost, verificationStatus, verificationNote.",
-      "Mejora claridad, sintaxis y orden sin resumir ni alterar hechos.",
+      "Reescribe de forma perceptible el título, la descripción y el cuerpo: corrige sintaxis, claridad, orden, repeticiones y tono periodístico humano.",
+      "No devuelvas la nota idéntica ni te limites a corregir una palabra. Conserva una extensión y un nivel de detalle similares; no la resumas ni elimines información verificable.",
+      "Mantén los hechos, nombres, cifras, fechas, citas y atribuciones exactamente respaldados por la nota. Si un dato no puede comprobarse con el texto o la fuente, no lo completes ni lo inventes.",
+      "Redacta en español claro. No dejes párrafos completos en inglés; conserva en inglés solo nombres propios o términos técnicos que normalmente se usan así.",
       "Si no hay fuente para cotejar, usa verificationStatus=fuente_no_disponible.",
       `NOTA:\n${JSON.stringify(note)}`,
     ].join("\n\n")
