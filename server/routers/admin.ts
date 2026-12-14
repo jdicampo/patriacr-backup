@@ -723,6 +723,7 @@ export const adminRouter = router({
         ? await getArticleById(input.articleId)
         : undefined;
       const response = await callMCPTool("improve_note", {
+        articleId: input.articleId,
         provider: input.provider as MCPProvider,
         model: input.model,
         note: {
@@ -751,6 +752,7 @@ export const adminRouter = router({
   mcpGenerateSocialPost: adminProcedure
     .input(
       z.object({
+        articleId: z.number().int().positive().optional(),
         provider: z.enum(["openai", "anthropic", "deepseek"]),
         model: z.string().min(1).max(120),
         title: z.string().min(6).max(290),
@@ -760,6 +762,7 @@ export const adminRouter = router({
     )
     .mutation(async ({ input }) => {
       const response = await callMCPTool("create_social_post", {
+        articleId: input.articleId,
         provider: input.provider as MCPProvider,
         model: input.model,
         note: {
@@ -783,6 +786,7 @@ export const adminRouter = router({
     )
     .mutation(async ({ input }) => {
       const response = await callMCPTool("generate_image", {
+        articleId: input.articleId,
         provider: input.provider as MCPProvider,
         model: input.model,
         prompt: imagePromptFromArticle({

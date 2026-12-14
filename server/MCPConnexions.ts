@@ -14,6 +14,7 @@
 
 import readline from "node:readline";
 import { type MCPProvider } from "../shared/mcpModels";
+import { appendMCPRequestLog, type MCPUsage } from "./mcpRequestLog";
 
 type Json = Record<string, unknown>;
 
@@ -27,6 +28,7 @@ type NoteInput = {
 type ProviderResponse = {
   text: string;
   raw?: unknown;
+  usage?: MCPUsage;
 };
 
 const DEFAULT_MODELS: Record<MCPProvider, string> = {
@@ -103,6 +105,21 @@ const postJson = async (
   return payload;
 };
 
+const usageFromPayload = (provider: MCPProvider, payload: Json): MCPUsage | undefined => {
+  const usage = payload.usage;
+  if (!usage || typeof usage !== "object" || Array.isArray(usage)) return undefined;
+  const value = usage as Record<string, unknown>;
+  const inputTokens = Number(value.input_tokens ?? value.prompt_tokens);
+  const outputTokens = Number(value.output_tokens ?? value.completion_tokens);
+  const totalTokens = Number(value.total_tokens);
+  const normalized: MCPUsage = {
+    ...(Number.isFinite(inputTokens) ? { inputTokens } : {}),
+    ...(Number.isFinite(outputTokens) ? { outputTokens } : {}),
+    ...(Number.isFinite(totalTokens) ? { totalTokens } : {}),
+  };
+  return Object.keys(normalized).length > 0 ? normalized : undefined;
+};
+
 const providerText = async (
   provider: MCPProvider,
   model: string,
@@ -127,7 +144,7 @@ const providerText = async (
       }
     );
     const text = textContent(payload.content);
-    return { text, raw: payload };
+    return { text, raw: payload, usage: usageFromPayload(provider, payload) };
   }
 
   const baseUrl =
@@ -150,7 +167,7 @@ const providerText = async (
   const message = choice && typeof choice === "object" && "message" in choice
     ? (choice as { message?: { content?: unknown } }).message
     : undefined;
-  return { text: textContent(message?.content), raw: payload };
+  return { text: textContent(message?.content), raw: payload, usage: usageFromPayload(provider, payload) };
 };
 
 const noteFromArgs = (args: Json): NoteInput => {
@@ -200,7 +217,7 @@ const improveNote = async (args: Json): Promise<Json> => {
       `NOTA:\n${JSON.stringify(note)}`,
     ].join("\n\n")
   );
-  return { provider, model, result: result.text };
+  return { provider, model, result: result.text, usage: result.usage };
 };
 
 const createSocialPost = async (args: Json): Promise<Json> => {
@@ -219,7 +236,7 @@ const createSocialPost = async (args: Json): Promise<Json> => {
       `NOTA:\n${JSON.stringify(note)}`,
     ].join("\n\n")
   );
-  return { provider, model, socialPost: result.text };
+  return { provider, model, socialPost: result.text, usage: result.usage };
 };
 
 const generateImage = async (args: Json): Promise<Json> => {
@@ -246,7 +263,7 @@ const generateImage = async (args: Json): Promise<Json> => {
       output_format: "jpeg",
     }
   );
-  return { provider, model, image: payload.data ?? [] };
+  return { provider, model, image: payload.data ?? [], usage: usageFromPayload(provider, payload) };
 };
 
 const toolDefinitions = [
@@ -313,9 +330,42 @@ export async function callMCPTool(
   name: "improve_note" | "create_social_post" | "generate_image",
   args: Json
 ): Promise<Json> {
-  if (name === "improve_note") return improveNote(args);
-  if (name === "create_social_post") return createSocialPost(args);
-  return generateImage(args);
+  const startedAt = Date.now();
+  const provider = String(args.provider ?? "openai");
+  const model = String(args.model ?? DEFAULT_MODELS[provider as MCPProvider] ?? "");
+  const note = args.note && typeof args.note === "object" ? args.note as Record<string, unknown> : args;
+  const article = args.articleId ? Number(args.articleId) : undefined;
+  const articleTitle = typeof note.title === "string" ? note.title : undefined;
+  try {
+    const value = name === "improve_note"
+      ? await improveNote(args)
+      : name === "create_social_post"
+        ? await createSocialPost(args)
+        : await generateImage(args);
+    await appendMCPRequestLog({
+      action: name,
+      provider,
+      model,
+      articleId: Number.isInteger(article) ? article : undefined,
+      articleTitle,
+      status: "success",
+      durationMs: Date.now() - startedAt,
+      usage: value.usage as MCPUsage | undefined,
+    }).catch(() => undefined);
+    return value;
+  } catch (error) {
+    await appendMCPRequestLog({
+      action: name,
+      provider,
+      model,
+      articleId: Number.isInteger(article) ? article : undefined,
+      articleTitle,
+      status: "error",
+      durationMs: Date.now() - startedAt,
+      error,
+    }).catch(() => undefined);
+    throw error;
+  }
 }
 
 const result = (value: unknown) => ({

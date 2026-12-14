@@ -179,6 +179,32 @@ Los niveles son una guía editorial del selector, no una garantía de precio. Lo
 
 Para controlar el gasto, use **Bajo** para el primer borrador y reserve **Alto** para los casos que realmente lo necesiten.
 
+## Registro de solicitudes y costo
+
+Cada llamada desde el dashboard se registra en el servidor en:
+
+```text
+.manus-logs/mcp-requests.jsonl
+```
+
+El archivo usa una línea JSON por solicitud e incluye fecha, acción, ID y título de la noticia, proveedor, modelo, estado (`success` o `error`), duración, tokens reportados y `costUsd`. No guarda claves API ni el cuerpo completo de la nota. Los errores se limitan y se limpian antes de escribirse.
+
+El costo solo se calcula cuando el proveedor devuelve tokens de uso y existe una tarifa configurada para ese modelo mediante el secreto de entorno `MCP_MODEL_PRICING_JSON`. La estructura esperada es:
+
+```json
+{
+  "deepseek:deepseek-flash": {
+    "inputPerMillion": 0,
+    "outputPerMillion": 0,
+    "perRequest": 0
+  }
+}
+```
+
+Las tarifas son dólares por millón de tokens; `perRequest` es un cargo fijo opcional en dólares. No se deben colocar valores inventados: use las tarifas vigentes publicadas por cada proveedor. Si no existe la tarifa o no se reciben tokens, el registro usa `costUsd: null` y explica la razón en `costStatus`.
+
+Se puede cambiar la ubicación del archivo con `MCP_LOG_PATH`. Los logs son datos operativos del servidor y deben rotarse o eliminarse periódicamente según la política de privacidad del proyecto.
+
 ## Integración MCP para un cliente externo
 
 Un cliente MCP puede iniciar el servidor con esta configuración. Ajuste `cwd` a la ruta real del proyecto:
