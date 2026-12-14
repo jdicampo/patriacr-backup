@@ -87,7 +87,7 @@ const safeError = (error: unknown): string | undefined => {
   return message.replace(/(?:sk|key|token|api[_ -]?key)[=: ]+[A-Za-z0-9._-]+/gi, "$1=[redacted]").slice(0, 500);
 };
 
-export async function appendMCPRequestLog(input: MCPLogInput): Promise<void> {
+export async function appendMCPRequestLog(input: MCPLogInput): Promise<MCPLogEntry> {
   const { error: rawError, ...logInput } = input;
   const usage = input.usage;
   const inputTokens = usageValue(usage, "inputTokens");
@@ -110,4 +110,5 @@ export async function appendMCPRequestLog(input: MCPLogInput): Promise<void> {
   const file = logPath();
   await mkdir(path.dirname(file), { recursive: true });
   await appendFile(file, `${JSON.stringify(entry)}\n`, { encoding: "utf8", mode: 0o600 });
+  return entry;
 }

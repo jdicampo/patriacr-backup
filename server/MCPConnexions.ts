@@ -268,6 +268,28 @@ const generateImage = async (args: Json): Promise<Json> => {
   return { provider, model, image: payload.data ?? [], usage: usageFromPayload(provider, payload) };
 };
 
+const writeMCPRequestLog = async (input: Parameters<typeof appendMCPRequestLog>[0]) => {
+  try {
+    const entry = await appendMCPRequestLog(input);
+    console.info(
+      `[MCP audit] ${JSON.stringify({
+        action: entry.action,
+        provider: entry.provider,
+        model: entry.model,
+        articleId: entry.articleId,
+        status: entry.status,
+        costUsd: entry.costUsd,
+        costStatus: entry.costStatus,
+        durationMs: entry.durationMs,
+        error: entry.error,
+      })}`
+    );
+  } catch (loggingError) {
+    const message = loggingError instanceof Error ? loggingError.message : String(loggingError);
+    console.error(`[MCP audit] No se pudo escribir el log: ${message.slice(0, 300)}`);
+  }
+};
+
 const toolDefinitions = [
   {
     name: "improve_note",
@@ -344,7 +366,7 @@ export async function callMCPTool(
       : name === "create_social_post"
         ? await createSocialPost(args)
         : await generateImage(args);
-    await appendMCPRequestLog({
+    await writeMCPRequestLog({
       action: name,
       provider,
       model,
@@ -353,10 +375,10 @@ export async function callMCPTool(
       status: "success",
       durationMs: Date.now() - startedAt,
       usage: value.usage as MCPUsage | undefined,
-    }).catch(() => undefined);
+    });
     return value;
   } catch (error) {
-    await appendMCPRequestLog({
+    await writeMCPRequestLog({
       action: name,
       provider,
       model,
@@ -365,7 +387,7 @@ export async function callMCPTool(
       status: "error",
       durationMs: Date.now() - startedAt,
       error,
-    }).catch(() => undefined);
+    });
     throw error;
   }
 }
