@@ -117,6 +117,7 @@ export default function ArticleEditor() {
   const [form, setForm] = useState<FormState>(EMPTY);
   const [loadedId, setLoadedId] = useState<number | null>(null);
   const [verificationNote, setVerificationNote] = useState<string | null>(null);
+  const [mcpImagePrompt, setMcpImagePrompt] = useState("");
   const [mcpCost, setMcpCost] = useState<MCPCost>("medio");
   const [mcpModel, setMcpModel] = useState("claude-sonnet-5-5");
   const mcpModelOptions = MCP_MODEL_OPTIONS.filter(item => item.cost === mcpCost);
@@ -577,6 +578,22 @@ export default function ArticleEditor() {
                   </div>
                 </div>
                 <div className="grid grid-cols-1 gap-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="mcpImagePrompt">
+                      Instrucciones adicionales para la imagen (opcional)
+                    </Label>
+                    <Textarea
+                      id="mcpImagePrompt"
+                      value={mcpImagePrompt}
+                      onChange={event => setMcpImagePrompt(event.target.value)}
+                      placeholder="Ej.: mostrar un laboratorio de ciberseguridad sin personas ni texto"
+                      maxLength={2000}
+                      rows={3}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Se combinarán con el título y la descripción. No sustituye las reglas de relevancia, seguridad y ausencia de texto incrustado.
+                    </p>
+                  </div>
                   <Button
                     type="button"
                     variant="default"
@@ -649,6 +666,7 @@ export default function ArticleEditor() {
                         model: selectedMcp.model,
                         title: form.title.trim(),
                         description: form.description.trim(),
+                        prompt: mcpImagePrompt.trim() || undefined,
                       })
                     }
                   >

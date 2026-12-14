@@ -782,6 +782,7 @@ export const adminRouter = router({
         model: z.string().min(1).max(120),
         title: z.string().min(6).max(290),
         description: z.string().min(10).max(800),
+        prompt: z.string().max(2_000).optional(),
       })
     )
     .mutation(async ({ input }) => {
@@ -789,11 +790,18 @@ export const adminRouter = router({
         articleId: input.articleId,
         provider: input.provider as MCPProvider,
         model: input.model,
-        prompt: imagePromptFromArticle({
-          title: input.title,
-          description: input.description,
-          body: "",
-        }),
+        prompt: [
+          imagePromptFromArticle({
+            title: input.title,
+            description: input.description,
+            body: "",
+          }),
+          input.prompt?.trim()
+            ? `INSTRUCCIONES ADICIONALES DEL EDITOR:\n${input.prompt.trim()}`
+            : "",
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
         size: "1536x1024",
       });
       const item = Array.isArray(response.image) ? response.image[0] : undefined;

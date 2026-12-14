@@ -165,6 +165,8 @@ El enlace se agrega después mediante el flujo de publicación. Esta acción no 
 
 Seleccione un modelo de OpenAI y pulse **Solicitar imagen por MCP**. La imagen se coloca en el campo de portada para revisión. Claude y DeepSeek aparecen para las funciones de texto, pero el botón de imagen se desactiva cuando se selecciona uno de ellos.
 
+Antes de solicitarla, puede escribir instrucciones adicionales en **Instrucciones adicionales para la imagen**. El servidor las combina con el prompt base construido a partir del título y la descripción, con un límite de 2.000 caracteres. Las reglas de relevancia, seguridad y ausencia de texto incrustado se mantienen activas.
+
 La imagen solo queda asociada a la nota después de revisar y guardar. No se genera ninguna imagen en segundo plano.
 
 ## Niveles de costo

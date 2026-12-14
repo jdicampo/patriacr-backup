@@ -171,4 +171,11 @@ describe("contrato con OpenAI", () => {
     expect(editor).toContain('id="socialCopy"');
     expect(editor).toContain("Ver la nota en el siguiente link:");
   });
+
+  it("permite agregar instrucciones adicionales al prompt de imagen MCP", () => {
+    expect(editor).toContain('id="mcpImagePrompt"');
+    expect(editor).toContain("prompt: mcpImagePrompt.trim() || undefined");
+    expect(admin).toContain("prompt: z.string().max(2_000).optional()");
+    expect(admin).toContain("INSTRUCCIONES ADICIONALES DEL EDITOR:");
+  });
 });
