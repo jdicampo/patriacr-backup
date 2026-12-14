@@ -6,8 +6,8 @@ import { fetchPage, htmlToText } from "./sourceIngest";
 import { dropRelatedRail, trimAtBoundary } from "./feedArticle";
 
 const OPENAI_URL = "https://api.openai.com/v1";
-export const OPENAI_TEXT_MODEL = "gpt-5-mini";
-export const OPENAI_IMAGE_MODEL = "gpt-image-1";
+export const OPENAI_TEXT_MODEL = "gpt-5.4-mini";
+export const OPENAI_IMAGE_MODEL = "gpt-image-2";
 export const SOCIAL_LINK_CTA = "Ver la nota en el siguiente link:";
 
 export type EditorialFields = {

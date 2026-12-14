@@ -45,7 +45,7 @@ import {
 } from "./feedArticle";
 
 /** The model is fixed by product requirement — do not substitute. */
-export const NEWSROOM_MODEL = "gpt-5-mini";
+export const NEWSROOM_MODEL = "gpt-5.4-mini";
 
 /**
  * The readability rewrite only matters before an unattended publication. When
@@ -468,7 +468,7 @@ export const sanitizeBody = (raw: string): string => {
 };
 
 /**
- * Asks gpt-5-mini to rewrite `count` of the supplied real headlines.
+ * Asks gpt-5.4-mini to rewrite `count` of the supplied real headlines.
  *
  * `items` is mandatory: it carries the only facts the model is allowed to use.
  * An empty list short-circuits without spending a model call, because there is

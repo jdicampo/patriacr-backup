@@ -30,7 +30,7 @@ import {
 import { invokeLLM } from "./_core/llm";
 import { sanitizeBody } from "./newsroom";
 
-export const WRITER_MODEL = "gpt-5-mini";
+export const WRITER_MODEL = "gpt-5.4-mini";
 
 export type ManualDraft = {
   title: string;

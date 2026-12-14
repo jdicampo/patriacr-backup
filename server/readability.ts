@@ -22,7 +22,7 @@ import { invokeNewsroomLLM } from "./newsroomLlm";
 import { stripNeedlessExplanations } from "./needlessExplanations";
 
 /** Cheap model: this is a language pass, not research. */
-export const REVIEW_MODEL = "gpt-5-mini";
+export const REVIEW_MODEL = "gpt-5.4-mini";
 
 export type ReadabilityReview = {
   /** True when the note was already understandable and needs no rewrite. */

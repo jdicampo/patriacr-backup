@@ -15,7 +15,7 @@
 import { invokeLLM } from "./_core/llm";
 import { sectionLabel } from "../shared/sections";
 
-export const HOOK_MODEL = "gpt-5-mini";
+export const HOOK_MODEL = "gpt-5.4-mini";
 
 /** Upper bound for the caption, well under Facebook's limit. */
 export const HOOK_MAX_CHARS = 420;

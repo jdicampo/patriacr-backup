@@ -21,7 +21,7 @@ import { normalizeSourceName } from "../shared/sections";
 import { resolveModelMediaUrl } from "./mediaUrl";
 
 /** Model used to read screenshots and video narration. */
-export const INGEST_MODEL = "gpt-5-mini";
+export const INGEST_MODEL = "gpt-5.4-mini";
 
 export type SourceKind = "link" | "screenshot" | "video";
 

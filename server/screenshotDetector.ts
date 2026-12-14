@@ -25,7 +25,7 @@
 import { invokeLLM } from "./_core/llm";
 import { resolveModelMediaUrl } from "./mediaUrl";
 
-export const DETECTOR_MODEL = "gpt-5-mini";
+export const DETECTOR_MODEL = "gpt-5.4-mini";
 
 export type ScreenshotVerdict = {
   /** true when the image must not be published as a cover. */
