@@ -116,13 +116,17 @@ describe("contrato con OpenAI", () => {
 
   it("ofrece la solicitud manual debajo de la imagen", () => {
     const imagePanel = editor.slice(
-      editor.indexOf("Subir una imagen"),
-      editor.indexOf("Video is optional")
+      editor.indexOf("Asistencia editorial por MCP"),
+      editor.indexOf("<section className=\"space-y-4 clc-panel p-5\">")
     );
-    expect(imagePanel).toContain("Solicitar a OpenAI");
+    expect(imagePanel).toContain("Solicitar imagen");
     expect(imagePanel).toContain("title: form.title.trim()");
     expect(imagePanel).toContain("description: form.description.trim()");
-    expect(imagePanel).not.toContain("body: form.body.trim()");
+    const imageCall = editor.slice(
+      editor.indexOf("mcpGenerateImage.mutate"),
+      editor.indexOf("mcpGenerateImage.mutate") + 500
+    );
+    expect(imageCall).not.toContain("body: form.body.trim()");
   });
 
   it("ofrece botones separados para mejorar nota y generar post", () => {

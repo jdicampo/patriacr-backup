@@ -576,7 +576,7 @@ export default function ArticleEditor() {
                     </Select>
                   </div>
                 </div>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                   <Button
                     type="button"
                     variant="default"
@@ -631,6 +631,35 @@ export default function ArticleEditor() {
                       <Sparkles />
                     )}
                     Generar post
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full"
+                    disabled={
+                      mcpGenerateImage.isPending ||
+                      selectedMcp.provider !== "openai" ||
+                      form.title.trim().length < 6 ||
+                      form.description.trim().length < 10
+                    }
+                    onClick={() =>
+                      mcpGenerateImage.mutate({
+                        articleId: isEdit ? (articleId as number) : undefined,
+                        provider: selectedMcp.provider,
+                        model: selectedMcp.model,
+                        title: form.title.trim(),
+                        description: form.description.trim(),
+                      })
+                    }
+                  >
+                    {mcpGenerateImage.isPending ? (
+                      <Loader2 className="animate-spin" />
+                    ) : (
+                      <ImagePlus />
+                    )}
+                    {selectedMcp.provider === "openai"
+                      ? "Solicitar imagen"
+                      : "Imagen: seleccione OpenAI"}
                   </Button>
                 </div>
               </div>
@@ -827,39 +856,11 @@ export default function ArticleEditor() {
                 )}
                 Subir una imagen
               </Button>
-              <Button
-                variant="outline"
-                className="w-full"
-                disabled={
-                  mcpGenerateImage.isPending ||
-                  selectedMcp.provider !== "openai" ||
-                  form.title.trim().length < 6 ||
-                  form.description.trim().length < 10
-                }
-                onClick={() =>
-                  mcpGenerateImage.mutate({
-                    articleId: isEdit ? (articleId as number) : undefined,
-                    provider: selectedMcp.provider,
-                    model: selectedMcp.model,
-                    title: form.title.trim(),
-                    description: form.description.trim(),
-                  })
-                }
-              >
-                {mcpGenerateImage.isPending ? (
-                  <Loader2 className="animate-spin" />
-                ) : (
-                  <Sparkles />
-                )}
-                {selectedMcp.provider === "openai"
-                  ? "Solicitar a OpenAI (MCP)"
-                  : "Imagen: seleccione OpenAI"}
-              </Button>
               <p className="text-xs text-muted-foreground">
-                Puede subir una imagen propia (JPG, PNG, WEBP o GIF, hasta 8
-                MB), pegar una URL o solicitar una portada a OpenAI por MCP.
-                La imagen se refleja aquí y no se publica hasta que usted la
-                revise y presione Guardar.
+                Puede subir una imagen propia (JPG, PNG, WEBP o GIF, hasta 8 MB)
+                o pegar una URL. Para solicitarla a OpenAI, use el botón del
+                panel MCP; la propuesta no se publica hasta que la revise y
+                presione Guardar.
               </p>
             </section>
 
