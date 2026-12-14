@@ -543,7 +543,7 @@ export default function ArticleEditor() {
                     se guarda hasta presionar Guardar.
                   </p>
                 </div>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2">
                   <div className="space-y-1.5">
                     <Label>Nivel de costo</Label>
                     <Select
@@ -576,7 +576,7 @@ export default function ArticleEditor() {
                     </Select>
                   </div>
                 </div>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-2">
                   <Button
                     type="button"
                     variant="default"
