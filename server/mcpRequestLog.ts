@@ -36,6 +36,12 @@ const logPath = () =>
   process.env.MCP_LOG_PATH?.trim() ||
   path.join(process.cwd(), ".manus-logs", "mcp-requests.jsonl");
 
+const readableLogPath = () => {
+  const configured = process.env.MCP_LOG_PATH?.trim();
+  if (configured) return configured.replace(/\.jsonl?$/i, ".log");
+  return path.join(process.cwd(), ".manus-logs", "mcp-requests.log");
+};
+
 const finiteNumber = (value: unknown): number | undefined => {
   const number = typeof value === "number" ? value : Number(value);
   return Number.isFinite(number) && number >= 0 ? number : undefined;
@@ -87,6 +93,29 @@ const safeError = (error: unknown): string | undefined => {
   return message.replace(/(?:sk|key|token|api[_ -]?key)[=: ]+[A-Za-z0-9._-]+/gi, "$1=[redacted]").slice(0, 500);
 };
 
+const readableValue = (value: unknown): string =>
+  String(value ?? "-").replace(/[\r\n|]+/g, " ").trim() || "-";
+
+const readableEntry = (entry: MCPLogEntry): string => {
+  const usage = entry.usage
+    ? `tokens=${entry.usage.inputTokens ?? 0}/${entry.usage.outputTokens ?? 0}/${entry.usage.totalTokens ?? 0}`
+    : "tokens=-";
+  return [
+    entry.timestamp,
+    entry.status.toUpperCase(),
+    `accion=${readableValue(entry.action)}`,
+    `proveedor=${readableValue(entry.provider)}`,
+    `modelo=${readableValue(entry.model)}`,
+    `noticia=${readableValue(entry.articleId)}`,
+    `titulo=${readableValue(entry.articleTitle)}`,
+    `duracion_ms=${entry.durationMs}`,
+    `costo_usd=${entry.costUsd ?? "N/D"}`,
+    `estado_costo=${readableValue(entry.costStatus)}`,
+    usage,
+    ...(entry.error ? [`error=${readableValue(entry.error)}`] : []),
+  ].join(" | ");
+};
+
 export async function appendMCPRequestLog(input: MCPLogInput): Promise<MCPLogEntry> {
   const { error: rawError, ...logInput } = input;
   const usage = input.usage;
@@ -110,5 +139,10 @@ export async function appendMCPRequestLog(input: MCPLogInput): Promise<MCPLogEnt
   const file = logPath();
   await mkdir(path.dirname(file), { recursive: true });
   await appendFile(file, `${JSON.stringify(entry)}\n`, { encoding: "utf8", mode: 0o600 });
+  const readableFile = readableLogPath();
+  await appendFile(readableFile, `${readableEntry(entry)}\n`, {
+    encoding: "utf8",
+    mode: 0o600,
+  });
   return entry;
 }

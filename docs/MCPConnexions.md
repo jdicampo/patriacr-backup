@@ -189,6 +189,14 @@ Cada llamada desde el dashboard se registra en el servidor en:
 .manus-logs/mcp-requests.jsonl
 ```
 
+Para lectura humana también se genera:
+
+```text
+.manus-logs/mcp-requests.log
+```
+
+El archivo `.log` usa una línea por solicitud y separa los campos con `|`, por lo que puede abrirse directamente como texto.
+
 El archivo usa una línea JSON por solicitud e incluye fecha, acción, ID y título de la noticia, proveedor, modelo, estado (`success` o `error`), duración, tokens reportados y `costUsd`. No guarda claves API ni el cuerpo completo de la nota. Los errores se limitan y se limpian antes de escribirse.
 
 El costo solo se calcula cuando el proveedor devuelve tokens de uso y existe una tarifa configurada para ese modelo mediante el secreto de entorno `MCP_MODEL_PRICING_JSON`. La estructura esperada es:
