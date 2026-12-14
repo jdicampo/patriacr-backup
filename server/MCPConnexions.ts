@@ -30,10 +30,13 @@ type ProviderResponse = {
 };
 
 const DEFAULT_MODELS: Record<MCPProvider, string> = {
-  openai: process.env.MCP_OPENAI_MODEL ?? "gpt-5-mini",
+  openai: process.env.MCP_OPENAI_MODEL ?? "gpt-5.4-mini",
   anthropic: process.env.MCP_ANTHROPIC_MODEL ?? "claude-sonnet-5-5",
   deepseek: process.env.MCP_DEEPSEEK_MODEL ?? "deepseek-flash",
 };
+
+const DEFAULT_IMAGE_MODEL =
+  process.env.MCP_OPENAI_IMAGE_MODEL ?? "gpt-image-2";
 
 const PROVIDER_LABELS: Record<MCPProvider, string> = {
   openai: "OpenAI",
@@ -216,7 +219,7 @@ const createSocialPost = async (args: Json): Promise<Json> => {
 
 const generateImage = async (args: Json): Promise<Json> => {
   const provider = String(args.provider ?? "openai") as MCPProvider;
-  const model = String(args.model ?? "gpt-image-1");
+  const model = DEFAULT_IMAGE_MODEL;
   if (!(provider in DEFAULT_MODELS)) throw new Error("Proveedor no válido.");
   if (provider !== "openai") {
     throw new Error(
@@ -290,7 +293,7 @@ const toolDefinitions = [
           enum: ["openai", "anthropic", "deepseek"],
           description: "Para imágenes debe ser openai; los otros proveedores no generan imágenes.",
         },
-        model: { type: "string", description: "Por defecto gpt-image-1." },
+        model: { type: "string", description: "Se usa el modelo de imagen configurado, por defecto gpt-image-2." },
         prompt: { type: "string" },
         size: { type: "string", enum: ["1024x1024", "1536x1024", "1024x1536"] },
         quality: { type: "string", enum: ["medium"] },

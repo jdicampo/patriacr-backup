@@ -162,7 +162,7 @@ export default function ArticleEditor() {
 
   useEffect(() => {
     if (!mcpModelOptions.some(item => item.model === mcpModel)) {
-      setMcpModel(mcpModelOptions[0]?.model ?? "gpt-5-mini");
+      setMcpModel(mcpModelOptions[0]?.model ?? "gpt-5.4-mini");
     }
   }, [mcpCost, mcpModel]);
 

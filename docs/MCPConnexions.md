@@ -61,11 +61,12 @@ OPENAI_API_KEY
 
 Modelos que aparecen en el selector:
 
-- Bajo: `gpt-5-mini`.
-- Alto: `gpt-5`.
-- Imagen: `gpt-image-1`, con calidad media para controlar el costo.
+- Bajo: `gpt-5.4-mini`.
+- Medio: `gpt-5.4`.
+- Alto: `gpt-5.5`.
+- Imagen: `gpt-image-2`, con calidad media para controlar el costo. El botón de imagen usa este modelo dedicado, independientemente del modelo de texto seleccionado.
 
-La generación de imágenes puede requerir verificación de la organización y facturación habilitada.
+La generación de imágenes puede requerir verificación de la organización y facturación habilitada. Los modelos disponibles pueden cambiar; el selector se debe mantener alineado con la respuesta de `GET https://api.openai.com/v1/models`.
 
 ## Obtener la clave de Claude
 
