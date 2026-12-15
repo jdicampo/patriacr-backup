@@ -77,4 +77,22 @@ describe("ficha completa para editor restringido", () => {
     expect(workspace).not.toContain("Publicada");
     expect(workspace).not.toContain("Calificación interna");
   });
+
+  it("ofrece MCP separado para mejorar la nota y solicitar la imagen", () => {
+    expect(router).toContain("mcpImproveArticle: editorProcedure");
+    expect(router).toContain("mcpGenerateSocialPost: editorProcedure");
+    expect(router).toContain("mcpGenerateArticleImage: editorProcedure");
+    expect(router).toContain("getActiveAssignedArticle(input.articleId, email)");
+    expect(router).toContain("imagePromptFromArticle");
+    expect(router).toContain("additionalPrompt: z.string().max(2_000).optional()");
+    expect(workspace).toContain("trpc.editor.mcpImproveArticle.useMutation");
+    expect(workspace).toContain("trpc.editor.mcpGenerateSocialPost.useMutation");
+    expect(workspace).toContain("trpc.editor.mcpGenerateArticleImage.useMutation");
+    expect(workspace).toContain("Mejorar nota completa");
+    expect(workspace).toContain("Generar post para redes");
+    expect(workspace).toContain("Solicitar imagen a OpenAI");
+    expect(workspace).toContain('provider: "openai"');
+    expect(workspace).not.toContain("mcpPublish");
+    expect(workspace).not.toContain("mcpRate");
+  });
 });

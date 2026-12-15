@@ -7,6 +7,7 @@ import {
   Link2,
   Loader2,
   Save,
+  Sparkles,
   Trash2,
   Upload,
   Video,
@@ -40,6 +41,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { trpc } from "@/lib/trpc";
+import { MCP_MODEL_OPTIONS, type MCPCost } from "@shared/mcpModels";
 
 type FormState = {
   title: string;
@@ -94,6 +96,15 @@ export default function EditorArticle() {
   const utils = trpc.useUtils();
   const [form, setForm] = useState<FormState>(EMPTY);
   const [loadedId, setLoadedId] = useState<number | null>(null);
+  const [verificationNote, setVerificationNote] = useState<string | null>(null);
+  const [mcpImagePrompt, setMcpImagePrompt] = useState("");
+  const [mcpCost, setMcpCost] = useState<MCPCost>("medio");
+  const [mcpModel, setMcpModel] = useState("claude-sonnet-5-5");
+  const mcpModelOptions = MCP_MODEL_OPTIONS.filter(item => item.cost === mcpCost);
+  const selectedMcp =
+    MCP_MODEL_OPTIONS.find(item => item.model === mcpModel) ??
+    mcpModelOptions[0] ??
+    MCP_MODEL_OPTIONS[0];
   const imageInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
   const article = trpc.editor.article.useQuery(
@@ -119,6 +130,12 @@ export default function EditorArticle() {
     });
     setLoadedId(article.data.id);
   }, [article.data, loadedId]);
+
+  useEffect(() => {
+    if (!mcpModelOptions.some(item => item.model === mcpModel)) {
+      setMcpModel(mcpModelOptions[0]?.model ?? "gpt-5.4-mini");
+    }
+  }, [mcpCost, mcpModel]);
 
   const save = trpc.editor.saveArticle.useMutation({
     onSuccess: () => {
@@ -155,6 +172,31 @@ export default function EditorArticle() {
       toast.success("Video subido. Guarde la nota para conservarlo.");
     },
     onError: error => toast.error(error.message || "No se pudo subir el video"),
+  });
+
+  const improveWriting = trpc.editor.mcpImproveArticle.useMutation({
+    onSuccess: result => {
+      update({ title: result.title, description: result.description, body: result.body });
+      setVerificationNote(result.verificationNote ?? null);
+      toast.success("Nota mejorada con MCP. Revise los cambios antes de guardar.");
+    },
+    onError: error => toast.error(error.message || "No se pudo mejorar la nota con MCP"),
+  });
+
+  const generateSocialPost = trpc.editor.mcpGenerateSocialPost.useMutation({
+    onSuccess: result => {
+      update({ socialCopy: result.socialPost });
+      toast.success("Post generado con MCP. Revíselo antes de guardar.");
+    },
+    onError: error => toast.error(error.message || "No se pudo generar el post con MCP"),
+  });
+
+  const mcpGenerateImage = trpc.editor.mcpGenerateArticleImage.useMutation({
+    onSuccess: result => {
+      update({ imageUrl: result.url });
+      toast.success("Imagen propuesta con MCP. Revísela y guarde la nota.");
+    },
+    onError: error => toast.error(error.message || "No se pudo generar la imagen con MCP"),
   });
 
   const update = (patch: Partial<FormState>) =>
@@ -465,6 +507,112 @@ export default function EditorArticle() {
                 />
               </div>
             </section>
+
+            {isEdit ? (
+              <section className="space-y-3 clc-panel border-primary/30 p-5">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-primary" />
+                  <div>
+                    <h2 className="font-semibold">Asistente MCP</h2>
+                    <p className="text-xs text-muted-foreground">
+                      Las propuestas quedan en el formulario y solo se guardan cuando usted lo decide.
+                    </p>
+                  </div>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label>Proveedor y modelo</Label>
+                    <Select value={mcpModel} onValueChange={setMcpModel}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {mcpModelOptions.map(option => (
+                          <SelectItem key={option.model} value={option.model}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Nivel de costo</Label>
+                    <Select value={mcpCost} onValueChange={value => setMcpCost(value as MCPCost)}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="bajo">Bajo</SelectItem>
+                        <SelectItem value="medio">Medio</SelectItem>
+                        <SelectItem value="alto">Alto</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <Button
+                  type="button"
+                  className="w-full"
+                  disabled={improveWriting.isPending || !form.body.trim()}
+                  onClick={() => improveWriting.mutate({
+                    articleId,
+                    provider: selectedMcp.provider,
+                    model: selectedMcp.model,
+                    title: form.title,
+                    description: form.description,
+                    body: form.body,
+                  })}
+                >
+                  {improveWriting.isPending ? <Loader2 className="animate-spin" /> : <Sparkles />}
+                  Mejorar nota completa
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  disabled={generateSocialPost.isPending || !form.body.trim()}
+                  onClick={() => generateSocialPost.mutate({
+                    articleId,
+                    provider: selectedMcp.provider,
+                    model: selectedMcp.model,
+                    title: form.title,
+                    description: form.description,
+                    body: form.body,
+                  })}
+                >
+                  {generateSocialPost.isPending ? <Loader2 className="animate-spin" /> : <Copy />}
+                  Generar post para redes
+                </Button>
+                <div className="space-y-1.5">
+                  <Label htmlFor="mcpImagePrompt">Instrucciones adicionales para la imagen (opcional)</Label>
+                  <Textarea
+                    id="mcpImagePrompt"
+                    rows={3}
+                    maxLength={2000}
+                    value={mcpImagePrompt}
+                    placeholder="Ej.: enfoque documental, sin texto y con elementos verificables de la nota"
+                    onChange={event => setMcpImagePrompt(event.target.value)}
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  disabled={mcpGenerateImage.isPending || !form.title.trim()}
+                  onClick={() => mcpGenerateImage.mutate({
+                    articleId,
+                    provider: "openai",
+                    model: "gpt-image-1",
+                    title: form.title,
+                    description: form.description,
+                    additionalPrompt: mcpImagePrompt,
+                  })}
+                >
+                  {mcpGenerateImage.isPending ? <Loader2 className="animate-spin" /> : <ImagePlus />}
+                  Solicitar imagen a OpenAI
+                </Button>
+                {verificationNote ? (
+                  <p className="rounded-md bg-muted p-2 text-xs text-muted-foreground">
+                    Verificación sugerida: {verificationNote}
+                  </p>
+                ) : null}
+              </section>
+            ) : null}
 
             <section className="space-y-3 clc-panel p-5">
               <Label htmlFor="imageUrl">Imagen destacada</Label>

@@ -3,7 +3,10 @@ import { z } from "zod";
 import { normalizeSourceName, SECTION_KEYS } from "../../shared/sections";
 import { normalizeSocialEmbedUrl } from "../../shared/socialEmbed";
 import { normalizeEmail } from "../../shared/editorAccess";
+import type { MCPProvider } from "../../shared/mcpModels";
 import { editorProcedure, router } from "../_core/trpc";
+import { callMCPTool } from "../MCPConnexions";
+import { imagePromptFromArticle } from "../openaiEditorial";
 import {
   buildImageKey,
   IMAGE_ERROR_MESSAGES,
@@ -74,6 +77,29 @@ async function getActiveAssignedArticle(articleId: number, email: string) {
     });
   }
   return article;
+}
+
+function parseMcpJson(value: unknown): Record<string, unknown> {
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    return value as Record<string, unknown>;
+  }
+  const text = String(value ?? "")
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .replace(/<think>[\s\S]*?<\/think>/gi, "")
+    .trim();
+  for (const candidate of [text, text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)]) {
+    try {
+      const parsed: unknown = JSON.parse(candidate);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        return parsed as Record<string, unknown>;
+      }
+    } catch {
+      // Try the next possible JSON boundary.
+    }
+  }
+  throw new Error("La respuesta no contiene un objeto JSON válido.");
 }
 
 function normalizeSourceUrl(value: string | undefined): string | null {
@@ -216,6 +242,119 @@ export const editorRouter = router({
         );
       }
       return { success: true } as const;
+    }),
+
+  mcpImproveArticle: editorProcedure
+    .input(
+      z.object({
+        articleId: z.number().int().positive(),
+        provider: z.enum(["openai", "anthropic", "deepseek"]),
+        model: z.string().min(1).max(120),
+        title: z.string().min(6).max(290),
+        description: z.string().min(10).max(800),
+        body: z.string().min(40).max(30_000),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const email = await getEditorEmail(ctx.user.email);
+      const existing = await getActiveAssignedArticle(input.articleId, email);
+      const response = await callMCPTool("improve_note", {
+        articleId: existing.id,
+        provider: input.provider as MCPProvider,
+        model: input.model,
+        note: {
+          title: input.title,
+          description: input.description,
+          body: input.body,
+          source: existing.sourceUrl,
+        },
+      });
+      try {
+        const parsed = parseMcpJson(response.result);
+        if (typeof parsed.title !== "string" || typeof parsed.description !== "string" || typeof parsed.body !== "string") {
+          throw new Error("missing editorial fields");
+        }
+        return {
+          title: parsed.title,
+          description: parsed.description,
+          body: parsed.body,
+          verificationStatus: typeof parsed.verificationStatus === "string" ? parsed.verificationStatus : undefined,
+          verificationNote: typeof parsed.verificationNote === "string" ? parsed.verificationNote : undefined,
+        };
+      } catch {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "El proveedor MCP devolvió una respuesta que no se pudo leer.",
+        });
+      }
+    }),
+
+  mcpGenerateSocialPost: editorProcedure
+    .input(
+      z.object({
+        articleId: z.number().int().positive(),
+        provider: z.enum(["openai", "anthropic", "deepseek"]),
+        model: z.string().min(1).max(120),
+        title: z.string().min(6).max(290),
+        description: z.string().min(10).max(800),
+        body: z.string().min(40).max(30_000),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const email = await getEditorEmail(ctx.user.email);
+      const existing = await getActiveAssignedArticle(input.articleId, email);
+      const response = await callMCPTool("create_social_post", {
+        articleId: existing.id,
+        provider: input.provider as MCPProvider,
+        model: input.model,
+        note: {
+          title: input.title,
+          description: input.description,
+          body: input.body,
+        },
+      });
+      return { socialPost: String(response.socialPost ?? "") } as const;
+    }),
+
+  mcpGenerateArticleImage: editorProcedure
+    .input(
+      z.object({
+        articleId: z.number().int().positive(),
+        provider: z.enum(["openai", "anthropic", "deepseek"]),
+        model: z.string().min(1).max(120),
+        title: z.string().min(6).max(290),
+        description: z.string().min(10).max(800),
+        additionalPrompt: z.string().max(2_000).optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const email = await getEditorEmail(ctx.user.email);
+      const existing = await getActiveAssignedArticle(input.articleId, email);
+      const response = await callMCPTool("generate_image", {
+        articleId: existing.id,
+        provider: input.provider as MCPProvider,
+        model: input.model,
+        prompt: [
+          imagePromptFromArticle({ title: input.title, description: input.description, body: "" }),
+          input.additionalPrompt?.trim()
+            ? `INSTRUCCIONES ADICIONALES DEL EDITOR:\n${input.additionalPrompt.trim()}`
+            : "",
+        ].filter(Boolean).join("\n\n"),
+        size: "1536x1024",
+      });
+      const item = Array.isArray(response.image) ? response.image[0] : undefined;
+      const base64 = item && typeof item === "object" && "b64_json" in item
+        ? String((item as { b64_json?: unknown }).b64_json ?? "")
+        : "";
+      const image = validateImagePayload(base64, "image/jpeg");
+      if (!image.ok) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "El proveedor MCP no devolvió una imagen JPEG utilizable.",
+        });
+      }
+      const { url } = await storagePut(buildImageKey(image.type, existing.id), image.bytes, image.type);
+      return { url } as const;
     }),
 
   /** Uploads a cover only after verifying that the target note belongs to the editor. */
