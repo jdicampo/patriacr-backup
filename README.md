@@ -1,108 +1,109 @@
 # PatriaCR
 
-PatriaCR es un portal de noticias costarricense con una portada editorial, secciones temáticas, archivo histórico, noticias individuales y un dashboard protegido para administrar el flujo de redacción. El proyecto combina una interfaz React, un servidor Express con tRPC, una base de datos MySQL/TiDB mediante Drizzle ORM y almacenamiento de archivos para imágenes y videos.
+PatriaCR is a Costa Rican news portal with an editorial homepage, thematic sections, an archive, public article pages, and a protected newsroom dashboard. The project combines a React client, an Express server with tRPC, a MySQL/TiDB database managed with Drizzle ORM, and file storage for images and videos.
 
-Sitio publicado: [patriacr.com](https://patriacr.com)  
-Repositorio de respaldo: [github.com/jdicampo/patriacr-backup](https://github.com/jdicampo/patriacr-backup)
+Live site: [patriacr.com](https://patriacr.com)
 
-## Qué resuelve el proyecto
+Backup repository: [github.com/jdicampo/patriacr-backup](https://github.com/jdicampo/patriacr-backup)
 
-El portal organiza noticias de Costa Rica y cobertura internacional en ocho secciones:
+## What the project does
 
-- Sucesos
-- Nacionales
-- Deportes
-- Internacionales
-- Tecnología
-- Política
-- Entretenimiento
-- Negocios
+The portal organizes Costa Rican and international news into eight sections:
 
-La portada ordena las notas según una calificación editorial interna de 1 a 5 y aplica reglas de actualidad, vigencia, sección y disponibilidad. La calificación sirve para ordenar el contenido y no se muestra al público.
+- Crime and public safety (`sucesos`)
+- National news (`nacionales`)
+- Sports (`deportes`)
+- International news (`internacionales`)
+- Technology (`tecnologia`)
+- Politics (`politica`)
+- Entertainment (`entretenimiento`)
+- Business (`negocios`)
 
-Cada nota puede incluir título, descripción o entradilla, cuerpo en Markdown, imagen de portada, derivados optimizados para distintos tamaños, video de YouTube o MP4/WEBM, una publicación relacionada de Facebook o Instagram, fuente, autor, etiquetas y texto para redes sociales.
+The homepage ranks stories using an internal editorial score from 1 to 5 and applies rules for freshness, section coverage, expiration, and availability. The score controls editorial placement and is not shown on the public site.
 
-El sistema mantiene una separación entre la preparación editorial y la publicación. Las notas de La Nación y CRhoy pasan por aprobación. Los editores restringidos trabajan notas asignadas y no pueden publicarlas ni modificar su calificación interna.
+Each article can contain a title, description or lede, a Markdown body, a cover image, responsive image derivatives, a YouTube or MP4/WEBM video, a related Facebook or Instagram publication, source information, an author, tags, and social copy.
 
-## Funciones principales
+The system separates editorial preparation from publication. Stories from La Nación and CRhoy go through an approval workflow. Restricted editors work only on assigned stories and cannot publish them or change their internal score.
 
-### Sitio público
+## Main features
 
-- Portada con selección editorial y bloques por sección.
-- Rutas de sucesos, nacionales, deportes, internacionales, tecnología, política, entretenimiento y negocios.
-- Página individual de cada nota.
-- Archivo histórico.
-- Datos estructurados, sitemap, `robots.txt` y `ads.txt` para buscadores.
-- Video compatible con buscadores mediante datos de video y reproducción de YouTube o archivos propios.
-- Inserciones de publicidad de AdSense y espacios publicitarios configurables.
-- Formulario de contacto.
-- Suscripción a noticias y promociones.
-- Pixel de Meta y analítica configurada en el cliente.
-- Indicador del tipo de cambio cuando el dato está disponible desde la fuente configurada.
+### Public site
 
-### Dashboard administrativo
+- Editorial homepage with section blocks and ranked stories.
+- Thematic section pages.
+- Individual article pages.
+- Historical archive.
+- Structured data, sitemap, `robots.txt`, and `ads.txt` support for search engines.
+- Search-friendly video metadata for YouTube and uploaded MP4/WEBM files.
+- Configurable AdSense units and advertising spaces.
+- Contact form.
+- News and promotions subscription form.
+- Meta Pixel and analytics integration on the client.
+- A Costa Rican exchange-rate indicator when the configured source provides current data.
 
-El dashboard completo está disponible únicamente para cuentas con rol `admin`. Incluye:
+### Administrative dashboard
 
-- Resumen operativo.
-- Creación manual de notas.
-- Todas las notas con filtros y búsqueda.
-- Cola de revisión.
-- Edición de texto, imagen, video y publicación relacionada.
-- Calificación editorial interna de 1 a 5.
-- Aprobación, rechazo y publicación.
-- Asignación de notas a correos del equipo editorial.
-- Automatización del newsroom.
-- Administración de publicaciones sociales.
-- Suscriptores y mensajes de contacto.
-- Configuración del sitio y del equipo editorial.
-- Registro de solicitudes MCP y costos estimados en archivos operativos del servidor.
+The full dashboard is available only to accounts with the `admin` role. It includes:
 
-### Dashboard de editores asignados
+- Editorial overview.
+- Manual article creation.
+- Full article list with filters and search.
+- Review queue.
+- Article editing for text, images, videos, and related social publications.
+- Internal editorial scoring from 1 to 5.
+- Approval, rejection, and publication controls.
+- Assignment of articles to authorized editorial email addresses.
+- Newsroom automation.
+- Social publishing management.
+- Subscriber and contact-message management.
+- Site and editorial-team settings.
+- MCP request and estimated-cost logs on the server.
 
-Las cuentas con rol `editor` solo ven sus notas asignadas. El acceso se valida en el servidor usando el correo autenticado, no mediante un `articleId` enviado por el cliente.
+### Restricted editor dashboard
 
-Un editor puede:
+Accounts with the `editor` role can see only articles assigned to their authenticated email address. The server validates ownership from the session; access does not depend on an `articleId` supplied by the client.
 
-- Ver la lista de notas asignadas a su correo.
-- Crear una nota nueva, que queda autoasignada a su cuenta.
-- Editar título, descripción, cuerpo, sección, autor, etiquetas y fuente.
-- Subir o cambiar una imagen de portada.
-- Agregar un enlace de YouTube o subir un video MP4/WEBM.
-- Agregar una publicación relacionada de Facebook o Instagram.
-- Editar y copiar el post para redes.
-- Usar las herramientas MCP de mejora editorial, generación de post y solicitud explícita de imagen.
-- Guardar la nota en estado `trabajada` para revisión administrativa.
+A restricted editor can:
 
-Un editor no puede publicar, rechazar, aprobar, asignar notas ni cambiar la calificación interna.
+- View articles assigned to their email address.
+- Create a new article, which is automatically assigned to their account.
+- Edit the title, description, body, section, author, tags, and source.
+- Upload or replace a cover image.
+- Add a YouTube link or upload an MP4/WEBM video.
+- Add a related Facebook or Instagram publication.
+- Edit and copy social-media text.
+- Use MCP tools to improve an article, generate social copy, and explicitly request an image.
+- Save the article in `trabajada` status for administrative review.
 
-## Asistente editorial MCP
+A restricted editor cannot publish, reject, approve, assign, or score articles.
 
-La integración MCP está implementada en `server/MCPConnexions.ts`. Usa las mismas herramientas para OpenAI, Claude y DeepSeek, con las claves guardadas únicamente en el entorno del servidor.
+## MCP editorial assistant
 
-| Herramienta | Resultado | Proveedores |
+The MCP integration is implemented in `server/MCPConnexions.ts`. It exposes the same editorial tools through OpenAI, Claude, and DeepSeek, while keeping provider keys on the server only.
+
+| Tool | Result | Providers |
 |---|---|---|
-| `improve_note` | Mejora título, descripción y cuerpo conservando los hechos verificables. | OpenAI, Claude y DeepSeek |
-| `create_social_post` | Genera un post para Facebook e Instagram con la frase que permite agregar el enlace de la nota. | OpenAI, Claude y DeepSeek |
-| `generate_image` | Genera una portada editorial en JPEG. | OpenAI |
+| `improve_note` | Improves the title, description, and body while preserving verifiable facts. | OpenAI, Claude, and DeepSeek |
+| `create_social_post` | Generates copy for Facebook and Instagram. | OpenAI, Claude, and DeepSeek |
+| `generate_image` | Generates an editorial JPEG cover image. | OpenAI |
 
-Las acciones MCP del editor asignado están separadas en tres botones. La mejora, el post y la imagen se colocan primero en el formulario local. La nota no se actualiza ni se publica automáticamente por usar MCP. El editor debe revisar el resultado y pulsar **Guardar trabajo**.
+The restricted editor dashboard has three separate MCP actions. Improvements, social copy, and images are first placed in the local form. MCP does not automatically update or publish an article. The editor must review the result and click **Save work**.
 
-La mejora editorial solicita:
+The editorial improvement prompt requests:
 
-- Español claro para una persona promedio.
-- Conservación de los hechos y del detalle original.
-- Uso de `*texto*` para énfasis y `##` para subtítulos.
-- Verificación en línea cuando existe una fuente disponible.
-- Contexto adicional únicamente cuando es verificable y relevante.
-- Ausencia de párrafos completos en inglés.
-- Ausencia de nombres, cifras, fechas, citas o consecuencias inventadas.
+- Clear Spanish for an average reader.
+- Preservation of the original verified facts and level of detail.
+- `*text*` for emphasis and `##` at the beginning of subtitle lines.
+- Online verification when a source is available.
+- Additional context only when it is relevant and verifiable.
+- No complete paragraphs in English.
+- No invented names, figures, dates, quotations, or consequences.
 
-La imagen se solicita mediante un botón explícito. El editor puede agregar instrucciones adicionales de hasta 2.000 caracteres. La conexión usa un modelo de imagen de OpenAI y calidad media para controlar el costo. Claude y DeepSeek no generan imágenes dentro de esta implementación.
+Images are requested through an explicit button. The editor may add instructions of up to 2,000 characters. The connection uses an OpenAI image model with medium quality to control cost. Claude and DeepSeek do not generate images in this implementation.
 
-### Configuración MCP
+### MCP configuration
 
-Variables de claves:
+Required provider keys:
 
 ```text
 OPENAI_API_KEY=...
@@ -110,7 +111,7 @@ ANTHROPIC_API_KEY=...
 DEEPSEEK_API_KEY=...
 ```
 
-Variables opcionales:
+Optional configuration:
 
 ```text
 MCP_OPENAI_MODEL=gpt-5.4-mini
@@ -120,19 +121,19 @@ MCP_OPENAI_IMAGE_MODEL=gpt-image-2
 OPENAI_BASE_URL=https://api.openai.com/v1
 ANTHROPIC_BASE_URL=https://api.anthropic.com
 DEEPSEEK_BASE_URL=https://api.deepseek.com
-MCP_LOG_PATH=/ruta/opcional/mcp-requests.jsonl
+MCP_LOG_PATH=/optional/path/mcp-requests.jsonl
 MCP_MODEL_PRICING_JSON={}
 ```
 
-El catálogo del selector de costo se mantiene en `shared/mcpModels.ts`. Sus niveles son una guía operativa para elegir modelos de costo bajo, medio o alto. Los nombres, precios y disponibilidad de los proveedores pueden cambiar.
+The selectable model catalog is maintained in `shared/mcpModels.ts`. Its low, medium, and high cost levels are operational guidance for choosing models. Provider names, prices, aliases, and availability can change.
 
-El servidor MCP se puede iniciar por stdio con:
+Start the MCP server over stdio with:
 
 ```bash
 pnpm mcp
 ```
 
-Ejemplo de configuración para un cliente MCP:
+Example MCP client configuration:
 
 ```json
 {
@@ -146,93 +147,93 @@ Ejemplo de configuración para un cliente MCP:
 }
 ```
 
-## Registro de solicitudes MCP
+## MCP request logs
 
-Las solicitudes se registran en el servidor, normalmente en:
+MCP requests are logged on the server, normally in:
 
 ```text
 .manus-logs/mcp-requests.jsonl
 .manus-logs/mcp-requests.log
 ```
 
-El archivo JSONL sirve para procesamiento automático. El archivo `.log` está pensado para lectura humana. Los registros incluyen acción, proveedor, modelo, noticia, estado, duración, uso reportado y costo estimado cuando se puede calcular.
+The JSONL file is intended for automated processing. The `.log` file is intended for human reading. Entries include the action, provider, model, article reference, status, duration, reported usage, and estimated cost when available.
 
-Los logs no deben subirse al repositorio. El proyecto los excluye mediante `.gitignore`. Las claves API y el cuerpo completo de las notas tampoco se escriben en el log.
+Logs must not be committed to the repository. The project excludes them through `.gitignore`. API keys and the complete article body are not written to the log.
 
-## Arquitectura
+## Architecture
 
-### Cliente
+### Client
 
-La interfaz está en `client/src` y usa:
+The client lives in `client/src` and uses:
 
 - React 19.
 - TypeScript.
 - Vite.
-- Wouter para rutas.
+- Wouter for routing.
 - Tailwind CSS 4.
-- Radix UI para controles accesibles.
-- TanStack React Query a través de tRPC.
-- `lucide-react` para iconos.
+- Radix UI for accessible controls.
+- TanStack React Query through tRPC.
+- `lucide-react` for icons.
 
-Rutas principales:
+Main routes:
 
-| Ruta | Uso |
+| Route | Purpose |
 |---|---|
-| `/` | Portada |
-| `/seccion/:slug` | Sección temática |
-| `/noticia/:slug` | Nota pública |
-| `/archivo` | Archivo histórico |
-| `/contacto` | Formulario de contacto |
-| `/principios-editoriales` | Principios editoriales |
-| `/dashboard` | Dashboard según el rol autenticado |
-| `/dashboard/noticias` | Todas las notas para administradores |
-| `/dashboard/noticias/nueva` | Creación administrativa |
-| `/dashboard/noticias/:id` | Edición administrativa |
-| `/dashboard/mis-notas/:id` | Edición restringida de una nota asignada |
-| `/dashboard/revision` | Cola de revisión |
-| `/dashboard/automatizacion` | Configuración y ejecuciones automáticas |
-| `/dashboard/redes` | Distribución social |
-| `/dashboard/suscriptores` | Suscriptores |
-| `/dashboard/mensajes` | Mensajes de contacto |
-| `/dashboard/configuracion` | Ajustes y equipo editorial |
-| `/crearnoticia` | Flujo de creación desde una fuente |
+| `/` | Homepage |
+| `/seccion/:slug` | Thematic section |
+| `/noticia/:slug` | Public article |
+| `/archivo` | Historical archive |
+| `/contacto` | Contact form |
+| `/principios-editoriales` | Editorial principles |
+| `/dashboard` | Dashboard selected by authenticated role |
+| `/dashboard/noticias` | All articles for administrators |
+| `/dashboard/noticias/nueva` | Administrative article creation |
+| `/dashboard/noticias/:id` | Administrative article editing |
+| `/dashboard/mis-notas/:id` | Restricted editing of an assigned article |
+| `/dashboard/revision` | Review queue |
+| `/dashboard/automatizacion` | Automation settings and runs |
+| `/dashboard/redes` | Social distribution |
+| `/dashboard/suscriptores` | Subscribers |
+| `/dashboard/mensajes` | Contact messages |
+| `/dashboard/configuracion` | Settings and editorial team |
+| `/crearnoticia` | Source-based article creation flow |
 
-### Servidor
+### Server
 
-El servidor está en `server` y se ejecuta con Express. Expone:
+The server lives in `server` and runs on Express. It provides:
 
-- tRPC en `/api/trpc`.
-- OAuth y autenticación de Manus.
-- Proxy de almacenamiento.
-- Endpoints de sitemap, robots y `ads.txt`.
-- Callbacks protegidos para la automatización.
-- Archivos estáticos en producción.
+- tRPC under `/api/trpc`.
+- Manus OAuth and session authentication.
+- Storage proxy routes.
+- Sitemap, robots, and `ads.txt` endpoints.
+- Protected scheduled-newsroom callbacks.
+- Static files in production.
 
-Los routers principales son:
+Main routers:
 
-- `server/routers/public.ts`: consultas públicas y formularios.
-- `server/routers/admin.ts`: operaciones administrativas.
-- `server/routers/editor.ts`: operaciones restringidas por asignación.
-- `server/routers/crearNoticia.ts`: creación desde fuentes.
-- `server/routers/social.ts`: control de publicaciones sociales.
+- `server/routers/public.ts`: public queries and forms.
+- `server/routers/admin.ts`: administrative procedures.
+- `server/routers/editor.ts`: assignment-scoped procedures.
+- `server/routers/crearNoticia.ts`: source-based article creation.
+- `server/routers/social.ts`: social publishing controls.
 
-### Datos y almacenamiento
+### Data and storage
 
-La definición de datos está en `drizzle/schema.ts`. Las migraciones están en `drizzle/`.
+The data definition is in `drizzle/schema.ts`. SQL migrations are stored in `drizzle/`.
 
-La tabla `articles` contiene, entre otros campos:
+The `articles` table includes, among other fields:
 
-- Número consecutivo visible y `slug` público.
-- Título, descripción y cuerpo.
-- Imagen original y derivados hero, card y mobile.
-- Video y publicación social relacionada.
-- Sección, autor, etiquetas y fuente.
-- Calificación interna y estado editorial.
-- Correo del editor asignado.
-- Estado de verificación factual.
-- Fechas de creación, actualización y publicación.
+- A human-facing consecutive number and a public `slug`.
+- Title, description, and body.
+- Original image and hero, card, and mobile derivatives.
+- Video and related social publication.
+- Section, author, tags, and source.
+- Internal rating and editorial status.
+- Assigned editor email.
+- Fact-check status and notes.
+- Creation, update, and publication timestamps.
 
-Los estados editoriales disponibles son:
+Available editorial statuses are:
 
 ```text
 pending
@@ -242,28 +243,28 @@ published
 rejected
 ```
 
-Las cargas de imágenes pasan por validación y pueden generar derivados WebP. Los videos aceptados son YouTube, MP4 y WEBM según el flujo usado.
+Image uploads are validated and can generate WebP derivatives. Accepted videos are YouTube links and MP4 or WEBM files, depending on the workflow used.
 
-## Automatización editorial
+## Editorial automation
 
-Los callbacks están en `server/scheduled.ts` y usan rutas bajo `/api/scheduled/`:
+Scheduled callbacks are implemented in `server/scheduled.ts` and use routes under `/api/scheduled/`:
 
 ```text
 POST /api/scheduled/newsroom
 POST /api/scheduled/social
 ```
 
-El callback del newsroom acepta ediciones como mañana, mediodía y noche. Divide las secciones en dos lotes para mantener cada ejecución dentro del límite de tiempo del servidor. También existe una ronda ejecutiva para Política y Nacionales.
+The newsroom callback supports morning, midday, and night editions. It divides sections into two batches so each request stays within the server execution limit. An executive round is also available for Politics and National news.
 
-Los callbacks aceptan solicitudes de Heartbeat o de un administrador autenticado. Cada ejecución se registra en `automation_runs` con estado, cantidad de notas, secciones procesadas y detalle del resultado.
+Callbacks accept Heartbeat requests or authenticated administrator requests. Each run is recorded in `automation_runs` with its status, article count, processed sections, and result detail.
 
-La automatización respeta la configuración editorial almacenada en la base de datos. No debe forzarse la generación de imágenes desde el cron si la opción de imágenes está desactivada.
+Automation follows the editorial configuration stored in the database. Scheduled runs must not force image generation when the image-generation setting is disabled.
 
-## Variables de entorno
+## Environment variables
 
-El servidor usa `dotenv/config` en desarrollo. En producción, las variables deben configurarse como secretos del entorno y nunca deben escribirse en el cliente o en GitHub.
+The server loads `dotenv/config` in development. In production, variables must be configured as environment secrets and must never be written into client code or committed to GitHub.
 
-Variables principales:
+Core variables:
 
 ```text
 DATABASE_URL=...
@@ -275,7 +276,7 @@ BUILT_IN_FORGE_API_URL=...
 BUILT_IN_FORGE_API_KEY=...
 ```
 
-Integración con Meta:
+Meta integration:
 
 ```text
 META_PAGE_ID=...
@@ -285,7 +286,7 @@ META_APP_ID=...
 META_APP_SECRET=...
 ```
 
-Integración MCP:
+MCP integration:
 
 ```text
 OPENAI_API_KEY=...
@@ -293,19 +294,19 @@ ANTHROPIC_API_KEY=...
 DEEPSEEK_API_KEY=...
 ```
 
-No se deben incluir valores reales en este README, en el código del cliente, en archivos de configuración versionados ni en mensajes públicos. Si una clave llega a publicarse, debe revocarse y reemplazarse desde el proveedor correspondiente.
+Do not include real values in this README, client code, versioned configuration files, or public messages. If a key is exposed, revoke it and issue a replacement from the provider.
 
-## Instalación local
+## Local installation
 
-Requisitos:
+Requirements:
 
-- Node.js compatible con el proyecto.
+- A Node.js version supported by the project.
 - pnpm 10.
-- MySQL o TiDB accesible mediante `DATABASE_URL`.
-- Secretos de autenticación y almacenamiento configurados.
-- Claves de terceros solo cuando se vaya a usar la función correspondiente.
+- A MySQL or TiDB database reachable through `DATABASE_URL`.
+- Authentication, storage, and application secrets configured.
+- Third-party keys only when the corresponding feature is needed.
 
-Instalación:
+Install the project:
 
 ```bash
 git clone https://github.com/jdicampo/patriacr-backup.git
@@ -313,36 +314,36 @@ cd patriacr
 pnpm install
 ```
 
-Configure las variables de entorno en el entorno local. No cree un archivo con claves dentro del repositorio si puede usar el gestor de secretos de su entorno.
+Configure environment variables locally. Do not create a file containing secrets inside the repository when the environment's secret manager is available.
 
-Para generar y aplicar migraciones en un entorno autorizado:
+In an authorized environment, generate and apply Drizzle migrations with:
 
 ```bash
 pnpm db:push
 ```
 
-Para iniciar el servidor en desarrollo:
+Start the development server with:
 
 ```bash
 pnpm dev
 ```
 
-El servidor busca el puerto 3000 y usa el siguiente disponible si ese puerto está ocupado.
+The server first tries port 3000 and uses the next available port if 3000 is busy.
 
-## Comandos del proyecto
+## Project commands
 
 ```bash
-pnpm dev       # Desarrollo con Vite y servidor Express
-pnpm build     # Build del cliente y bundle del servidor
-pnpm start     # Ejecuta el bundle de producción
-pnpm check     # Verificación de TypeScript
-pnpm test      # Suite completa de Vitest
-pnpm format    # Formatea el proyecto con Prettier
-pnpm db:push   # Genera y aplica migraciones Drizzle
-pnpm mcp       # Inicia el servidor MCP por stdio
+pnpm dev       # Start Vite and the Express server in development
+pnpm build     # Build the client and bundle the server
+pnpm start     # Run the production bundle
+pnpm check     # Run the TypeScript check
+pnpm test      # Run the full Vitest suite
+pnpm format    # Format the project with Prettier
+pnpm db:push   # Generate and apply Drizzle migrations
+pnpm mcp       # Start the MCP server over stdio
 ```
 
-Pruebas focalizadas de las áreas más sensibles:
+Focused tests for sensitive areas:
 
 ```bash
 pnpm vitest run \
@@ -352,76 +353,76 @@ pnpm vitest run \
   server/editorAccess.test.ts
 ```
 
-Las pruebas en archivos con sufijo `.live.test.ts` requieren credenciales y se ejecutan únicamente cuando sus variables de activación están configuradas. No deben activarse por accidente en una validación que deba evitar consumo de APIs.
+Files ending in `.live.test.ts` require credentials and run only when their activation variables are configured. Do not enable them accidentally in a validation intended to avoid API usage.
 
-## Flujo recomendado de desarrollo
+## Recommended development workflow
 
-1. Trabaje en una rama o en la copia autorizada del proyecto.
-2. Revise los archivos relacionados antes de cambiar un flujo editorial.
-3. Mantenga la validación de permisos en el servidor, aunque el cliente oculte un botón.
-4. Ejecute `pnpm check` después de cambios TypeScript.
-5. Ejecute pruebas focalizadas y luego la suite completa cuando el cambio lo permita.
-6. Ejecute `git diff --check` antes de crear el commit.
-7. No incluya `.manus-logs/`, `.project-config.json`, `dist/`, `node_modules/` ni secretos.
-8. Verifique el commit y el estado de publicación después de subirlo.
+1. Work on an authorized branch or project copy.
+2. Read the related files before changing an editorial workflow.
+3. Keep permission checks on the server even when the client hides a button.
+4. Run `pnpm check` after TypeScript changes.
+5. Run focused tests and then the full suite when the change permits it.
+6. Run `git diff --check` before creating a commit.
+7. Do not commit `.manus-logs/`, `.project-config.json`, `dist/`, `node_modules/`, or secrets.
+8. Verify the commit and publication status after pushing it.
 
-## Publicación
+## Deployment
 
-El proyecto se administra como un sitio Webdev con publicación automática configurada. Una publicación debe partir de un commit confirmado en `main`. El repositorio de respaldo de GitHub se mantiene en:
+The project is managed as a Webdev site with automatic publication configured. A deployment should start from a confirmed commit on `main`. The GitHub backup repository is:
 
 ```text
 https://github.com/jdicampo/patriacr-backup
 ```
 
-La publicación del sitio público actual es:
+The current public site is:
 
 ```text
 https://patriacr.com
 ```
 
-Antes de anunciar una publicación, compruebe:
+Before announcing a deployment, verify:
 
-- Que `pnpm check` pase.
-- Que las pruebas afectadas pasen.
-- Que `git diff --check` no reporte errores.
-- Que el commit esté en `main`.
-- Que no haya claves o artefactos ignorados añadidos al commit.
-- Que Webdev confirme el estado final de publicación.
+- `pnpm check` passes.
+- Affected tests pass.
+- `git diff --check` reports no errors.
+- The commit is on `main`.
+- No secret or ignored artifact was added to the commit.
+- Webdev reports the final publication status.
 
-## Archivos importantes
+## Important files
 
-| Archivo | Responsabilidad |
+| File | Responsibility |
 |---|---|
-| `client/src/App.tsx` | Rutas del cliente |
-| `client/src/pages/Home.tsx` | Portada |
-| `client/src/pages/Article.tsx` | Nota pública |
-| `client/src/pages/admin/ArticleEditor.tsx` | Editor administrativo |
-| `client/src/pages/editor/EditorArticle.tsx` | Editor restringido |
-| `client/src/components/admin/AdminShell.tsx` | Acceso y navegación del dashboard |
-| `server/routers.ts` | Composición de routers tRPC |
-| `server/routers/admin.ts` | Procedimientos administrativos |
-| `server/routers/editor.ts` | Procedimientos por asignación |
-| `server/MCPConnexions.ts` | Servidor MCP y proveedores de IA |
-| `server/mcpRequestLog.ts` | Registro de solicitudes y costos MCP |
-| `server/newsroom.ts` | Reglas de creación y selección editorial |
-| `server/newsroomDb.ts` | Acceso de datos del newsroom |
-| `server/scheduled.ts` | Callbacks de automatización |
-| `server/socialMeta.ts` | Integración de publicación en Meta |
-| `server/imageVariants.ts` | Derivados y optimización de imágenes |
-| `server/videoSeo.ts` | Datos y reglas SEO para video |
-| `shared/mcpModels.ts` | Catálogo de proveedores y modelos MCP |
-| `shared/sections.ts` | Secciones, estados y constantes editoriales |
-| `drizzle/schema.ts` | Esquema MySQL/TiDB |
-| `docs/MCPConnexions.md` | Guía detallada de MCP |
+| `client/src/App.tsx` | Client routes |
+| `client/src/pages/Home.tsx` | Homepage |
+| `client/src/pages/Article.tsx` | Public article |
+| `client/src/pages/admin/ArticleEditor.tsx` | Administrative editor |
+| `client/src/pages/editor/EditorArticle.tsx` | Restricted editor |
+| `client/src/components/admin/AdminShell.tsx` | Dashboard access and navigation |
+| `server/routers.ts` | tRPC router composition |
+| `server/routers/admin.ts` | Administrative procedures |
+| `server/routers/editor.ts` | Assignment-scoped procedures |
+| `server/MCPConnexions.ts` | MCP server and provider calls |
+| `server/mcpRequestLog.ts` | MCP request and cost logging |
+| `server/newsroom.ts` | Newsroom creation and selection rules |
+| `server/newsroomDb.ts` | Newsroom data access |
+| `server/scheduled.ts` | Automation callbacks |
+| `server/socialMeta.ts` | Meta publishing integration |
+| `server/imageVariants.ts` | Image derivatives and optimization |
+| `server/videoSeo.ts` | Video SEO metadata and rules |
+| `shared/mcpModels.ts` | MCP provider and model catalog |
+| `shared/sections.ts` | Editorial sections, statuses, and constants |
+| `drizzle/schema.ts` | MySQL/TiDB schema |
+| `docs/MCPConnexions.md` | Detailed MCP guide |
 
-## Documentación complementaria
+## Related documentation
 
-- [Guía de MCP](docs/MCPConnexions.md)
-- [Integración de Meta](docs/meta-integracion.md)
-- [Fuentes y API de OpenAI](docs/openai-api-sources.md)
-- [Redes sociales](docs/redes-sociales.md)
-- [Guía de redes](GUIA-REDES.md)
+- [MCP guide](docs/MCPConnexions.md)
+- [Meta integration](docs/meta-integracion.md)
+- [OpenAI API and source guide](docs/openai-api-sources.md)
+- [Social networks](docs/redes-sociales.md)
+- [Social media guide](GUIA-REDES.md)
 
-## Licencia
+## License
 
-El proyecto declara licencia MIT en `package.json`. Las imágenes, fuentes, marcas y credenciales de terceros tienen sus propias condiciones de uso. La licencia del código no concede derechos sobre esos recursos externos.
+The project declares the MIT license in `package.json`. Images, fonts, trademarks, and third-party credentials have their own terms of use. The code license does not grant rights to those external resources.
